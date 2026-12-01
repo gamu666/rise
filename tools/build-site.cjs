@@ -448,5 +448,11 @@ ${header(rel, false)}
 fs.mkdirSync(path.join(root, 'surgalt'), { recursive: true });
 fs.writeFileSync(path.join(root, 'index.html'), home());
 for (const c of C.courses) fs.writeFileSync(path.join(root, 'surgalt', c.slug + '.html'), coursePage(c));
+// Sitemap (owner request 2026-12-01): the public pages only — home and one page per course, at the same addresses as
+// their canonical links — so search engines find every course page. Staff and student pages are not listed. No
+// <lastmod>: the build cannot tell when a page's content really changed, and a date that moves on every build misleads.
+const urls = [SITE, ...C.courses.map(c => `${SITE}surgalt/${c.slug}.html`)];
+fs.writeFileSync(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+  + urls.map(u => `  <url><loc>${esc(u)}</loc></url>\n`).join('') + '</urlset>\n');
 const samples = (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/class="s"/g) || []).length;
-console.log('Built index.html + ' + C.courses.length + ' course pages. Sample values marked on home: ' + samples + ' (visible with ?draft)');
+console.log('Built index.html + ' + C.courses.length + ' course pages + sitemap.xml. Sample values marked on home: ' + samples + ' (visible with ?draft)');

@@ -46,6 +46,17 @@ const SITE = 'https://gamu666.github.io/rise/';
   assert.ok(w >= 1200 && h >= 630, slug + ' preview photo is large enough for a big card');
   assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">') && /og:image:alt" content="[^"]{10,}"/.test(html), slug + ' large card with alt text');
 });
+// Sitemap (owner request 2026-12-01): exactly the public pages — home and every course page — at the addresses of
+// their canonical links; no staff, student or review pages, and no dates the build cannot know.
+{
+  const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  assert.ok(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n') && sitemap.endsWith('</urlset>\n'), 'sitemap is a standard urlset');
+  const locs = [...sitemap.matchAll(/<url><loc>([^<]+)<\/loc><\/url>/g)].map(m => m[1]);
+  assert.equal((sitemap.match(/<url>/g) || []).length, locs.length, 'every entry is a plain url + loc');
+  assert.deepEqual(locs, [SITE, ...C.courses.map(c => `${SITE}surgalt/${c.slug}.html`)], 'home and every course page, nothing else');
+  pages.forEach((html, i) => assert.ok(html.includes(`<link rel="canonical" href="${locs[i]}">`), 'sitemap address is the page canonical: ' + locs[i]));
+  assert.ok(!/staff|student|teacher|manager|director|work\.html|_review|lastmod/.test(sitemap), 'no staff, student or review pages, no lastmod');
+}
 // v4 (owner request): black & white only, no gradients, no web-font download.
 const css = fs.readFileSync(path.join(root, 'site.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 assert.ok(!/gradient/i.test(css), 'public site CSS uses no gradients');

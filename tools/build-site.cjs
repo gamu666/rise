@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..');
 const C = require(path.join(root, 'site-src', 'content.cjs'));
 const VERSION = 'site15';
 // Address of the published site. Link previews need absolute URLs; change this if the site moves to its own domain.
-const SITE = 'https://gamu666.github.io/rise/';
+const SITE = 'https://usult.mn/';  // own domain since 2026-12-10 (was https://gamu666.github.io/rise/)
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-US').format(n) + '₮';

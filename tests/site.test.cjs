@@ -36,11 +36,11 @@ for (const html of pages) {
 }
 assert.ok(!/Туршилт|Жишээ|value="lvl/.test(fs.readFileSync(path.join(root, 'staff.html'), 'utf8')), 'sign-in page shows no test wording or internal level markers');
 // Link preview (owner request 2026-11-27): each page gives Facebook, Messenger and Viber its own photo, size and address.
-const SITE = 'https://gamu666.github.io/rise/';
+const SITE = 'https://usult.mn/';
 [['home', home], ...C.courses.map(c => [c.slug, fs.readFileSync(path.join(root, 'surgalt', c.slug + '.html'), 'utf8')])].forEach(([slug, html]) => {
   const url = slug === 'home' ? SITE : `${SITE}surgalt/${slug}.html`;
   assert.ok(html.includes(`<link rel="canonical" href="${url}">`) && html.includes(`<meta property="og:url" content="${url}">`), slug + ' canonical address');
-  const m = html.match(/<meta property="og:image" content="https:\/\/gamu666\.github\.io\/rise\/assets\/photos\/([\w-]+\.jpg)">/);
+  const m = html.match(/<meta property="og:image" content="https:\/\/usult\.mn\/assets\/photos\/([\w-]+\.jpg)">/);
   assert.ok(m && fs.existsSync(path.join(root, 'assets', 'photos', m[1])), slug + ' preview photo exists');
   const w = Number((html.match(/og:image:width" content="(\d+)"/) || [])[1]), h = Number((html.match(/og:image:height" content="(\d+)"/) || [])[1]);
   assert.ok(w >= 1200 && h >= 630, slug + ' preview photo is large enough for a big card');
@@ -84,11 +84,11 @@ assert.ok(!/p_ref|[{,]\s*referrer\s*:|p_src: document|p_src: host/.test(js), 'th
 {
   // run the real function against typical arrivals
   const classify = (search, referrer) => new Function('location', 'document', 'URL', 'URLSearchParams', sourceFn + '\nreturn sourceOf();')(
-    { search, hostname: 'gamu666.github.io' }, { referrer }, URL, URLSearchParams);
+    { search, hostname: 'usult.mn' }, { referrer }, URL, URLSearchParams);
   const cases = [['?fbclid=abc', '', 'facebook'], ['', 'https://l.facebook.com/', 'facebook'], ['', 'https://m.facebook.com/', 'facebook'],
     ['', 'https://lm.facebook.com/l.php', 'facebook'], ['?utm_source=ig', '', 'instagram'], ['', 'https://l.instagram.com/', 'instagram'],
     ['', 'https://www.google.com/', 'google'], ['', 'https://www.google.mn/', 'google'], ['', 'https://www.bing.com/', 'search'],
-    ['', 'https://example.mn/news', 'site'], ['', '', 'direct'], ['', 'https://gamu666.github.io/rise/', null]];
+    ['', 'https://example.mn/news', 'site'], ['', '', 'direct'], ['', 'https://usult.mn/', null]];
   for (const [search, ref, want] of cases) assert.equal(classify(search, ref), want, `source for ${search || ref || 'no referrer'}`);
 }
 assert.ok(/'sb_publishable_\w+'/.test(js) && !/sb_secret_|service_role/.test(js), 'publishable key only');

@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /manager.html
+Disallow: /senior-manager.html
+Disallow: /branch-director.html
+Disallow: /general-director.html
+Disallow: /teacher.html
+Disallow: /work.html
+
+Sitemap: https://usult.mn/sitemap.xml

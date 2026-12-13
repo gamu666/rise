@@ -12,3 +12,5 @@
 .director-manager-income-row{width:100%;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
 .director-manager-income-row:hover,.director-manager-income-row:focus-visible{background:#fff;border-color:#c7c9cd}
 .director-manager-income-row>.director-manager-amount{flex:none;align-items:flex-end;text-align:right}
+/* Leave queue: on a narrow column the three status filters wrap onto a second row instead of overlapping */
+.director-leave-queue .director-segmented{flex-wrap:wrap}.director-leave-queue .director-segmented button{flex:1 1 auto}

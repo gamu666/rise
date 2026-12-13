@@ -2,7 +2,7 @@
 // "Би ирлээ / Би явлаа" and the server clock is stored (supabase/schema.sql: public.attendance, public.punch());
 // leaders also see their branch's attendance; the general director does not punch and only watches everyone.
 // It replaces the earlier presentation-only popover (manager pages) and the browser-only log (teacher page);
-// leave requests keep working through their existing views.
+// leave requests keep their existing views, which load from the server through manager-leave-store.js.
 (() => {
   const teacher = document.body.classList.contains('teacher-page');
   const host = teacher ? document.querySelector('.teacher-main') : document.querySelector('#hub-profile');
@@ -32,7 +32,7 @@
   host.append(page);
   const S = { me: null, tab: 'mine', period: 'day', teamPeriod: 'day', branch: '', mine: [], team: [], people: [], problem: '', busy: false, note: '' };
   const lvl = () => S.me?.level ?? 0;
-  const LOCAL_TABS = ['leave', 'approvals']; // these views keep their own browser-local data and need no server load
+  const LOCAL_TABS = ['leave', 'approvals']; // these views load their own data (manager-leave-store.js), not attendance
   // views borrowed from the old popover; kept by reference because every render replaces the page's markup
   let leaveView = null, approvalView = null, teacherCurrent = [];
 
@@ -169,7 +169,7 @@
   }
 
   // leave requests: the manager pages keep their existing views (own requests; directors also decide incoming ones),
-  // the teacher page its existing dialog. They stay the browser-local workflow of manager-leave-store.js.
+  // the teacher page its existing dialog. Their data comes from the server through manager-leave-store.js.
   function leaveAvailable() { return teacher ? !!trigger() : !!(leaveView || document.querySelector('#attendance-leave-view')); }
   function approvalsAvailable() { return !teacher && !!(approvalView || document.querySelector('#attendance-popover .attendance-approval-view')); }
   function mountApprovals(box) {
@@ -181,7 +181,7 @@
   }
   function mountLeave(box) {
     if (!box) return;
-    if (!teacher) { leaveView = leaveView || document.querySelector('#attendance-leave-view'); if (!leaveView) return; leaveView.hidden = false; box.append(leaveView); return; }
+    if (!teacher) { leaveView = leaveView || document.querySelector('#attendance-leave-view'); if (!leaveView) return; leaveView.hidden = false; box.append(leaveView); window.RISE_LEAVES?.refresh?.(); return; }
     box.innerHTML = '<div class="att-empty"><strong>Чөлөө ба сурагчийн хүсэлт</strong><span>Өөрийн чөлөө хүсэх, сурагчдын хүсэлтийг шийдвэрлэх цонхыг нээнэ.</span><div class="att-actions"><button type="button" class="att-btn dark" data-old="leave">Чөлөө хүсэх</button><button type="button" class="att-btn" data-old="students">Сурагчийн хүсэлт</button></div></div>';
     box.querySelectorAll('[data-old]').forEach(b => b.onclick = () => { const t = trigger(); t?.onclick?.(); requestAnimationFrame(() => document.querySelector(`[data-support-tab="${b.dataset.old}"]`)?.click()); });
   }

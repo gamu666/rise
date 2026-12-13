@@ -21,12 +21,30 @@
   const initial = name => ((String(name || '').trim().split(/\s+/).at(-1) || '?')[0] || '?').toUpperCase();
   // The student code shown on the cards is the start of the CRM row id; the one payment the CRM records (at enrolment)
   // is the payment history, without a method because the CRM does not record one.
+  // Names arrive from the public registration form and other screens put them into markup, so markup characters go here.
+  const clean = v => String(v ?? '').replace(/[<>&"'`]/g, '').trim();
   const toStudent = l => {
     const at = l.enrolled_at || l.created_at, paid = Number(l.amount) || 0;
-    return { id: 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase(), leadId: l.id, name: l.name || 'Нэргүй', initial: initial(l.name),
-      course: l.course || '—', registered: ymd(at), enrolledAt: at, ends: '', total: paid, paid, status: 'Суралцаж байгаа', group: '',
-      phone: l.phone || '', rd: '', payments: paid > 0 ? [{ amount: paid, recordedAt: at }] : [] };
+    return { id: 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase(), leadId: l.id, name: clean(l.name) || 'Нэргүй', initial: initial(clean(l.name)),
+      course: clean(l.course) || '—', registered: ymd(at), enrolledAt: at, ends: '', total: paid, paid, status: 'Суралцаж байгаа', group: '',
+      phone: clean(l.phone), rd: '', payments: paid > 0 ? [{ amount: paid, recordedAt: at }] : [] };
   };
+  // Leaders also get their team: active lower positions of their branch (the general director: everyone) with each
+  // person's enrolments. manager-team-demo.js hands it to Манай баг, Зорилго, Сурагчид and Багийн амжилт.
+  const TEAM_KEY = 'rise-real-team-v1';
+  async function loadTeam(me) {
+    const [people, branches, enrolled] = await Promise.all([
+      RISE.sb.from('profiles').select('id,display_name,level,branch_id,active,hidden').eq('active', true),
+      RISE.sb.from('branches').select('*').order('id'),
+      RISE.sb.from('leads').select('id,owner_id,name,phone,course,amount,enrolled_at,created_at').eq('status', 'enrolled').order('enrolled_at', { ascending: false }).limit(5000)
+    ]);
+    if (people.error || branches.error || enrolled.error) return null;
+    const names = new Map((branches.data || []).map(b => [b.id, clean(b.name)]));
+    return (people.data || []).filter(p => p.active && !p.hidden && p.level < me.level && (me.level === 4 || p.branch_id === me.branch_id))
+      .sort((a, b) => (a.branch_id || 0) - (b.branch_id || 0) || b.level - a.level || a.display_name.localeCompare(b.display_name, 'mn'))
+      .map(p => { const name = clean(p.display_name); return { id: p.id, name, initial: initial(name.replace(/^[^\s.]{1,3}\.\s*(?=\S)/, '')), rank: p.level, branch: names.get(p.branch_id) || 'Салбар ' + p.branch_id,
+        students: (enrolled.data || []).filter(l => l.owner_id === p.id).map(toStudent) }; });
+  }
   (async () => {
     try {
       const me = await RISE.profile();
@@ -39,7 +57,10 @@
       try { before = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { /* unreadable cache: replace it */ }
       sessionStorage.setItem(KEY, JSON.stringify({ uid: me.id, students: list }));
       const changed = !before || before.uid !== me.id || JSON.stringify(before.students) !== JSON.stringify(list);
-      if (!window.RISE_REAL_STUDENTS && changed && list.length && sessionStorage.getItem('rise-real-drawn') !== me.id) {
+      let redraw = !window.RISE_REAL_STUDENTS && changed && list.length;
+      const team = me.level >= 2 ? await loadTeam(me) : null;
+      if (team) { sessionStorage.setItem(TEAM_KEY, JSON.stringify({ uid: me.id, team })); redraw = redraw || (!window.RISE_REAL_TEAM && team.length); }
+      if (redraw && sessionStorage.getItem('rise-real-drawn') !== me.id) {
         sessionStorage.setItem('rise-real-drawn', me.id);
         location.reload();
       }
@@ -107,11 +128,12 @@
   }
 
   // ───────────── state and data
-  const S = { me: null, people: new Map(), leads: [], view: 'list', filter: 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
+  const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', filter: 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
   const lvl = () => S.me?.level ?? 0;
   const leader = () => lvl() >= 2;
   const nameOf = id => S.people.get(id)?.display_name || '—';
-  const branchName = b => b ? 'Салбар ' + b : 'Салбаргүй';
+  const branchName = b => b ? S.branches.find(x => x.id === b)?.name || 'Салбар ' + b : 'Салбаргүй';
+  const branchOptions = value => S.branches.filter(b => b.active !== false).map(b => `<option value="${b.id}" ${value === String(b.id) ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
   // People this account may give a lead to: itself, and lower positions in its branch (the general director: everyone).
   const owners = () => [...S.people.values()].filter(p => p.active && !p.hidden && p.level >= 1 && (p.id === S.me.id || (p.level < lvl() && (lvl() === 4 || p.branch_id === S.me.branch_id))))
     .sort((a, b) => (a.branch_id || 0) - (b.branch_id || 0) || b.level - a.level || a.display_name.localeCompare(b.display_name, 'mn'));
@@ -122,13 +144,15 @@
       S.me = await RISE.profile();
       if (!S.me) { S.problem = 'session'; return; }
       if (S.me.level < 1) { S.problem = 'role'; return; }
-      const [people, leads] = await Promise.all([
+      const [people, leads, branches] = await Promise.all([
         RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden').eq('active', true),
-        RISE.sb.from('leads').select('*').order('created_at', { ascending: false }).limit(1000)
+        RISE.sb.from('leads').select('*').order('created_at', { ascending: false }).limit(1000),
+        RISE.sb.from('branches').select('*').order('id')
       ]);
       if (leads.error) throw leads.error;
       S.people = new Map((people.data || []).map(p => [p.id, p]));
       S.leads = leads.data || [];
+      S.branches = branches.data || [];
       S.problem = '';
       subscribe();
     } catch (e) { console.error(e); S.problem = 'offline'; }
@@ -188,7 +212,7 @@
   const matches = (l, f) => f === 'all' ? true : f === 'open' ? OPEN.includes(l.status) : f === 'mine' ? l.owner_id === S.me.id : f === 'free' ? !l.owner_id : l.status === f;
   const inBranch = l => !S.branch || (S.branch === 'null' ? l.branch_id == null : String(l.branch_id) === S.branch);
   const searchText = l => (l.name + ' ' + (l.phone || '') + ' ' + (l.course || '') + ' ' + (l.note || '')).toLowerCase();
-  const branchSelect = () => lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${[1, 2, 3].map(b => `<option value="${b}" ${S.branch === String(b) ? 'selected' : ''}>Салбар ${b}</option>`).join('')}<option value="null" ${S.branch === 'null' ? 'selected' : ''}>Салбаргүй</option></select>` : '';
+  const branchSelect = () => lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${branchOptions(S.branch)}<option value="null" ${S.branch === 'null' ? 'selected' : ''}>Салбаргүй</option></select>` : '';
   const toolbar = () => `<div class="library-toolbar"><label class="library-search">${searchIcon}<input type="search" data-q placeholder="Нэр, утас, сургалтаар хайх…" aria-label="Харилцагч хайх" value="${esc(S.q)}"></label>${branchSelect()}</div>`;
   const COLS = [['name', 'Нэр'], ['phone', 'Утас'], ['course', 'Сургалт'], ['source', 'Эх сурвалж'], ['status', 'Төлөв'], ['owner', 'Хариуцагч'], ['created', 'Бүртгэсэн'], ['amount', 'Төлбөр']];
   const sortValue = (l, k) => k === 'owner' ? (l.owner_id ? short(nameOf(l.owner_id)) : '') : k === 'created' ? l.created_at : k === 'amount' ? Number(l.amount || 0)
@@ -394,7 +418,7 @@
     return [key === 'month' ? t.slice(0, 8) + '01' : addDays(t, 1 - ({ d7: 7, d30: 30, d90: 90 })[key]), t];
   }
   function filtersHtml() {
-    const branches = lvl() === 4 ? `<select data-stats-branch aria-label="Салбар"><option value="">Бүх салбар</option>${[1, 2, 3].map(b => `<option value="${b}" ${S.statsBranch === String(b) ? 'selected' : ''}>Салбар ${b}</option>`).join('')}</select>` : '';
+    const branches = lvl() === 4 ? `<select data-stats-branch aria-label="Салбар"><option value="">Бүх салбар</option>${branchOptions(S.statsBranch)}</select>` : '';
     return `<div class="crm-stats-bar"><div class="library-categories" role="group" aria-label="Хугацаа">${RANGES.map(([k, v]) => `<button type="button" data-range="${k}" aria-pressed="${S.range === k}">${v}</button>`).join('')}</div>${branches}</div>`;
   }
   function wireFilters() {

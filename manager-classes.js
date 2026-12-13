@@ -134,16 +134,16 @@
 
   function groupForm(g) {
     const branches = S.branches.filter(b => b.active !== false && (lvl() === 4 || b.id === S.me.branch_id)), branch = g?.branch_id || (lvl() === 4 ? Number(S.branch) || branches[0]?.id : S.me.branch_id);
-    const teachers = id => '<option value="">Дараа сонгоно</option>' + S.teachers.filter(t => t.branch_id === Number(id)).map(t => `<option value="${t.id}" ${g?.teacher_id === t.id ? 'selected' : ''}>${esc(short(t.display_name))}</option>`).join('');
+    // teachers work in both branches, so every group offers all of them
+    const teachers = '<option value="">Дараа сонгоно</option>' + S.teachers.map(t => `<option value="${t.id}" ${g?.teacher_id === t.id ? 'selected' : ''}>${esc(short(t.display_name))}</option>`).join('');
     open(g ? 'Анги засах' : 'Анги нээх', g ? g.name : 'Сургалт, багш, хугацаагаа оруулна', `<form class="crm-form" novalidate>
       <label>Ангийн нэр<input name="name" required maxlength="80" value="${esc(g?.name)}" placeholder="Экскаватор 12-р анги" autocomplete="off"></label>
       <div class="crm-two"><label>Сургалт<select name="course" required>${COURSES.concat(g && !COURSES.includes(g.course) ? [g.course] : []).map(c => `<option ${g?.course === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label>Салбар<select name="branch" ${branches.length < 2 ? 'disabled' : ''}>${branches.map(b => `<option value="${b.id}" ${b.id === branch ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label></div>
-      <label>Багш<select name="teacher">${teachers(branch)}</select></label>
+      <label>Багш<select name="teacher">${teachers}</select></label>
       <div class="crm-two"><label>Эхлэх<input name="starts" type="date" required value="${esc(g?.starts || '')}"></label><label>Дуусах<input name="ends" type="date" required value="${esc(g?.ends || '')}"></label></div>
       <div class="crm-two"><label>Дадлагын нийт цаг<input name="practice" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(g?.practice_hours ?? '')}"></label><label>Төлөв<select name="active"><option value="1">Явагдаж байгаа</option><option value="0" ${g && !g.active ? 'selected' : ''}>Хаагдсан</option></select></label></div>
       ${ERROR}<button type="submit" class="save-button">${g ? 'Хадгалах' : 'Анги нээх'}</button></form>`);
     const form = dialog.querySelector('form'), f = form.elements;
-    f.branch.onchange = () => { f.teacher.innerHTML = teachers(f.branch.value); };
     wire(form, () => rpc('save_class_group', { p_id: g?.id || null, p_name: f.name.value.trim(), p_course: f.course.value, p_branch: Number(f.branch.value), p_teacher: f.teacher.value || null, p_starts: f.starts.value, p_ends: f.ends.value, p_practice: number(f.practice), p_active: f.active.value === '1' }),
       saved => { S.open = saved.id; dialog.close(); render(); say(g ? 'Анги хадгалагдлаа.' : 'Анги нээгдлээ.'); });
   }

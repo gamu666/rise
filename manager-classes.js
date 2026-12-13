@@ -1,0 +1,201 @@
+// Анги: training groups and student accounts inside the staff dashboards. Opens like Харилцагч (manager-crm.js) and uses
+// the same page, row and dialog styles. The branch leadership opens a group and gives it a teacher; managers register
+// their students into it (from an enrolled lead or by hand), record tuition and hand over the student's login.
+// Data: supabase/migrations/2026-12-13-classes.sql. Row level security decides what each account sees and changes; a
+// manager sees their own students only, the leadership their branch, the general director everything.
+(() => {
+  const menu = document.querySelector('.figma-menu'), hub = document.querySelector('#hub-profile');
+  if (!menu || !hub || !window.RISE_CLASSES) return;
+  const { run, pull, METHODS } = RISE_CLASSES;
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = n => new Intl.NumberFormat('en-US').format(Math.round(Number(n) || 0)) + '₮';
+  const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date());
+  const day = d => d ? String(d).slice(0, 10).replaceAll('-', '.') : '';
+  const short = name => String(name || '').replace(/^Салбар\s*\d+\s*·\s*/, '').trim();
+  const say = text => { if (typeof toast === 'function') toast(text); };
+  const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус'];
+  const MEMBER = { active: 'Суралцаж байгаа', finished: 'Төгссөн', left: 'Гарсан' };
+  const options = (map, value) => Object.entries(map).map(([k, v]) => `<option value="${k}" ${value === k ? 'selected' : ''}>${esc(v)}</option>`).join('');
+
+  // ───────────── menu button + page
+  const button = document.createElement('button');
+  button.type = 'button'; button.dataset.hub = 'classes'; button.setAttribute('aria-label', 'Анги'); button.setAttribute('aria-selected', 'false');
+  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 10.9a1 1 0 0 0 0-1.8l-8.6-3.9a2 2 0 0 0-1.6 0L2.6 9.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0z" fill="currentColor" fill-opacity=".12"/><path d="M22 10v6M6 12.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.5"/></svg><span class="nav-label">Анги</span>';
+  (menu.querySelector('[data-hub="crm"]') || menu.lastElementChild).after(button);
+  const page = document.createElement('section');
+  page.className = 'crm-home class-home'; page.hidden = true; page.setAttribute('aria-label', 'Анги');
+  hub.append(page);
+  function show() {
+    if (typeof workspaceSelect === 'function') workspaceSelect('profile');
+    hub.querySelectorAll(':scope > .ai-home, :scope > .file-home').forEach(x => { x.hidden = true; });
+    page.hidden = false;
+    menu.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b === button)));
+    S.open = null; render(); load();
+  }
+  button.addEventListener('click', e => { e.stopPropagation(); show(); });
+  if (typeof workspaceSelect === 'function') {
+    const previous = workspaceSelect;
+    workspaceSelect = function (key) { previous(key); page.hidden = true; };
+    if (typeof selectHub !== 'undefined') selectHub = workspaceSelect;
+  }
+
+  // ───────────── data
+  const S = { me: null, problem: '', groups: [], members: [], payments: [], teachers: [], branches: [], leads: [], taken: new Set(), open: null, q: '', branch: '', filter: 'active' };
+  const lvl = () => S.me?.level ?? 0, leader = () => lvl() >= 2;
+  const branchName = id => S.branches.find(b => b.id === id)?.name || 'Салбар ' + id;
+  const teacherName = id => short(S.teachers.find(t => t.id === id)?.display_name) || 'Багш сонгоогүй';
+  const membersOf = id => S.members.filter(m => m.group_id === id);
+  const paidOf = m => S.payments.filter(p => p.group_id === m.group_id && p.student_id === m.student_id).reduce((n, p) => n + Number(p.amount), 0);
+  const dueOf = m => Math.max(0, Number(m.fee) - paidOf(m));
+  async function load() {
+    try {
+      const sb = RISE.sb; S.me = await RISE.profile();
+      if (!S.me) { S.problem = 'session'; return; }
+      const [groups, members, payments, teachers, branches, leads, students] = await Promise.all([
+        pull(() => sb.from('class_groups').select('*').order('created_at', { ascending: false }).order('id')),
+        pull(() => sb.from('class_members').select('group_id,student_id,status,fee,due_date,joined_at,students(name,phone,login,active)').order('joined_at').order('student_id').order('group_id')),
+        pull(() => sb.from('student_payments').select('*').order('paid_on', { ascending: false }).order('id')),
+        run(sb.from('profiles').select('id,display_name,branch_id').eq('role', 'teacher').eq('active', true).order('display_name')),
+        run(sb.from('branches').select('*').order('id')),
+        pull(() => sb.from('leads').select('id,name,phone,course,amount,branch_id').eq('status', 'enrolled').order('created_at', { ascending: false }).order('id')),
+        pull(() => sb.from('students').select('id,lead_id').order('id'))]);
+      Object.assign(S, { groups, payments, teachers, branches, leads, members: members.filter(m => m.students), taken: new Set(students.map(s => s.lead_id).filter(Boolean)), problem: '' });
+    } catch (e) { console.error(e); S.problem = S.groups.length ? '' : 'offline'; say(e.message); }
+    finally { if (!page.hidden) render(); }
+  }
+
+  // ───────────── page
+  const problemHtml = () => S.problem === 'session' ? '<div class="library-empty crm-empty"><h2>Нэвтрэх хугацаа дууссан</h2><p>Системээс гараад дахин нэвтэрнэ үү.</p></div>'
+    : S.problem ? '<div class="library-empty crm-empty"><h2>Мэдээллийг ачаалж чадсангүй</h2><p>Интернэт холболтоо шалгаад дахин оролдоно уу.</p><button type="button" class="library-upload" data-act="retry">Дахин оролдох</button></div>'
+    : '<div class="library-empty crm-empty"><h2>Ачаалж байна…</h2></div>';
+  const searchBox = label => `<label class="library-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" data-q placeholder="${label}" aria-label="${label}" value="${esc(S.q)}"></label>`;
+  const on = (selector, fn) => page.querySelectorAll(selector).forEach(b => { b.onclick = () => fn(b); });
+  function render() {
+    if (S.problem || !S.me) { page.innerHTML = problemHtml(); on('[data-act=retry]', () => { S.problem = ''; S.me = null; render(); load(); }); return; }
+    const group = S.groups.find(g => g.id === S.open);
+    if (group) renderGroup(group); else renderList();
+    const q = page.querySelector('[data-q]');
+    if (q) q.oninput = () => { S.q = q.value; const at = q.selectionStart; render(); const n = page.querySelector('[data-q]'); n.focus(); n.setSelectionRange(at, at); };
+  }
+  function renderList() {
+    const q = S.q.trim().toLowerCase(), scope = S.groups.filter(g => !S.branch || String(g.branch_id) === S.branch);
+    const shown = scope.filter(g => g.active === (S.filter === 'active') && (!q || (g.name + ' ' + g.course + ' ' + teacherName(g.teacher_id)).toLowerCase().includes(q)));
+    const row = g => {
+      const members = membersOf(g.id).filter(m => m.status === 'active'), due = members.reduce((n, m) => n + dueOf(m), 0);
+      return `<button type="button" class="crm-row" data-group="${g.id}"><span class="crm-avatar" aria-hidden="true">${esc((g.name.trim()[0] || 'А').toUpperCase())}</span><span class="crm-copy"><strong>${esc(g.name)}</strong><span>${esc([g.course, g.starts ? day(g.starts) + (g.ends ? ' – ' + day(g.ends) : '') : '', lvl() === 4 ? branchName(g.branch_id) : ''].filter(Boolean).join(' · '))}</span></span>
+        <span class="crm-owner${g.teacher_id ? '' : ' free'}">${esc(teacherName(g.teacher_id))}</span><span class="crm-status">${members.length} сурагч${due ? ' · үлдэгдэл ' + money(due) : ''}</span></button>`;
+    };
+    const none = S.groups.length ? ['Тохирох анги олдсонгүй', 'Шүүлт эсвэл хайлтаа өөрчилж үзээрэй.'] : ['Анги нээгээгүй байна', leader() ? '“Анги нээх” товчоор сургалт, багш, хугацааг оруулна. Дараа нь сурагчдаа бүртгэнэ.' : 'Салбарын удирдлага анги нээсний дараа сурагчдаа эндээс бүртгэнэ.'];
+    page.innerHTML = `<header class="library-header"><div><span class="library-eyebrow">СУРГАЛТЫН АНГИ</span><h1>Анги</h1><p>${leader() ? 'Анги нээж, багш хуваарилж, сурагчдын бүртгэл, төлбөрийг хянана.' : 'Сурагчаа ангид бүртгэж, нэвтрэх эрх, төлбөрийг нь хариуцна.'}</p></div>${leader() ? '<button type="button" class="library-upload" data-act="new"><span>+</span> Анги нээх</button>' : ''}</header>
+      <div class="library-toolbar">${searchBox('Анги, сургалт, багшаар хайх…')}${lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${S.branches.filter(b => b.active !== false).map(b => `<option value="${b.id}" ${S.branch === String(b.id) ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}</div>
+      <div class="library-categories" role="group" aria-label="Шүүлт">${[['active', 'Явагдаж байгаа'], ['closed', 'Хаагдсан']].map(([k, v]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${v} ${scope.filter(g => g.active === (k === 'active')).length}</button>`).join('')}</div>
+      <div class="library-results crm-results">${shown.map(row).join('') || `<div class="library-empty"><h2>${none[0]}</h2><p>${none[1]}</p></div>`}</div>`;
+    on('[data-act=new]', () => groupForm(null)); on('[data-group]', b => { S.open = b.dataset.group; S.q = ''; render(); }); on('[data-filter]', b => { S.filter = b.dataset.filter; render(); });
+    const br = page.querySelector('[data-branch]'); if (br) br.onchange = () => { S.branch = br.value; render(); };
+  }
+  function renderGroup(g) {
+    const q = S.q.trim().toLowerCase(), all = membersOf(g.id), shown = all.filter(m => !q || (m.students.name + ' ' + (m.students.phone || '') + ' ' + m.students.login).toLowerCase().includes(q));
+    const row = m => `<tr data-member="${m.student_id}" tabindex="0"><td><strong>${esc(m.students.name)}</strong></td><td>${esc(m.students.phone || '—')}</td><td>${esc(m.students.login)}</td><td><span class="crm-status${m.status === 'left' || !m.students.active ? ' s-lost' : m.status === 'finished' ? ' s-enrolled' : ''}">${m.students.active ? MEMBER[m.status] : 'Эрх хаасан'}</span></td><td>${m.due_date && dueOf(m) ? day(m.due_date) : '—'}</td><td class="num">${money(paidOf(m))}</td><td class="num">${dueOf(m) ? money(dueOf(m)) : 'Бүрэн'}</td></tr>`;
+    page.innerHTML = `<header class="library-header"><div><button type="button" class="class-back" data-act="back">← Бүх анги</button><h1>${esc(g.name)}</h1><p>${esc([g.course, teacherName(g.teacher_id), g.starts ? day(g.starts) + (g.ends ? ' – ' + day(g.ends) : '') : '', g.practice_hours ? 'дадлага ' + g.practice_hours + ' цаг' : '', branchName(g.branch_id)].filter(Boolean).join(' · '))}</p></div>
+      <div class="class-head-actions">${leader() ? '<button type="button" class="library-upload class-outline" data-act="edit">Анги засах</button>' : ''}${g.active ? '<button type="button" class="library-upload" data-act="add"><span>+</span> Сурагч бүртгэх</button>' : ''}</div></header>
+      <div class="library-toolbar">${searchBox('Сурагчийн нэр, утас, нэвтрэх нэрээр хайх…')}</div>
+      <div class="library-results crm-results">${shown.length ? `<div class="crm-table-wrap crm-grid-wrap"><table class="crm-table crm-grid"><thead><tr>${['Сурагч', 'Утас', 'Нэвтрэх нэр', 'Төлөв', 'Төлөх огноо'].map(h => `<th scope="col">${h}</th>`).join('')}<th scope="col" class="num">Төлсөн</th><th scope="col" class="num">Үлдэгдэл</th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table></div>` : `<div class="library-empty"><h2>${all.length ? 'Сурагч олдсонгүй' : 'Сурагч бүртгээгүй байна'}</h2><p>${all.length ? 'Хайлтаа өөрчилж үзээрэй.' : 'Сурагч бүртгэхэд нэвтрэх нэр, нууц үг шууд үүснэ.'}</p></div>`}</div>
+      <footer class="library-footer"><span>${all.length} сурагч · төлсөн ${money(all.reduce((n, m) => n + paidOf(m), 0))}</span><span>Үлдэгдэл ${money(all.filter(m => m.status !== 'left').reduce((n, m) => n + dueOf(m), 0))}</span></footer>`;
+    on('[data-act=back]', () => { S.open = null; S.q = ''; render(); }); on('[data-act=edit]', () => groupForm(g)); on('[data-act=add]', () => studentForm(g));
+    page.querySelectorAll('[data-member]').forEach(r => { const open = () => memberDialog(g, r.dataset.member); r.onclick = open; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }; });
+  }
+
+  // ───────────── dialogs
+  const dialog = document.createElement('dialog');
+  dialog.className = 'crm-dialog class-dialog'; dialog.setAttribute('aria-labelledby', 'class-dialog-title'); document.body.append(dialog);
+  let locked = false; // the one-time password window closes only with its own button
+  dialog.addEventListener('click', e => { if (e.target === dialog && !locked) dialog.close(); });
+  dialog.addEventListener('cancel', e => { if (locked) e.preventDefault(); });
+  function open(title, meta, html) {
+    locked = false;
+    dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="Хаах">×</button><h2 id="class-dialog-title">${esc(title)}</h2><p class="crm-dialog-meta">${esc(meta)}</p>${html}`;
+    dialog.querySelector('.dialog-close').onclick = () => dialog.close(); if (!dialog.open) dialog.showModal();
+  }
+  const ERROR = '<p class="crm-error" role="alert" hidden></p>';
+  // Runs one change; a refusal from the server is shown inside the form it belongs to.
+  function wire(form, work, done) {
+    const error = form.querySelector('.crm-error'), fail = text => { error.textContent = text; error.hidden = false; };
+    form.onsubmit = async e => {
+      e.preventDefault(); error.hidden = true;
+      const wrong = [...form.elements].find(x => x.willValidate && !x.checkValidity());
+      if (wrong) { wrong.focus(); return fail((wrong.closest('label')?.firstChild.textContent.trim() || 'Талбар') + ': ' + (wrong.validity.valueMissing ? 'бөглөнө үү.' : 'утгаа шалгана уу.')); }
+      const buttons = form.querySelectorAll('button'); buttons.forEach(b => { b.disabled = true; });
+      try { const result = await work(form.elements); await load(); done(result); } catch (err) { fail(err.message); } finally { buttons.forEach(b => { b.disabled = false; }); }
+    };
+  }
+  const rpc = (name, args) => run(RISE.sb.rpc(name, args));
+  const number = input => input.value === '' ? null : Number(input.value);
+  const phoneOf = input => { const v = input.value.replace(/[^\d+ ]/g, '').trim(); if (v && !/^[0-9+ ]{6,20}$/.test(v)) throw Error('Утасны дугаараа шалгана уу.'); return v || null; };
+
+  function groupForm(g) {
+    const branches = S.branches.filter(b => b.active !== false && (lvl() === 4 || b.id === S.me.branch_id)), branch = g?.branch_id || (lvl() === 4 ? Number(S.branch) || branches[0]?.id : S.me.branch_id);
+    const teachers = id => '<option value="">Дараа сонгоно</option>' + S.teachers.filter(t => t.branch_id === Number(id)).map(t => `<option value="${t.id}" ${g?.teacher_id === t.id ? 'selected' : ''}>${esc(short(t.display_name))}</option>`).join('');
+    open(g ? 'Анги засах' : 'Анги нээх', g ? g.name : 'Сургалт, багш, хугацаагаа оруулна', `<form class="crm-form" novalidate>
+      <label>Ангийн нэр<input name="name" required maxlength="80" value="${esc(g?.name)}" placeholder="Экскаватор 12-р анги" autocomplete="off"></label>
+      <div class="crm-two"><label>Сургалт<select name="course" required>${COURSES.concat(g && !COURSES.includes(g.course) ? [g.course] : []).map(c => `<option ${g?.course === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label>Салбар<select name="branch" ${branches.length < 2 ? 'disabled' : ''}>${branches.map(b => `<option value="${b.id}" ${b.id === branch ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label></div>
+      <label>Багш<select name="teacher">${teachers(branch)}</select></label>
+      <div class="crm-two"><label>Эхлэх<input name="starts" type="date" required value="${esc(g?.starts || '')}"></label><label>Дуусах<input name="ends" type="date" required value="${esc(g?.ends || '')}"></label></div>
+      <div class="crm-two"><label>Дадлагын нийт цаг<input name="practice" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(g?.practice_hours ?? '')}"></label><label>Төлөв<select name="active"><option value="1">Явагдаж байгаа</option><option value="0" ${g && !g.active ? 'selected' : ''}>Хаагдсан</option></select></label></div>
+      ${ERROR}<button type="submit" class="save-button">${g ? 'Хадгалах' : 'Анги нээх'}</button></form>`);
+    const form = dialog.querySelector('form'), f = form.elements;
+    f.branch.onchange = () => { f.teacher.innerHTML = teachers(f.branch.value); };
+    wire(form, () => rpc('save_class_group', { p_id: g?.id || null, p_name: f.name.value.trim(), p_course: f.course.value, p_branch: Number(f.branch.value), p_teacher: f.teacher.value || null, p_starts: f.starts.value, p_ends: f.ends.value, p_practice: number(f.practice), p_active: f.active.value === '1' }),
+      saved => { S.open = saved.id; dialog.close(); render(); say(g ? 'Анги хадгалагдлаа.' : 'Анги нээгдлээ.'); });
+  }
+
+  function studentForm(g) {
+    const leads = S.leads.filter(l => !S.taken.has(l.id) && (l.branch_id == null || l.branch_id === g.branch_id));
+    open('Сурагч бүртгэх', g.name + ' · ' + g.course, `<form class="crm-form" novalidate>
+      ${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
+      <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" autocomplete="off"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="8 оронтой"></label></div>
+      <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date"></label></div>
+      <div class="crm-two"><label>Одоо төлсөн<input name="paid" type="number" min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн арга<select name="method">${options(METHODS, 'transfer')}</select></label></div>
+      ${ERROR}<button type="submit" class="save-button">Бүртгээд нэвтрэх эрх үүсгэх</button></form>`);
+    const form = dialog.querySelector('form'), f = form.elements;
+    if (f.lead) f.lead.onchange = () => { const l = leads.find(x => x.id === f.lead.value); f.name.value = l?.name || ''; f.phone.value = l?.phone || ''; f.paid.value = l?.amount ?? ''; };
+    wire(form, async () => {
+      const fee = number(f.fee), paid = number(f.paid) || 0; if (paid > fee) throw Error('Төлсөн дүн нийт төлбөрөөс их байна.');
+      const name = f.name.value.trim(), made = await rpc('add_student', { p_name: name, p_phone: phoneOf(f.phone), p_group: g.id, p_fee: fee, p_due: f.due.value || null, p_paid: paid, p_method: f.method.value, p_lead: f.lead?.value || null });
+      return { ...made, name };
+    }, made => credentials(made.name, made));
+  }
+  // The password exists in readable form only here, once.
+  function credentials(name, made) {
+    const address = location.origin + '/staff.html#student';
+    open('Нэвтрэх эрх бэлэн', name, `<dl class="class-login"><div><dt>Хаяг</dt><dd>${esc(address)}</dd></div><div><dt>Нэвтрэх нэр</dt><dd>${esc(made.login)}</dd></div><div><dt>Нууц үг</dt><dd>${esc(made.password)}</dd></div></dl>
+      <p class="crm-dialog-meta">Нууц үг зөвхөн одоо харагдана. Сурагчид өгнө үү — анх нэвтрэхдээ өөрийн нууц үгийг тохируулна.</p><div class="crm-actions"><button type="button" class="crm-secondary" data-copy>Хуулах</button></div><button type="button" class="save-button" data-done>Сурагчид өгсөн</button>`);
+    locked = true; dialog.querySelector('.dialog-close').hidden = true;
+    dialog.querySelector('[data-done]').onclick = () => { locked = false; dialog.close(); };
+    dialog.querySelector('[data-copy]').onclick = async e => { try { await navigator.clipboard.writeText(`THE RISE · ${name}\nХаяг: ${address}\nНэвтрэх нэр: ${made.login}\nНууц үг: ${made.password}`); e.target.textContent = 'Хуулсан'; } catch { e.target.textContent = 'Хуулж чадсангүй — гараар бичиж авна уу'; } };
+  }
+
+  function memberDialog(g, id) {
+    const m = membersOf(g.id).find(x => x.student_id === id); if (!m) return;
+    const payments = S.payments.filter(p => p.group_id === g.id && p.student_id === id), joined = new Set(S.members.filter(x => x.student_id === id).map(x => x.group_id));
+    const others = S.groups.filter(x => x.active && x.branch_id === g.branch_id && !joined.has(x.id));
+    open(m.students.name, [g.name, m.students.login, dueOf(m) ? 'үлдэгдэл ' + money(dueOf(m)) : 'төлбөр бүрэн'].join(' · '), `<form class="crm-form" data-info novalidate>
+        <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" value="${esc(m.students.name)}"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(m.students.phone || '')}"></label></div>
+        <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" value="${esc(Number(m.fee))}"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date" value="${esc(m.due_date || '')}"></label></div>
+        <div class="crm-two"><label>Төлөв<select name="status">${options(MEMBER, m.status)}</select></label><label>Нэвтрэх эрх<select name="active"><option value="1">Нээлттэй</option><option value="0" ${m.students.active ? '' : 'selected'}>Хаасан</option></select></label></div>
+        ${ERROR}<button type="submit" class="save-button">Хадгалах</button></form>
+      <section class="class-block"><h3>Төлбөр · ${money(paidOf(m))} / ${money(m.fee)}</h3>${payments.length ? `<ul class="class-payments">${payments.map(p => `<li><span>${day(p.paid_on)} · ${esc(METHODS[p.method] || METHODS.other)}${p.note ? ' · ' + esc(p.note) : ''}</span><b>${money(p.amount)}</b>${leader() ? `<button type="button" data-remove="${p.id}" aria-label="${day(p.paid_on)} өдрийн ${money(p.amount)} төлбөрийг хасах">Хасах</button>` : ''}</li>`).join('')}</ul>` : '<p class="crm-dialog-meta">Төлбөр бүртгээгүй байна.</p>'}
+        <form class="crm-form" data-pay novalidate><div class="crm-two"><label>Төлсөн дүн<input name="amount" type="number" required min="1" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="day" type="date" required max="${today()}" value="${today()}"></label></div><div class="crm-two"><label>Арга<select name="method">${options(METHODS, 'transfer')}</select></label><label>Тайлбар<input name="note" maxlength="200" placeholder="Заавал биш"></label></div>${ERROR}<button type="submit" class="crm-secondary">Төлбөр бүртгэх</button></form></section>
+      ${others.length ? `<section class="class-block"><h3>Өөр ангид нэмэх</h3><form class="crm-form" data-join novalidate><div class="crm-two"><label>Анги<select name="group">${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></label><label>Төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label></div>${ERROR}<button type="submit" class="crm-secondary">Ангид нэмэх</button></form></section>` : ''}
+      <section class="class-block"><h3>Нууц үг</h3><form class="crm-form" data-reset novalidate><p class="crm-dialog-meta">Мартсан бол шинээр үүсгэнэ. Хуучин нууц үг шууд хүчингүй болно.</p>${ERROR}<button type="submit" class="crm-secondary">Шинэ нууц үг үүсгэх</button></form></section>`);
+    const again = text => { memberDialog(g, id); say(text); }, form = name => dialog.querySelector(`form[data-${name}]`);
+    wire(form('info'), async f => { await rpc('update_student', { p_student: id, p_name: f.name.value.trim(), p_phone: phoneOf(f.phone), p_active: f.active.value === '1' }); await rpc('save_class_member', { p_group: g.id, p_student: id, p_fee: number(f.fee), p_due: f.due.value || null, p_status: f.status.value }); }, () => { dialog.close(); say('Хадгаллаа.'); });
+    wire(form('pay'), f => {
+      const amount = number(f.amount); if (amount > dueOf(m)) throw Error(dueOf(m) ? 'Үлдэгдэл ' + money(dueOf(m)) + ' байна. Дүнгээ шалгана уу.' : 'Төлбөр бүрэн төлөгдсөн байна.');
+      return rpc('record_student_payment', { p_group: g.id, p_student: id, p_amount: amount, p_day: f.day.value, p_method: f.method.value, p_note: f.note.value.trim() || null });
+    }, () => again('Төлбөр бүртгэгдлээ.'));
+    if (others.length) wire(form('join'), f => rpc('save_class_member', { p_group: f.group.value, p_student: id, p_fee: number(f.fee), p_due: null, p_status: 'active' }), () => again('Ангид нэмэгдлээ.'));
+    wire(form('reset'), () => rpc('reset_student_password', { p_student: id }), made => credentials(m.students.name, made));
+    // First press asks, second press removes.
+    dialog.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Хасах уу?'; return; } b.disabled = true; try { await rpc('delete_student_payment', { p_id: b.dataset.remove }); await load(); again('Төлбөрийн бүртгэл хасагдлаа.'); } catch (e) { b.disabled = false; say(e.message); } }; });
+  }
+})();

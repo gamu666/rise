@@ -15,7 +15,7 @@ body .task-viewport>#tasks,body.teacher-page .teacher-right>.teacher-priorities{
 @media (min-width:761px){
  /* the panel is always in view on wide screens, so the menu no longer needs its own Зурвас item;
     on phones the item stays as a shortcut that scrolls to the panel (employee-side-chat.js) */
- body .figma-menu [data-hub=chat],body .hub-nav>[data-hub=chat],body.teacher-page .teacher-nav [data-view=messages]{display:none!important}
+ body .figma-menu [data-hub=chat],body .hub-nav>[data-hub=chat]{display:none!important}
 
  /* narrow rail column; the centre takes the room (its own max-width still bounds it) */
  body main.workspace,body.teacher-page .teacher-shell{grid-template-columns:calc(var(--rail-closed) + 12px) minmax(0,1fr) var(--side-col)!important}

@@ -392,4 +392,8 @@ em{font-style:normal}
  .student-week b{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-
+/* class announcements, unread dot, video frame */
+.student-notice-card .student-row{padding:10px 0}.student-notice-card .student-row:last-child{padding-bottom:0}.student-notice-text{white-space:pre-line;font-weight:500;overflow-wrap:anywhere}
+#student-notices{position:relative}#student-notices.has-new::after{content:'';position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:#ff3b30;border:2px solid var(--surface)}
+#student-media iframe.is-video{aspect-ratio:16/9;height:auto;width:100%}
+.student-profile a,.student-dialog-copy a,.student-cert a{color:var(--blue-ink)}

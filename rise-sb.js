@@ -33,6 +33,24 @@
     return data && data.active ? data : null;
   }
 
+  // The signed-in student (students are not in `profiles`): {id, name, login, must_change_password} or null.
+  async function student() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return null;
+    const { data, error } = await sb.rpc('student_me');
+    if (error) throw error;
+    return data || null;
+  }
+
+  // Opens an account from either tab of the sign-in page: {staff} or {student}.
+  async function enter(login, password) {
+    const { error } = await sb.auth.signInWithPassword({ email: toEmail(login), password });
+    if (error) throw new Error(message(error));
+    const p = await profile(), s = p ? null : await student();
+    if (!p && !s) { await sb.auth.signOut(); throw new Error('Энэ данс идэвхгүй байна. Удирдлага эсвэл менежертээ хандана уу.'); }
+    return p ? { staff: p } : { student: s };
+  }
+
   async function signIn(login, password) {
     const { error } = await sb.auth.signInWithPassword({ email: toEmail(login), password });
     if (error) throw new Error(message(error));
@@ -67,5 +85,5 @@
     try { localStorage.removeItem('rise-auth'); } catch {}
   }
 
-  window.RISE = { sb, URL, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, signIn, changePassword, checkStrength, signOut };
+  window.RISE = { sb, URL, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, student, enter, signIn, changePassword, checkStrength, signOut };
 })();

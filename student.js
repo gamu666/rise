@@ -1,8 +1,9 @@
-// Browser-local student portal. No payment gateway, AI, live-class service or server authentication.
+// Student portal of one signed-in student. Everything shown comes from the server function student_home() through class-store.js,
+// which returns this student's own groups only. No payment gateway is connected: tuition is recorded by the manager.
 // Icons: Lucide (ISC License, lucide.dev), inlined so the page needs no icon font or network request.
 (()=>{
  if(sessionStorage.getItem('rise-demo-level')!=='student'){location.replace('staff.html');return;}
- const M=window.RISE_STUDENT_MODEL,me=M.profile,courses=me.courses,$=s=>document.querySelector(s);
+ const M=window.RISE_STUDENT_MODEL,$=s=>document.querySelector(s);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const paths={
   home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -42,49 +43,38 @@
  const monthDay=d=>(utc(d).getUTCMonth()+1)+'-р сарын '+utc(d).getUTCDate();
  const money=n=>new Intl.NumberFormat('en-US').format(n)+'₮';
 
- const read=(key,fallback)=>{try{const data=JSON.parse(localStorage.getItem(key)||'null');return data??fallback;}catch{return fallback;}};
- const array=key=>{const v=read(key,[]);return Array.isArray(v)?v:[];};
- const object=key=>{const v=read(key,{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{};};
- const workspace=()=>{const v=object('rise-teacher-workspace-v1');for(const k of ['lessons','schedule','attendance'])if(!Array.isArray(v[k]))v[k]=[];return v;};
- // Real records first; preview data (student-preview-data.js) only fills a section that has no real data yet.
- const P=window.RISE_STUDENT_PREVIEW?.(today(),me)||{};
- const lessons=()=>{const real=M.visibleLessons(workspace());return real.length?real:(P.lessons||[]);};
- const records=()=>({...(lessons()[0]?.preview?P.progress:{}),...(object('rise-student-progress-v1')[me.id]||{})});
- const schedule=()=>{const real=workspace().schedule.filter(s=>M.belongs(s?.courseId));return (real.length?real:(P.schedule||[])).map(s=>({...s,day:M.date(s?.date)})).filter(s=>s.day).sort((a,b)=>(a.day+(a.time||'')).localeCompare(b.day+(b.time||'')));};
- const attendance=()=>{const real=workspace().attendance.filter(a=>a.studentId===me.id&&M.belongs(a.courseId));return real.length?real:(P.attendance||[]);};
- function enrollment(c){const portal=object('rise-student-portal-records-v1')[me.id],added=array('rise-added-students').find(s=>s.id===me.id),record=portal||added,entries=Array.isArray(record?.enrollments)?record.enrollments:record?[record]:[];return entries.find(e=>e.courseId===c.id||e.course===c.name)||P.enrollments?.[c.id]||{};}
- const program=c=>P.programs?.[c.id]||null;
- // Teacher-entered practice hours and exam results (teacher.js student details). Real records replace the preview.
- const practiceDone=c=>{const real=(workspace().practice||[]).filter(p=>p.studentId===me.id&&p.courseId===c.id);return real.length?real.reduce((n,p)=>n+(Number(p.hours)||0),0):program(c)?.practice?.done??null;};
- const examResult=(c,exam)=>(workspace().exams||[]).find(x=>x.studentId===me.id&&x.courseId===c.id&&x.exam===exam)||null;
- function finance(){const entries=courses.map(enrollment);if(!entries.length||!entries.every(e=>M.amount(e.total)!==null&&M.amount(e.paid)!==null))return null;const total=entries.reduce((n,e)=>n+e.total,0),paid=entries.reduce((n,e)=>n+e.paid,0),dueDate=entries.map(e=>M.date(e.dueDate)).filter(Boolean).sort()[0]||null;return {total,paid,due:Math.max(0,total-paid),percent:total?Math.min(100,Math.round(paid/total*100)):100,dueDate};}
- const paymentRows=()=>courses.flatMap(c=>(Array.isArray(enrollment(c).payments)?enrollment(c).payments:[]).filter(p=>M.amount(p.amount)!==null).map(p=>({...p,course:c.name})));
- // Certificate: eligible once the teacher records a passed final exam; the order flow lives in certificate-requests.js.
+ // `data` is what the server returned for this student; it is loaded before the first drawing and again after every change.
+ let data=null,me={name:'',courses:[]},courses=[],loadedAt=0;
+ const lessons=()=>data.lessons,records=()=>data.progress,attendance=()=>data.attendance;
+ const schedule=()=>data.schedule.map(s=>({...s,day:s.date}));
+ const enrollment=c=>data.enrollments[c?.id]||{};
+ const practiceDone=c=>data.practice.filter(p=>p.courseId===c.id).reduce((n,p)=>n+p.hours,0);
+ const examScore=(c,exam)=>data.exams.find(x=>x.courseId===c.id&&x.exam===exam)?.score??null;
+ function finance(){const entries=courses.map(enrollment);if(!entries.length||!entries.every(e=>M.amount(e.total)!==null&&M.amount(e.paid)!==null))return null;const total=entries.reduce((n,e)=>n+e.total,0),paid=entries.reduce((n,e)=>n+e.paid,0),due=entries.reduce((n,e)=>n+Math.max(0,e.total-e.paid),0),dueDate=entries.filter(e=>e.total>e.paid).map(e=>M.date(e.dueDate)).filter(Boolean).sort()[0]||null;return {total,paid,due,percent:total?Math.min(100,Math.round(paid/total*100)):100,dueDate};}
+ const paymentRows=()=>courses.flatMap(c=>(enrollment(c).payments||[]).map(p=>({...p,course:c.name}))).sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt));
+ // Certificate: open once the teacher records a passed final exam; ordering is done with the manager.
  const C=window.RISE_CERTS;
- const finalScore=c=>examResult(c,'final')?.score??null;
- const certEligible=c=>finalScore(c)!==null&&finalScore(c)>=C.PASS_SCORE;
- const myRequest=c=>C.read().filter(r=>r.studentId===me.id&&C.itemsOf(r).some(i=>i.courseId===c.id)).at(-1)||null;
- const orderable=()=>courses.filter(c=>certEligible(c)&&!myRequest(c));
- const graduated=()=>courses.filter(c=>certEligible(c)||myRequest(c));
+ const certEligible=c=>(examScore(c,'final')??-1)>=C.PASS_SCORE;
+ const graduated=()=>courses.filter(certEligible);
  const courseName=id=>courses.find(c=>c.id===id)?.name||'';
- const firstName=me.name.split(' ').at(-1)||me.name;
+ const firstName=()=>me.name.split(' ').at(-1)||me.name;
  const photo=c=>'assets/student-portal/'+(/маникюр|сормуус|гоо сайхан|beauty/iu.test(c?.name||'')?'beauty':/экскаватор|ковш|дамп|оператор/iu.test(c?.name||'')?'machinery':'campus')+'.jpg';
  // Neutral person icon instead of a photo (no real or stock faces in the portal).
  const avatarUrl='assets/person.svg';
  const KIND={theory:['Онол','is-theory'],practice:['Дадлага','is-practice'],exam:['Шалгалт','is-exam']};
  const kindOf=s=>KIND[s.kind]||['Хичээл','is-theory'];
- // Course day N of M from the program (or the enrollment dates when no program exists).
- function courseDay(c){const e=enrollment(c),p=program(c),start=p?.start||M.date(e.registered),end=p?.end||M.date(e.ends);if(!start||!end)return null;const total=Math.round((utc(end)-utc(start))/86400000)+1,day=Math.min(total,Math.max(0,Math.round((utc(today())-utc(start))/86400000)+1));return {day,total,start,end};}
+ // Course day N of M from the group's start and end dates.
+ function courseDay(c){const start=M.date(c?.starts),end=M.date(c?.ends);if(!start||!end)return null;const total=Math.round((utc(end)-utc(start))/86400000)+1,day=Math.min(total,Math.max(0,Math.round((utc(today())-utc(start))/86400000)+1));return {day,total,start,end};}
+ const dayLabel=d=>!d?'':d.day<1?monthDay(d.start)+'-нд эхэлнэ':d.day+' / '+d.total+' дахь өдөр';
 
  const page=$('#student-content'),dialog=$('#student-dialog'),titleNode=$('#student-title'),subNode=$('#student-date'),backNode=$('#student-back');
  let view='home',chosen=null,filter='all',query='',toastTimer,cleanup=[];
  // Schedule card: first day of the visible 7-day window and the selected day (null = pick automatically).
  let schedStart=null,schedDay=null;
  function toast(text){const n=$('.student-toast');n.textContent=text;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,3200);}
- function persist(key,value){localStorage.setItem(key,JSON.stringify(value));}
  const empty=(name,title,copy)=>'<div class="student-empty"><span class="student-empty-icon">'+icon(name)+'</span><strong>'+esc(title)+'</strong><p>'+esc(copy)+'</p></div>';
  const meter=(p,label)=>'<div class="student-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'" aria-label="'+esc(label||'Хичээлийн ахиц')+'" style="--progress:'+p+'%"><i></i></div>';
- const kind=l=>(l.type==='video'?'Видео':'Унших материал')+(l.minutes?' · '+l.minutes+' мин':'');
+ const kind=l=>(l.type==='video'?'Видео':'Унших материал');
 
  function open(title,html,wide){if(dialog.open)return false;dialog.classList.toggle('is-wide',wide===true);dialog.innerHTML='<header><h2>'+esc(title)+'</h2><button class="student-close" aria-label="Хаах">'+icon('close')+'</button></header>'+html;dialog.querySelector('.student-close').onclick=()=>dialog.close();dialog.showModal();return true;}
  dialog.addEventListener('close',()=>{if(!dialog.open)cleanup.splice(0).forEach(fn=>fn());});
@@ -92,7 +82,7 @@
  function navigate(next,id){view=next;chosen=id||null;query='';filter='all';render();scrollTo(0,0);}
  const nav=()=>[['home','Нүүр','home','Нүүр'],['courses','Сургалт','book','Миний сургалт'],['payments','Төлбөр','wallet','Төлбөр'],...(graduated().length?[['certificates','Сертификат','cap','Сертификат']]:[]),['profile','Профайл','user','Миний мэдээлэл']];
 
- function courseCard(c){const p=M.progress(lessons(),records(),c.id),d=courseDay(c);return '<button class="student-course" data-course="'+esc(c.id)+'"><span class="student-thumb" style="background-image:url('+photo(c)+')"></span><span class="student-course-copy"><strong>'+esc(c.name)+'</strong><small>'+esc(c.group)+(d?' · '+d.day+'/'+d.total+' дахь өдөр':'')+'</small>'+meter(p.percent,c.name+' — хичээлийн ахиц')+'<small>'+p.done+' / '+p.total+' хичээл үзсэн</small></span>'+icon('chevron','student-chevron')+'</button>';}
+ function courseCard(c){const p=M.progress(lessons(),records(),c.id),d=courseDay(c);return '<button class="student-course" data-course="'+esc(c.id)+'"><span class="student-thumb" style="background-image:url('+photo(c)+')"></span><span class="student-course-copy"><strong>'+esc(c.name)+'</strong><small>'+esc(c.group)+(d?' · '+dayLabel(d):'')+'</small>'+meter(p.percent,c.name+' — хичээлийн ахиц')+'<small>'+p.done+' / '+p.total+' хичээл үзсэн</small></span>'+icon('chevron','student-chevron')+'</button>';}
 
  // Dashboard order: when/where is my next class, what do I study now, where am I in the course, what is left.
  // Week strip: every day is a button; the panel below lists the selected day's sessions.
@@ -107,7 +97,7 @@
   const items=all.filter(s=>s.day===schedDay),rel=relative(schedDay),title=(['Өнөөдөр','Маргааш','Нөгөөдөр','Өчигдөр'].includes(rel)?rel+' · ':'')+WEEKDAYS[utc(schedDay).getUTCDay()]+', '+monthDay(schedDay);
   const next=all.find(s=>s.day>schedDay);
   const agenda=items.length
-   ?'<ul class="student-agenda">'+items.map(s=>'<li class="'+kindOf(s)[1]+'"><span class="student-agenda-time">'+esc(s.time||'—')+'</span><span class="student-agenda-copy"><span class="student-kind '+kindOf(s)[1]+'">'+kindOf(s)[0]+'</span><strong>'+esc(s.title||kindOf(s)[0])+'</strong>'+(s.location?'<small class="student-with-icon">'+icon('pin')+esc(s.location)+'</small>':'')+'</span></li>').join('')+'</ul>'
+   ?'<ul class="student-agenda">'+items.map(s=>'<li class="'+kindOf(s)[1]+'"><span class="student-agenda-time">'+esc(s.time||'—')+'</span><span class="student-agenda-copy"><span class="student-kind '+kindOf(s)[1]+'">'+kindOf(s)[0]+'</span><strong>'+esc(s.title||courseName(s.courseId))+'</strong>'+(s.location?'<small class="student-with-icon">'+icon('pin')+esc(s.location)+'</small>':'')+'</span></li>').join('')+'</ul>'
    :'<div class="student-agenda-empty"><p>Энэ өдөр хичээлгүй.</p>'+(next?'<button type="button" class="student-text-link" data-sched-day="'+next.day+'">Дараагийн хичээл: '+esc(relative(next.day)+' · '+next.time)+icon('chevron')+'</button>':'')+'</div>';
   return '<section class="student-card student-schedule"><header class="student-card-head"><h2>Хичээлийн хуваарь</h2><div class="student-week-nav"><button type="button" class="student-icon-button" data-sched-week="-1" aria-label="Өмнөх 7 хоног"'+(schedStart<=minStart?' disabled':'')+'>'+icon('back')+'</button><span>'+esc(shortDate(week[0]).slice(5)+' – '+shortDate(week[6]).slice(5))+'</span><button type="button" class="student-icon-button" data-sched-week="1" aria-label="Дараагийн 7 хоног"'+(schedStart>=maxStart?' disabled':'')+'>'+icon('next')+'</button></div></header>'
    +strip+legend+'<div class="student-agenda-head"><h3>'+esc(title)+'</h3>'+(items.length?'<span>'+items.length+' хичээл</span>':'')+'</div>'+agenda+'</section>';
@@ -117,36 +107,39 @@
   if(!all.length)return '<section class="student-card student-resume"><span class="student-thumb" style="background-image:url('+photo(c)+')"></span><div class="student-resume-copy"><span class="student-label">Онлайн хичээл</span><strong>Багш хичээлээ оруулахад энд гарна</strong></div></section>';
   return '<section class="student-card student-resume"><span class="student-thumb is-lg" style="background-image:url('+photo(c)+')"></span><div class="student-resume-copy"><span class="student-label">'+(next?(done?'Үргэлжлүүлэх':'Эхлэх'):'Бүх хичээлээ үзсэн')+'</span><strong>'+esc((next||all[all.length-1]).title)+'</strong><small>'+esc(((next||all[0]).section||'')+' · '+kind(next||all[0]))+'</small>'+meter(percent)+'<small>'+done+' / '+all.length+' хичээл үзсэн</small></div><button class="student-button student-primary" data-lesson="'+esc((next||all[0]).id)+'">'+icon((next||all[0]).type==='video'?'play':'file')+(next?'Үзэх':'Дахин үзэх')+'</button></section>';
  }
- // Course path: theory -> safety test -> practice on the machine -> final exam -> certificate + ID.
+ // Course path: theory -> safety test -> practice on the machine -> final exam -> certificate.
  function journeyCard(c,wide){
-  const p=program(c),d=courseDay(c),e=enrollment(c),f=M.amount(e.total)!==null&&M.amount(e.paid)!==null?Math.max(0,e.total-e.paid):null;
-  if(!p||!d)return '<section class="student-card student-journey"><header class="student-card-head"><h2>Сургалтын явц</h2></header><p class="student-quiet">Сургалтын хөтөлбөр гарахад энд харагдана.</p></section>';
-  const result=s=>s.id==='safety'||s.id==='final'?examResult(c,s.id):null;
-  const state=s=>{const r=result(s);if(r)return r.score>=70?'is-done':'is-now';return d.day>s.to?'is-done':d.day>=s.from?'is-now':'';};
-  const copyOf=s=>{const r=result(s);return r?r.score+'% · '+(r.score>=70?'Тэнцсэн':'Тэнцээгүй — дахин шалгуулна'):s.copy;};
-  const when=s=>s.from===s.to?shortDate(new Date(utc(d.start).getTime()+(s.from-1)*86400000).toISOString()):(s.from+'–'+s.to+'-р өдөр');
-  const steps=p.stages.map(s=>'<li class="'+state(s)+'"><span class="student-step">'+(state(s)==='is-done'?icon('check'):'')+'</span><span><strong>'+esc(s.title)+(state(s)==='is-now'?' <em>Одоо</em>':'')+'</strong><small>'+esc(when(s)+' · '+copyOf(s))+'</small></span></li>').join('')
-   +(()=>{const r=myRequest(c);return '<li class="'+(r?.status==='delivered'?'is-done':r||certEligible(c)?'is-now':'')+'"><span class="student-step">'+icon('cap')+'</span><span><strong>Сертификат + үнэмлэх'+(certEligible(c)&&!r?' <em>Захиалах</em>':'')+'</strong><small>'+esc(r?C.LABEL[r.status]+' · '+r.id:certEligible(c)?'Төгсөлтийн шалгалтад тэнцсэн — одоо захиална':f>0?'Төгсөлтийн шалгалтад тэнцэж, сургалтын төлбөр бүрэн бол · '+money(f)+' үлдсэн':'Төгсөлтийн шалгалтад тэнцсэний дараа захиална')+'</small>'+(r||certEligible(c)?'<button class="student-text-link" data-nav="certificates">Сертификат'+icon('chevron')+'</button>':'')+'</span></li>';})();
-  return '<section class="student-card student-journey'+(wide?' is-wide':'')+'"><header class="student-card-head"><h2>Сургалтын явц</h2><span>'+d.day+' / '+d.total+' дахь өдөр</span></header>'+meter(Math.round(d.day/d.total*100),'Сургалтын хугацааны явц')+'<ol>'+steps+'</ol></section>';
+  const d=courseDay(c),j=M.journey({day:today(),sessions:schedule().filter(s=>s.courseId===c.id),safety:examScore(c,'safety'),final:examScore(c,'final'),hours:practiceDone(c),required:c.practice||0,pass:C.PASS_SCORE});
+  const TITLE={theory:'Онол',safety:'Аюулгүй ажиллагааны шалгалт',practice:'Машин дээрх дадлага',final:'Төгсөлтийн шалгалт'};
+  const copy=s=>s.id==='theory'?(s.total?s.count+' / '+s.total+' хичээл орсон':'Хуваарь хараахан гараагүй'):s.id==='practice'?(s.total?s.count+' / '+s.total+' цаг':s.count?s.count+' цаг':'Багштай хамт бодит машин дээр'):s.score===null?C.PASS_SCORE+' оноо ба түүнээс дээш тэнцэнэ':s.score+' оноо · '+(s.done?'Тэнцсэн':'Тэнцээгүй — дахин шалгуулна');
+  const steps=j.steps.map(s=>'<li class="'+(s.done?'is-done':s.now?'is-now':'')+'"><span class="student-step">'+(s.done?icon('check'):'')+'</span><span><strong>'+TITLE[s.id]+(s.now&&(!d||d.day>0)?' <em>Одоо</em>':'')+'</strong><small>'+esc(copy(s))+'</small></span></li>').join('')
+   +'<li class="'+(certEligible(c)?'is-now':'')+'"><span class="student-step">'+icon('cap')+'</span><span><strong>Сертификат</strong><small>'+(certEligible(c)?'Төгсөлтийн шалгалтад тэнцсэн':'Төгсөлтийн шалгалтад тэнцсэний дараа')+'</small>'+(certEligible(c)?'<button class="student-text-link" data-nav="certificates">Сертификат'+icon('chevron')+'</button>':'')+'</span></li>';
+  return '<section class="student-card student-journey'+(wide?' is-wide':'')+'"><header class="student-card-head"><h2>Сургалтын явц</h2><span>'+esc(dayLabel(d))+'</span></header>'+(d?meter(Math.round(d.day/d.total*100),'Сургалтын хугацааны явц'):'')+'<ol>'+steps+'</ol></section>';
  }
  function statCards(){
-  const f=finance(),att=attendance(),present=att.filter(a=>a.present).length,c=courses[0],req=program(c)?.practice?.required,done=practiceDone(c),pr=req&&done!==null?{required:req,done}:null;
+  const f=finance(),att=attendance(),present=att.filter(a=>a.present).length,req=courses.reduce((n,c)=>n+(c.practice||0),0),done=courses.reduce((n,c)=>n+practiceDone(c),0),pr=req?{required:req,done}:null;
   // Compact list: one row per figure, each with what it means and what to do.
   const row=(name,label,main,sub,extra,cls)=>'<li class="'+(cls||'')+'"><span class="student-status-icon">'+icon(name)+'</span><span class="student-status-copy"><small>'+label+'</small><strong>'+main+'</strong><span>'+sub+'</span>'+(extra||'')+'</span></li>';
   const dueSoon=f&&f.due>0&&f.dueDate&&daysUntil(f.dueDate)<=7;
   return '<section class="student-card student-status"><header class="student-card-head"><h2>Миний байдал</h2></header><ul>'
-   +(f?row('wallet','Төлбөрийн үлдэгдэл',f.due>0?money(f.due):'Бүрэн төлсөн',f.due>0?(f.dueDate?relative(f.dueDate)+' төлөх · '+monthDay(f.dueDate):'Нийт '+money(f.total)):'Нийт '+money(f.total),f.due>0?'<button class="student-text-link" data-nav="payments">Төлөх'+icon('chevron')+'</button>':'',dueSoon?'is-alert':''):row('wallet','Төлбөр','—','Мэдээлэл ирээгүй'))
+   +(f?row('wallet','Төлбөрийн үлдэгдэл',f.due>0?money(f.due):'Бүрэн төлсөн',f.due>0?(f.dueDate?relative(f.dueDate)+' төлөх · '+monthDay(f.dueDate):'Нийт '+money(f.total)):'Нийт '+money(f.total),f.due>0?'<button class="student-text-link" data-nav="payments">Дэлгэрэнгүй'+icon('chevron')+'</button>':'',dueSoon?'is-alert':''):row('wallet','Төлбөр','—','Мэдээлэл ирээгүй'))
    +(att.length?row('calendar','Ирц',Math.round(present/att.length*100)+'%',att.length+' хичээлээс '+present+'-д ирсэн',meter(Math.round(present/att.length*100),'Ирцийн хувь')):row('calendar','Ирц','—','Бүртгэл эхлээгүй'))
-   +(pr?row('clock','Дадлагын цаг',pr.done+' / '+pr.required+' цаг',pr.done?'Машин дээр ажилласан':'Дадлага 15-р өдрөөс эхэлнэ',meter(Math.min(100,Math.round(pr.done/pr.required*100)),'Дадлагын цаг')):'')
+   +(pr?row('clock','Дадлагын цаг',pr.done+' / '+pr.required+' цаг',pr.done?'Машин дээр ажилласан':'Дадлага эхлээгүй',meter(Math.min(100,Math.round(pr.done/pr.required*100)),'Дадлагын цаг')):'')
    +'</ul></section>';
  }
+ // The teacher's announcements for my groups, newest first.
+ const noticeRow=n=>'<div class="student-row is-top"><span><strong class="student-notice-text">'+esc(n.text)+'</strong><small>'+esc([n.by,shortDate(n.createdAt),courses.length>1?courseName(n.courseId):''].filter(Boolean).join(' · '))+'</small></span></div>';
+ function noticeCard(){const rows=data.notices.slice(0,2);return rows.length?'<section class="student-card student-notice-card"><header class="student-card-head"><h2>Ангийн зар</h2>'+(data.notices.length>2?'<button class="student-text-link" data-notices>Бүгд'+icon('chevron')+'</button>':'')+'</header>'+rows.map(noticeRow).join('')+'</section>':'';}
+ const noGroup=()=>'<section class="student-card">'+empty('book','Анги хуваарилаагүй байна','Менежер таныг ангид бүртгэхэд хичээл, хуваарь, төлбөр энд харагдана.')+'</section>';
  function home(){
+  if(!courses.length)return noGroup();
   return certBanner()+'<div class="student-home">'+(document.documentElement.classList.contains('is-ultrawide')
-   ?'<div class="student-home-main">'+scheduleCard()+'</div><div class="student-home-side">'+statCards()+resumeCard()+'</div><div class="student-home-side">'+journeyCard(courses[0])+'</div></div>'
-   :'<div class="student-home-main">'+scheduleCard()+'</div>'+'<div class="student-home-side">'+statCards()+'</div></div><div class="student-home-wide">'+resumeCard()+journeyCard(courses[0],true)+'</div>')+(courses.length>1?'<header class="student-section-head"><h2>Миний сургалтууд</h2></header><div class="student-course-grid">'+courses.map(courseCard).join('')+'</div>':'');
+   ?'<div class="student-home-main">'+scheduleCard()+'</div><div class="student-home-side">'+noticeCard()+statCards()+resumeCard()+'</div><div class="student-home-side">'+journeyCard(courses[0])+'</div></div>'
+   :'<div class="student-home-main">'+scheduleCard()+noticeCard()+'</div>'+'<div class="student-home-side">'+statCards()+'</div></div><div class="student-home-wide">'+resumeCard()+journeyCard(courses[0],true)+'</div>')+(courses.length>1?'<header class="student-section-head"><h2>Миний сургалтууд</h2></header><div class="student-course-grid">'+courses.map(courseCard).join('')+'</div>':'');
  }
  const courseResults=()=>courses.filter(c=>c.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(courseCard).join('')||empty('book','Сургалт олдсонгүй','Хайлтаа өөрчилнө үү.');
  function courseView(){
+  if(!courses.length)return noGroup();
   const c=chosen?courses.find(c=>c.id===chosen):courses.length===1?courses[0]:null;
   if(!c)return '<div class="student-course-grid" id="student-course-results">'+courseResults()+'</div>';
   const own=lessons().filter(l=>l.courseId===c.id),rec=records(),p=M.progress(lessons(),rec,c.id),nextId=own.find(l=>!rec[l.id]?.complete)?.id,list=own.filter(l=>filter==='all'||l.type===filter),groups=[];
@@ -160,59 +153,28 @@
  function paymentsView(){
   const f=finance(),rows=paymentRows();
   if(!f)return '<section class="student-card">'+empty('wallet','Төлбөрийн мэдээлэл хараахан ирээгүй','Менежер таны бүртгэлийг баталгаажуулсны дараа төлбөр, үлдэгдэл энд харагдана.')+'</section>';
-  const summary='<section class="student-card student-balance"><small>'+(f.due>0?'Төлөх үлдэгдэл':'Төлбөр')+'</small><strong class="student-amount'+(f.due>0?'':' student-ok')+'">'+(f.due>0?money(f.due):icon('check')+'Бүрэн төлсөн')+'</strong>'+(f.due>0&&f.dueDate?'<span class="student-due'+(daysUntil(f.dueDate)<=7?' is-alert':'')+'">'+icon('calendar')+esc(longDate(f.dueDate)+' хүртэл · '+relative(f.dueDate).toLowerCase())+'</span>':'')+meter(f.percent,'Төлбөрийн явц')+'<p>Нийт '+money(f.total)+'-ийн '+money(f.paid)+' төлөгдсөн</p>'+(f.due>0?'<button class="student-button student-primary" data-pay>'+icon('card')+'Төлбөр төлөх</button>':'')+'</section>';
+  const summary='<section class="student-card student-balance"><small>'+(f.due>0?'Төлөх үлдэгдэл':'Төлбөр')+'</small><strong class="student-amount'+(f.due>0?'':' student-ok')+'">'+(f.due>0?money(f.due):icon('check')+'Бүрэн төлсөн')+'</strong>'+(f.due>0&&f.dueDate?'<span class="student-due'+(daysUntil(f.dueDate)<=7?' is-alert':'')+'">'+icon('calendar')+esc(longDate(f.dueDate)+' хүртэл · '+relative(f.dueDate).toLowerCase())+'</span>':'')+meter(f.percent,'Төлбөрийн явц')+'<p>Нийт '+money(f.total)+'-ийн '+money(f.paid)+' төлөгдсөн</p>'+(f.due>0?'<button class="student-button student-primary" data-pay>'+icon('card')+'Хэрхэн төлөх вэ?</button>':'')+'</section>';
   const perCourse=courses.length>1?'<header class="student-section-head"><h2>Сургалт тус бүрээр</h2></header><section class="student-card student-list">'+courses.map(c=>{const e=enrollment(c);return '<div class="student-row"><span><strong>'+esc(c.name)+'</strong><small>'+money(e.paid)+' төлсөн</small></span><b>'+money(e.total)+'</b></div>';}).join('')+'</section>':'';
   const history='<header class="student-section-head"><h2>Төлөлтийн түүх</h2></header>'+(rows.length?'<section class="student-card student-list">'+rows.map(r=>'<div class="student-row"><span class="student-row-icon is-ok">'+icon('check')+'</span><span><strong>'+esc(shortDate(r.recordedAt||r.date))+'</strong><small>'+esc((r.method||'Арга тодорхойгүй')+(courses.length>1?' · '+r.course:''))+'</small></span><b>'+money(r.amount)+'</b></div>').join('')+'</section>':'<section class="student-card">'+empty('wallet','Төлөлтийн задаргаа ирээгүй','Баталгаажсан төлөлтийн огноо, дүн, төлсөн арга энд харагдана.')+'</section>');
   return summary+perCourse+history;
  }
+ const phoneLink=n=>'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,''))+'">'+esc(n)+'</a>';
+ const managerLine=()=>me.manager?'<p>Хариуцсан менежер: '+esc(me.manager.name)+(me.manager.phone?' · '+phoneLink(me.manager.phone):'')+'</p>':'';
  function profileView(){
-  const requests=array('rise-student-leave-requests-v1').filter(r=>r.studentId===me.id&&M.belongs(r.courseId)),e=enrollment(courses[0]);
+  const requests=data.leaves;
   const state={pending:['Хүлээгдэж байна',''],approved:['Зөвшөөрсөн',' is-ok'],rejected:['Татгалзсан',' is-danger']};
-  return '<section class="student-card student-profile"><img class="student-avatar-lg" src="'+avatarUrl+'" alt=""><div><h2>'+esc(me.name)+'</h2><p>'+courses.map(c=>esc(c.name+' · '+c.group)).join('<br>')+'</p>'+(e.manager?'<p>Хариуцсан менежер: '+esc(e.manager)+'</p>':'')+'</div></section>'
-   +statCards()
-   +'<header class="student-section-head"><h2>Чөлөөний хүсэлт</h2><button class="student-button" data-leave>'+icon('calendar')+'Чөлөө хүсэх</button></header>'
+  return '<section class="student-card student-profile"><img class="student-avatar-lg" src="'+avatarUrl+'" alt=""><div><h2>'+esc(me.name)+'</h2><p>'+courses.map(c=>esc(c.name+' · '+c.group)).join('<br>')+'</p>'+'<p>Нэвтрэх нэр: '+esc(me.login)+(me.branch?' · '+esc(me.branch):'')+'</p>'+managerLine()+'</div></section>'
+   +(courses.length?statCards():'')
+   +'<header class="student-section-head"><h2>Чөлөөний хүсэлт</h2>'+(courses.length?'<button class="student-button" data-leave>'+icon('calendar')+'Чөлөө хүсэх</button>':'')+'</header>'
    +(requests.length?'<section class="student-card student-list">'+requests.map(r=>{const [label,cls]=state[r.status]||state.pending;return '<div class="student-row is-top"><span><strong>'+esc(shortDate(r.start)+' — '+shortDate(r.end))+'</strong><small>'+esc(courseName(r.courseId))+' · '+esc(r.reason)+'</small>'+(r.note?'<small>Багшийн тайлбар: '+esc(r.note)+'</small>':'')+'</span><span class="student-tag'+cls+'">'+label+'</span></div>';}).join('')+'</section>':'<section class="student-card"><p class="student-quiet">Хүсэлт илгээгээгүй. Хичээлээ тасалбал урьдчилан чөлөө хүснэ үү — хариуцсан багш шийдвэрлэнэ.</p></section>')
+   +'<button class="student-button" data-password>Нууц үг солих</button>'
    +'<button class="student-button student-logout" data-logout>'+icon('logout')+'Системээс гарах</button>';
  }
- // Status tracker shared by every request card.
- function certTracker(r){const at=C.STEPS.findIndex(([k])=>k===r.status);return '<ol class="student-cert-steps">'+C.STEPS.map(([k,label],i)=>{const h=k==='ordered'?r.history[0]:[...r.history].reverse().find(x=>x.status===k);return '<li class="'+(i<at||r.status==='delivered'?'is-done':i===at?'is-now':'')+'"><span class="student-step">'+(i<at||r.status==='delivered'?icon('check'):'')+'</span><span><strong>'+label+'</strong>'+(h&&i<=at?'<small>'+esc(shortDate(h.at)+(h.by?' · '+h.by:''))+'</small>':'')+'</span></li>';}).join('')+'</ol>';}
- const payMethods=(name)=>'<fieldset class="student-choice is-pay"><legend>Төлбөрийн арга</legend>'+Object.entries(C.METHODS).map(([k,v],i)=>'<label><input type="radio" name="'+(name||'method')+'" value="'+k+'"'+(i===0?' checked':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>';
- const payNote='<p class="student-quiet">Төлбөрийн систем хараахан холбогдоогүй тул бодит гүйлгээ хийгдэхгүй — сонгосон аргаар төлсөнийг менежер шалгаж баталгаажуулна.</p>';
- // One order covers every passed course that has not been ordered; one course = one certificate.
- function orderCard(list){
-  const total=list.reduce((n,c)=>n+C.priceOf(c.name),0),due=list.map(c=>{const e=enrollment(c);return M.amount(e.total)!==null&&M.amount(e.paid)!==null?Math.max(0,e.total-e.paid):0;}).reduce((a,b)=>a+b,0);
-  return '<section class="student-card student-cert"><header class="student-card-head"><h2>Сертификат захиалах</h2><span>Төгсөлтийн шалгалтад тэнцсэн</span></header>'
-   +'<form data-cert-order><fieldset class="student-cert-items"><legend>Сургалт (сургалт бүрд 1 сертификат)</legend>'+list.map(c=>'<label><input type="checkbox" name="course" value="'+esc(c.id)+'" data-price="'+C.priceOf(c.name)+'" checked><span><strong>'+esc(c.name)+'</strong><small>Төгсөлтийн шалгалт '+finalScore(c)+'%</small></span><b>'+money(C.priceOf(c.name))+'</b></label>').join('')+'</fieldset>'
-   +'<label>Сертификат дээр хэвлэх нэр<input name="printName" required maxlength="80" value="'+esc(me.name)+'"><small>Овог, нэрээ бүтнээр, зөв бичнэ үү. Хэвлэсний дараа засах боломжгүй.</small></label>'
-   +'<fieldset class="student-choice"><legend>Хүлээн авах</legend>'+Object.entries(C.DELIVERY).map(([k,v],i)=>'<label><input type="radio" name="delivery" value="'+k+'"'+(i===0?' checked':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>'
-   +'<label class="student-address" hidden>Шуудангийн хаяг<textarea name="address" maxlength="300" placeholder="Аймаг/дүүрэг, хороо, байр, тоот, утас"></textarea></label>'
-   +payMethods()
-   +(due>0?'<p class="student-warn">Сургалтын төлбөр '+money(due)+' үлдсэн байна. Менежер баталгаажуулахаас өмнө бүрэн төлөгдсөн байх ёстой.</p>':'')
-   +'<div class="student-fee-row"><span>Нийт төлөх</span><strong data-cert-total>'+money(total)+'</strong></div>'
-   +'<p class="student-form-error" role="status"></p><button class="student-button student-primary" type="submit">'+icon('card')+'<span data-cert-pay>'+money(total)+' төлөх</span></button>'+payNote+'</form></section>';
- }
- function requestCard(r){
-  const note=C.returned(r)?'<p class="student-warn is-danger">Менежер буцаасан: '+esc(C.lastNote(r))+'</p>':'';
-  let action='';
-  if(r.status==='ordered')action='<div class="student-pay-box"><strong>Дахин төлөх: '+money(r.fee)+'</strong><form data-cert-paid="'+esc(r.id)+'">'+payMethods()+'<label>Гүйлгээний дугаар / тайлбар (заавал биш)<input name="reference" maxlength="60"></label><p class="student-form-error" role="status"></p><button class="student-button student-primary" type="submit">'+icon('card')+money(r.fee)+' төлөх</button>'+payNote+'</form></div>';
-  if(r.status==='payment_review')action='<p class="student-quiet">Төлбөр ('+esc(C.METHODS[r.payment?.method]||'')+') менежерт очлоо. Шалгаж баталгаажуулахад энд мэдэгдэнэ.</p>';
-  if(r.status==='confirmed'||r.status==='printing')action='<p class="student-quiet">"'+esc(r.printName)+'" нэрээр хэвлэнэ.</p>';
-  if(r.status==='ready')action='<p class="student-ok-box">'+(r.delivery==='post'?'Шуудангаар илгээхэд бэлэн: '+esc(r.address):'Сургуулийн ресепшнээс иргэний үнэмлэхээ авчирч авна уу.')+'</p>';
-  if(r.status==='delivered')action='<p class="student-ok-box">Гардуулсан. Баяр хүргэе!</p>';
-  return '<section class="student-card student-cert"><header class="student-card-head"><h2>'+esc(C.courseNames(r))+'</h2><span class="student-tag'+(r.status==='delivered'||r.status==='ready'?' is-ok':'')+'">'+esc(C.LABEL[r.status])+'</span></header><div class="student-cert-meta"><span>Захиалга <b>'+esc(r.id)+'</b></span><span>'+C.itemsOf(r).length+' сертификат · <b>'+money(r.fee)+'</b></span><span>'+esc(C.DELIVERY[r.delivery])+'</span></div>'+note+certTracker(r)+action+'</section>';
- }
+ // What the student gets and how to ask for it; the order itself is made with the manager.
  function certificateView(){
-  const own=C.read().filter(r=>r.studentId===me.id).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),open=orderable(),waiting=courses.filter(c=>!certEligible(c)&&!myRequest(c));
-  return (open.length?orderCard(open):'')+own.map(requestCard).join('')+(waiting.length&&(open.length||own.length)?'<section class="student-card"><p class="student-quiet">'+esc(waiting.map(c=>c.name).join(', '))+': төгсөлтийн шалгалтын дүн гарсны дараа захиална.</p></section>':'')||'<section class="student-card">'+empty('cap','Сертификат нээгдээгүй','Төгсөлтийн шалгалтын дүн гарсны дараа энд захиална.')+'</section>';
+  return graduated().map(c=>'<section class="student-card student-cert"><header class="student-card-head"><h2>'+esc(c.name)+'</h2><span class="student-tag is-ok">Төгсөлтийн шалгалт '+examScore(c,'final')+' оноо</span></header><p class="student-quiet">Сертификатын хураамж <b>'+money(C.priceOf(c.name))+'</b>. Сургалтын төлбөрөө бүрэн төлсний дараа менежертээ хандаж захиална.</p>'+(Math.max(0,enrollment(c).total-enrollment(c).paid)>0?'<p class="student-warn">Сургалтын төлбөрийн үлдэгдэл '+money(enrollment(c).total-enrollment(c).paid)+'.</p>':'')+managerLine()+'</section>').join('');
  }
- // Banner on the home page as soon as an exam result makes a certificate orderable.
- function certBanner(){const open=orderable();if(!open.length)return '';const total=open.reduce((n,c)=>n+C.priceOf(c.name),0);return '<section class="student-cert-banner"><span class="student-tile">'+icon('cap')+'</span><div><strong>Баяр хүргэе! Төгсөлтийн шалгалтад тэнцлээ.</strong><small>'+esc(open.map(c=>c.name).join(', '))+' · '+open.length+' сертификат · '+money(total)+'</small></div><button class="student-button student-primary" data-nav="certificates">Захиалах</button></section>';}
- function bindCertificate(){
-  page.querySelectorAll('form[data-cert-order]').forEach(f=>{const box=f.querySelector('.student-address');f.querySelectorAll('[name=delivery]').forEach(i=>i.onchange=()=>box.hidden=f.elements.delivery.value!=='post');
-   const sync=()=>{const sum=[...f.querySelectorAll('[name=course]:checked')].reduce((n,i)=>n+Number(i.dataset.price),0);f.querySelector('[data-cert-total]').textContent=money(sum);f.querySelector('[data-cert-pay]').textContent=money(sum)+' төлөх';};f.querySelectorAll('[name=course]').forEach(i=>i.onchange=sync);
-   f.onsubmit=e=>{e.preventDefault();const picked=[...f.querySelectorAll('[name=course]:checked')].map(i=>courses.find(c=>c.id===i.value)).filter(Boolean);try{const {list}=C.create(C.read(),{studentId:me.id,studentName:me.name,courses:picked.map(c=>({courseId:c.id,courseName:c.name,finalScore:finalScore(c)})),printName:f.elements.printName.value,delivery:f.elements.delivery.value,address:f.elements.address.value,payment:{method:f.elements.method.value}},new Date().toISOString());C.write(list);render();toast('Төлбөр менежерт илгээгдлээ. Баталгаажуулахад мэдэгдэнэ.');}catch(err){f.querySelector('[role=status]').textContent=err.message;}};});
-  page.querySelectorAll('form[data-cert-paid]').forEach(f=>f.onsubmit=e=>{e.preventDefault();try{C.write(C.move(C.read(),f.dataset.certPaid,'payment_review','student',{method:f.elements.method.value,reference:f.elements.reference.value,by:me.name},new Date().toISOString()));render();toast('Төлбөр менежерт илгээгдлээ.');}catch(err){f.querySelector('[role=status]').textContent=err.message;}});
- }
+ function certBanner(){const done=graduated();if(!done.length)return '';return '<section class="student-cert-banner"><span class="student-tile">'+icon('cap')+'</span><div><strong>Баяр хүргэе! Төгсөлтийн шалгалтад тэнцлээ.</strong><small>'+esc(done.map(c=>c.name).join(', '))+'</small></div><button class="student-button student-primary" data-nav="certificates">Сертификат</button></section>';}
  const views={home,courses:courseView,payments:paymentsView,profile:profileView,certificates:certificateView};
  function render(){
   if(view==='certificates'&&!graduated().length)view='home';
@@ -220,56 +182,60 @@
   if(view==='courses'&&chosen&&!course)chosen=null;
   $('.student-nav').innerHTML=items.map(([id,label,n])=>'<button data-nav="'+id+'"'+(id===view?' aria-current="page"':'')+'>'+icon(n)+'<span>'+label+'</span></button>').join('');
   backNode.hidden=!(course&&chosen&&courses.length>1);
-  titleNode.textContent=course?course.name:view==='home'?'Сайн уу, '+firstName+'!':items.find(n=>n[0]===view)?.[3]||'Миний сургалт';
+  titleNode.textContent=course?course.name:view==='home'?'Сайн уу, '+firstName()+'!':items.find(n=>n[0]===view)?.[3]||'Миний сургалт';
   const d=courseDay(courses[0]);
-  subNode.textContent=course?course.group+(courseDay(course)?' · '+courseDay(course).day+'/'+courseDay(course).total+' дахь өдөр':''):view==='home'?longDate(today())+(d&&d.day>0?' · Сургалтын '+d.day+'-р өдөр':''):'';subNode.hidden=!subNode.textContent;
-  page.className='is-'+view;page.innerHTML=views[view]();bindCertificate();
+  subNode.textContent=course?course.group+(courseDay(course)?' · '+dayLabel(courseDay(course)):''):view==='home'?longDate(today())+(d&&d.day>0?' · Сургалтын '+d.day+'-р өдөр':''):'';subNode.hidden=!subNode.textContent;
+  page.className='is-'+view;page.innerHTML=views[view]();$('#student-notices').classList.toggle('has-new',unread());
   const search=$('#student-search');if(search)search.oninput=()=>{query=search.value;$('#student-course-results').innerHTML=courseResults();};
  }
- function completeLesson(id){const lesson=lessons().find(l=>l.id===id);if(!lesson)return;try{const all=object('rise-student-progress-v1');all[me.id]={...(all[me.id]||{}),[id]:{complete:true,completedAt:new Date().toISOString()}};persist('rise-student-progress-v1',all);render();toast('Хичээлийн ахиц хадгалагдлаа.');}catch{toast('Ахиц хадгалж чадсангүй.');}}
- function mediaGet(id){return new Promise((resolve,reject)=>{const r=indexedDB.open('rise-teacher-media-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onerror=()=>reject(Error('Файлын сан нээгдсэнгүй.'));r.onsuccess=()=>{const db=r.result,tx=db.transaction('files','readonly'),q=tx.objectStore('files').get(id);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(Error('Файл уншсангүй.'));tx.oncomplete=()=>db.close();};});}
+ async function completeLesson(id){
+  if(!lessons().some(l=>l.id===id))return false;
+  if(records()[id]?.complete)return true;
+  try{await store().completeLesson(id);}catch(e){toast(e.message);return false;}
+  data.progress[id]={complete:true,completedAt:new Date().toISOString()};render();toast('Хичээлийн ахиц хадгалагдлаа.');return true;
+ }
  async function preview(id){
   const l=lessons().find(l=>l.id===id);if(!l)return;
   const own=lessons().filter(x=>x.courseId===l.courseId),following=own[own.findIndex(x=>x.id===id)+1];
   if(!open(l.title,'<p class="student-dialog-meta">'+esc(courseName(l.courseId)+' · '+(l.section||'Ерөнхий')+' · '+kind(l))+'</p>'+(l.description?'<p class="student-dialog-copy">'+esc(l.description)+'</p>':'')+'<div id="student-media"></div><div class="student-dialog-actions"></div>',true))return;
-  const host=dialog.querySelector('#student-media'),actions=dialog.querySelector('.student-dialog-actions');let objectURL;
+  const host=dialog.querySelector('#student-media'),actions=dialog.querySelector('.student-dialog-actions'),done=document.createElement('button');
+  const mark=()=>{done.innerHTML=icon('check')+(l.type==='video'?'Үзсэн':'Уншсан');done.disabled=true;};done.className='student-button';
+  if(records()[id]?.complete)mark();else{done.innerHTML=icon('check')+(l.type==='video'?'Үзэж дууслаа':'Уншиж дууслаа');done.onclick=async()=>{done.disabled=true;if(await completeLesson(id))mark();else done.disabled=false;};}
   if(following)actions.innerHTML='<button class="student-button" data-lesson="'+esc(following.id)+'">Дараагийн хичээл'+icon('next')+'</button>';
-  if(l.preview&&!l.url&&!l.blobId){host.innerHTML='<div class="student-media-placeholder" style="background-image:url('+photo(courses.find(c=>c.id===l.courseId))+')"><span>'+icon(l.type==='video'?'play':'file')+'</span></div><p class="student-quiet">Багш энэ хичээлийн '+(l.type==='video'?'бичлэгийг':'материалыг')+' оруулахад энд тоглоно.</p>';return;}
+  actions.prepend(done);
   try{
-   let url=l.url;
-   if(l.blobId){const blob=await mediaGet(l.blobId);if(!blob)throw Error('Энэ төхөөрөмж дээр материал олдсонгүй.');objectURL=URL.createObjectURL(blob);url=objectURL;}
-   else{const parsed=new URL(url);if(parsed.protocol!=='https:')throw Error('Материалын холбоос тохирохгүй байна.');}
-   if(!dialog.open||!host.isConnected){if(objectURL)URL.revokeObjectURL(objectURL);return;}
-   if(objectURL)cleanup.push(()=>URL.revokeObjectURL(objectURL));
-   let loaded=false;
-   if(l.type==='video'){const v=document.createElement('video');v.src=url;v.controls=true;v.preload='metadata';v.setAttribute('aria-label',l.title);v.onloadeddata=()=>loaded=true;v.onended=()=>{if(loaded)completeLesson(id);};v.onerror=()=>{host.insertAdjacentHTML('beforeend','<p class="student-form-error">Видео ачаалсангүй. Багшдаа мэдэгдэнэ үү.</p>');};host.append(v);}
-   else{
-    if(l.blobId&&(/pdf/i.test(l.mime)||/\.pdf$/i.test(l.fileName))){const f=document.createElement('iframe');f.src=url;f.title=l.title;host.append(f);}
-    else if(l.blobId&&/^image\//.test(l.mime)){const img=document.createElement('img');img.src=url;img.alt=l.title;host.append(img);}
-    const a=document.createElement('a');a.className='student-button student-primary';a.href=url;a.innerHTML=icon('external')+'Материал нээх';a.target='_blank';a.rel='noopener noreferrer';host.append(a);
-    const done=document.createElement('button');done.className='student-button';const mark=()=>{done.innerHTML=icon('check')+'Уншиж дууссан';done.disabled=true;};
-    if(records()[id]?.complete===true)mark();else{done.innerHTML=icon('check')+'Уншиж дууслаа';done.onclick=()=>{completeLesson(id);mark();};}
-    actions.prepend(done);
-   }
+   const url=l.filePath?await window.RISE_CLASSES.fileUrl(l.filePath):l.url,m=l.filePath?{kind:/pdf$/.test(l.mime)?'frame':/^image\//.test(l.mime)?'image':'link',src:url}:window.RISE_CLASSES.media(url);
+   if(!dialog.open||!host.isConnected)return;if(!m)throw Error('Материалын холбоос тохирохгүй байна.');
+   if(m.kind==='frame'){const f=document.createElement('iframe');f.title=l.title;f.allow='fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';if(l.type==='video')f.className='is-video';f.src=m.src;host.append(f);}
+   else if(m.kind==='video'){const v=document.createElement('video');v.src=m.src;v.controls=true;v.preload='metadata';v.setAttribute('aria-label',l.title);v.onended=async()=>{if(await completeLesson(id))mark();};v.onerror=()=>host.insertAdjacentHTML('beforeend','<p class="student-form-error">Видео ачаалсангүй. Багшдаа мэдэгдэнэ үү.</p>');cleanup.push(()=>v.pause());host.append(v);}
+   else if(m.kind==='image'){const img=document.createElement('img');img.src=m.src;img.alt=l.title;host.append(img);}
+   if(m.kind!=='video'){const a=document.createElement('a');a.className='student-button'+(m.kind==='link'?' student-primary':'');a.href=url;a.innerHTML=icon('external')+(l.type==='video'?'Шинэ цонхонд үзэх':'Материал нээх');a.target='_blank';a.rel='noopener noreferrer';host.append(a);}
   }catch(e){host.innerHTML='<p class="student-form-error">'+esc(e.message)+'</p>';}
  }
- function payment(){
-  if(!open('Төлбөр төлөх','<p class="student-dialog-copy">Төлбөр төлөх сувгаа сонгоно уу.</p><div class="student-payment-methods">'+[['qpay','QPay / QR','Банкны апп','qr'],['card','Карт','Банкны карт','card'],['loan','Зээлийн апп','Үе шаттай холбогдоно','phone']].map(([id,title,copy,n])=>'<button data-method="'+id+'" aria-pressed="false"><span class="student-tile">'+icon(n)+'</span><span><strong>'+title+'</strong><small>'+copy+'</small></span></button>').join('')+'</div><p class="student-payment-note" role="status">Төлбөрийн үйлчилгээ хараахан холбогдоогүй тул одоогоор гүйлгээ хийх боломжгүй. Төлбөр төлсөн гэж бүртгэхгүй.</p>'))return;
-  dialog.querySelectorAll('[data-method]').forEach(b=>b.onclick=()=>{dialog.querySelectorAll('[data-method]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));dialog.querySelector('[role=status]').textContent=({qpay:'QPay холболт хийгдээгүй. Бодит нэхэмжлэл болон QR хараахан үүсэхгүй.',card:'Картын төлбөрийн үйлчилгээ холбогдоогүй. Картын мэдээлэл оруулах, хадгалахгүй.',loan:'Зээлийн аппуудыг дараагийн шатанд холбоно. Одоогоор зээлийн хүсэлт үүсгэхгүй.'})[b.dataset.method];});
+ function payment(){const f=finance();open('Төлбөр төлөх','<p class="student-dialog-copy">Үлдэгдэл <b>'+money(f?.due||0)+'</b>'+(f?.dueDate?' · '+esc(longDate(f.dueDate))+' хүртэл':'')+'.</p><p class="student-dialog-copy">Менежертэйгээ холбогдож төлбөрөө хийнэ. Менежер төлбөрийг бүртгэмэгц үлдэгдэл энд шинэчлэгдэнэ.</p><div class="student-dialog-copy">'+(managerLine()||'<p>Салбарынхаа ресепшнд хандана уу.</p>')+'</div>');}
+ function password(){
+  if(!open('Нууц үг солих','<form><label>Одоогийн нууц үг<input type="password" name="current" autocomplete="current-password" required></label><label>Шинэ нууц үг<input type="password" name="next" autocomplete="new-password" minlength="8" required placeholder="8+ тэмдэгт, үсэг ба тоо"></label><label>Дахин бичих<input type="password" name="again" autocomplete="new-password" minlength="8" required></label><p role="status" class="student-form-error"></p><button class="student-button student-primary" type="submit">Хадгалах</button></form>'))return;
+  const f=dialog.querySelector('form'),say=text=>f.querySelector('[role=status]').textContent=text;
+  f.onsubmit=async e=>{e.preventDefault();if(f.elements.next.value!==f.elements.again.value){say('Хоёр нууц үг таарахгүй байна.');return;}const b=f.querySelector('[type=submit]');b.disabled=true;say('');try{await window.RISE.changePassword(f.elements.next.value,f.elements.current.value);dialog.close();toast('Нууц үг солигдлоо.');}catch(err){say(err.message);b.disabled=false;}};
  }
  function leave(){
   if(!open('Чөлөө хүсэх','<form>'+(courses.length>1?'<label>Сургалт<select name="courseId">'+courses.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></label>':'<input type="hidden" name="courseId" value="'+esc(courses[0].id)+'">')+'<div class="student-form-row"><label>Эхлэх огноо<input type="date" name="start" min="'+today()+'" required></label><label>Дуусах огноо<input type="date" name="end" min="'+today()+'" required></label></div><label>Шалтгаан<textarea name="reason" maxlength="500" required></textarea></label><p role="status" class="student-form-error"></p><button class="student-button student-primary" type="submit">Хүсэлт илгээх</button></form>'))return;
   const f=dialog.querySelector('form');f.elements.start.onchange=()=>f.elements.end.min=f.elements.start.value||today();
-  f.onsubmit=e=>{e.preventDefault();const courseId=f.elements.courseId.value,start=f.elements.start.value,end=f.elements.end.value,reason=f.elements.reason.value.trim();if(!M.belongs(courseId)||start<today()||end<start||!reason)return;try{const rows=array('rise-student-leave-requests-v1');if(rows.some(r=>r.studentId===me.id&&r.courseId===courseId&&r.start===start&&r.end===end&&r.status==='pending'))throw Error('Энэ хугацааны хүсэлт хүлээгдэж байна.');rows.push({id:crypto.randomUUID(),studentId:me.id,courseId,start,end,reason,status:'pending',createdAt:new Date().toISOString()});persist('rise-student-leave-requests-v1',rows);dialog.close();render();toast('Хүсэлт хадгалагдлаа. Багшийн шийдвэр хүлээж байна.');}catch(err){f.querySelector('[role=status]').textContent=err.message;}};
+  f.onsubmit=async e=>{e.preventDefault();const courseId=f.elements.courseId.value,start=f.elements.start.value,end=f.elements.end.value,reason=f.elements.reason.value.trim(),b=f.querySelector('[type=submit]');if(start<today()||end<start||!reason)return;b.disabled=true;try{await store().requestLeave(courseId,start,end,reason);}catch(err){f.querySelector('[role=status]').textContent=err.message;b.disabled=false;return;}dialog.close();await refresh();toast('Хүсэлт багшид очлоо.');};
  }
+ // Class announcements and leave decisions. The newest one seen is remembered on this device for the dot on the bell.
+ const SEEN='rise-student-seen-v1',newest=()=>[data.notices[0]?.createdAt,...data.leaves.map(r=>r.status!=='pending'&&r.decidedAt||'')].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1)||'';
+ function unread(){let seen='';try{seen=localStorage.getItem(SEEN+':'+me.id)||'';}catch{}return !!newest()&&(!seen||Date.parse(newest())>Date.parse(seen));}
  function notices(){
-  const leaves=array('rise-student-leave-requests-v1').filter(r=>r.studentId===me.id&&M.belongs(r.courseId)&&r.status!=='pending').map(r=>({at:r.decidedAt||r.createdAt||'',html:'<div class="student-row is-top"><span><strong>Чөлөөний хүсэлт</strong><small>'+esc(shortDate(r.start)+' — '+shortDate(r.end))+'</small><small>'+esc(r.note||r.reason)+'</small></span><span class="student-tag'+(r.status==='approved'?' is-ok':' is-danger')+'">'+(r.status==='approved'?'Зөвшөөрсөн':'Татгалзсан')+'</span></div>'}));
-  // Manager steps on my certificate requests.
-  const certs=C.read().filter(r=>r.studentId===me.id).flatMap(r=>r.history.filter(h=>h.status!=='ordered'||h.note).filter(h=>h.status!=='payment_review').map(h=>({at:h.at,html:'<div class="student-row is-top"><span><strong>Сертификат · '+esc(C.courseNames(r))+'</strong><small>'+esc(h.note?'Буцаасан: '+h.note:C.LABEL[h.status])+'</small><small>'+esc(shortDate(h.at)+' · '+r.id)+'</small></span><span class="student-tag'+(h.note?' is-danger':' is-ok')+'">'+esc(h.note?'Буцаасан':C.LABEL[h.status])+'</span></div>'})));
-  const rows=[...leaves,...certs].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  open('Мэдэгдэл',rows.length?'<div class="student-list">'+rows.map(r=>r.html).join('')+'</div>':empty('bell','Шинэ мэдэгдэл алга','Чөлөөний шийдвэр, сертификатын явц энд харагдана.'));
+  const leaves=data.leaves.filter(r=>r.status!=='pending').map(r=>({at:r.decidedAt||r.createdAt,html:'<div class="student-row is-top"><span><strong>Чөлөөний хүсэлт</strong><small>'+esc(shortDate(r.start)+' — '+shortDate(r.end))+'</small><small>'+esc(r.note||r.reason)+'</small></span><span class="student-tag'+(r.status==='approved'?' is-ok':' is-danger')+'">'+(r.status==='approved'?'Зөвшөөрсөн':'Татгалзсан')+'</span></div>'}));
+  const rows=[...leaves,...data.notices.map(n=>({at:n.createdAt,html:noticeRow(n)}))].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+  if(!open('Мэдэгдэл',rows.length?'<div class="student-list">'+rows.map(r=>r.html).join('')+'</div>':empty('bell','Шинэ мэдэгдэл алга','Ангийн зар, чөлөөний шийдвэр энд харагдана.')))return;
+  try{localStorage.setItem(SEEN+':'+me.id,newest());}catch{}$('#student-notices').classList.remove('has-new');
  }
- const clearSession=()=>['rise-demo-name','rise-demo-level','rise-demo-new-login'].forEach(k=>sessionStorage.removeItem(k));
+ async function leavePage(){['rise-demo-name','rise-demo-level','rise-demo-new-login'].forEach(k=>sessionStorage.removeItem(k));try{await window.RISE?.signOut();}catch{}location.href='staff.html#student';}
+ const store=()=>window.RISE_CLASSES.student;
+ // false = this browser has no signed-in student.
+ async function refresh(){const next=await store().load();if(!next)return false;data=next;me=data.me;courses=me.courses;loadedAt=Date.now();$('#student-name').textContent=me.name;render();return true;}
 
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -280,16 +246,25 @@
   else if(b.dataset.filter){filter=b.dataset.filter;render();}
   else if(b.dataset.lesson){if(dialog.open){cleanup.splice(0).forEach(fn=>fn());dialog.close();}preview(b.dataset.lesson);}
   else if(b.hasAttribute('data-pay'))payment();
+  else if(b.hasAttribute('data-notices'))notices();
+  else if(b.hasAttribute('data-password'))password();
+  else if(b.hasAttribute('data-reload'))start();
   else if(b.hasAttribute('data-leave'))leave();
-  else if(b.hasAttribute('data-logout')){clearSession();location.href='staff.html';}
+  else if(b.hasAttribute('data-logout'))leavePage();
  });
- $('#student-notices').innerHTML=icon('bell');$('#student-notices').onclick=notices;
- $('#student-name').textContent=me.name;$('#student-avatar').style.backgroundImage='url('+avatarUrl+')';
+ $('#student-notices').innerHTML=icon('bell');$('#student-notices').onclick=()=>data&&notices();
+ $('#student-avatar').style.backgroundImage='url('+avatarUrl+')';
  backNode.innerHTML=icon('back')+'Миний сургалтууд';
- $('#student-logout').innerHTML=icon('logout');$('#student-logout').onclick=clearSession;
- addEventListener('storage',e=>{if(e.key?.startsWith('rise-')){if(dialog.open)dialog.close();render();}});
+ $('#student-logout').innerHTML=icon('logout');$('#student-logout').onclick=e=>{e.preventDefault();leavePage();};
+ // Coming back to the page after a minute shows what the teacher or manager changed meanwhile.
+ addEventListener('focus',()=>{if(data&&!dialog.open&&Date.now()-loadedAt>60000)refresh().catch(()=>{});});
  // Large monitors: same rule as the staff pages (manager-responsive.js) — grow the 1920×1080 layout
  // proportionally; on ultrawide screens the extra width opens a third home column instead of empty margins.
- function fitScreen(){const w=innerWidth,h=innerHeight,s=w>1920&&h>1080?Math.min(2,w/1920,h/1080):1,root=document.documentElement;root.style.setProperty('--student-scale',String(s));const wide=w/s>=2200;if(root.classList.contains('is-ultrawide')!==wide){root.classList.toggle('is-ultrawide',wide);if(view==='home')render();}}addEventListener('resize',()=>requestAnimationFrame(fitScreen),{passive:true});
- fitScreen();render();
+ function fitScreen(){const w=innerWidth,h=innerHeight,s=w>1920&&h>1080?Math.min(2,w/1920,h/1080):1,root=document.documentElement;root.style.setProperty('--student-scale',String(s));const wide=w/s>=2200;if(root.classList.contains('is-ultrawide')!==wide){root.classList.toggle('is-ultrawide',wide);if(data&&view==='home')render();}}addEventListener('resize',()=>requestAnimationFrame(fitScreen),{passive:true});
+ async function start(){
+  page.innerHTML='<section class="student-card"><p class="student-quiet">Ачаалж байна…</p></section>';
+  try{if(!await refresh())await leavePage();}
+  catch(e){page.innerHTML='<section class="student-card">'+empty('bell','Мэдээллийг ачаалж чадсангүй',e.message)+'<button class="student-button student-primary" data-reload>Дахин оролдох</button></section>';}
+ }
+ fitScreen();start();
 })();

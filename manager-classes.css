@@ -1,0 +1,22 @@
+/* Анги page (manager-classes.js). Page, toolbar, rows, table and dialog come from manager-crm.css and the shared
+   dashboard styles; only the parts Харилцагч does not have are defined here. */
+.class-back{display:inline-block;margin:0 0 6px;padding:0;border:0;background:none;color:#77717f;font:inherit;font-size:12px;cursor:pointer}
+.class-back:hover{color:#29272f}
+.class-head-actions{display:flex;flex-wrap:wrap;gap:8px}
+.class-home .class-outline{background:#fff;color:#29272f;border:1px solid #d9d6df}
+.class-dialog{max-height:calc(100dvh - 32px);overflow:auto}
+.class-block{margin-top:18px;padding-top:16px;border-top:1px solid #ece9f1;display:grid;gap:10px}
+.class-block h3{margin:0;font-size:13px;font-weight:600;color:#29272f}
+.class-block .crm-secondary{flex:none;width:100%}
+.class-payments{list-style:none;margin:0;padding:0;display:grid}
+.class-payments li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1eef5;font-size:12px;color:#4f4a58}
+.class-payments li:last-child{border-bottom:0}
+.class-payments span{flex:1;min-width:0;overflow-wrap:anywhere}
+.class-payments b{font-weight:600;color:#29272f;font-variant-numeric:tabular-nums}
+.class-payments button{padding:4px 8px;border:1px solid #efcfcf;border-radius:8px;background:#fff;color:#8f4040;font:inherit;font-size:11px;cursor:pointer}
+.class-login{margin:8px 0;display:grid;gap:8px}
+.class-login div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#f5f4f8}
+.class-login dt{color:#77717f;font-size:12px}
+.class-login dd{margin:0;font-size:14px;font-weight:600;color:#29272f;text-align:right;overflow-wrap:anywhere;user-select:all}
+/* one filled button per dialog: the dashboards fill every submit button, the extra forms here stay outlined */
+dialog.class-dialog .crm-secondary[type=submit]{background:#fff!important;color:#29272f!important;border:1px solid #d9d6df!important;box-shadow:none!important}

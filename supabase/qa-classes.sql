@@ -24,7 +24,7 @@ grant execute on function public.qa_try(uuid, text, boolean, text) to authentica
 
 do $$
 declare
-  z uuid; a1 uuid; a2 uuid; m1 uuid; m2 uuid; t1 uuid; t2 uuid; g uuid; g2 uuid; s1 uuid; s2 uuid; u1 uuid; u2 uuid;
+  z uuid; a1 uuid; a2 uuid; m1 uuid; m2 uuid; t1 uuid; t2 uuid; g uuid; g2 uuid; g3 uuid; s1 uuid; s2 uuid; u1 uuid; u2 uuid;
   ld uuid; les uuid; dr uuid; asg uuid; lv uuid; pay uuid; j jsonb; n int; ub date := private.ub_today();
 begin
   select id into z from public.profiles where role = 'general_director' and active and not hidden limit 1;
@@ -45,6 +45,13 @@ begin
   g := (public.save_class_group(null, 'QA 1', 'Экскаватор оператор', 1::smallint, t1, ub, ub + 20, 30::smallint)).id;
   perform public.qa_as(z);
   g2 := (public.save_class_group(null, 'QA 2', 'Маникюр', 1::smallint, t2)).id;
+  -- teachers are not tied to a branch: a branch 2 group can have a teacher registered in branch 1
+  perform public.qa_as(a2);
+  g3 := (public.save_class_group(null, 'QA 3', 'Ковш оператор', 2::smallint, t1)).id;
+  perform public.qa_try(t1, 'teacher opens a group of the other branch', true, format('select 1 from public.class_groups where id = %L', g3));
+  perform public.qa_try(t1, 'teacher adds a lesson there', true, format('insert into public.lessons (group_id, title, type, url) values (%L, ''x'', ''video'', ''https://a.b'')', g3));
+  perform public.qa_try(t2, 'another teacher does not see that group', false, format('select 1 from public.class_groups where id = %L', g3));
+  perform public.qa_try(t1, 'teacher still cannot edit the group itself', false, format('select public.save_class_group(%L, ''X'', ''Y'', 2::smallint, null)', g3));
 
   -- an enrolled lead of m1 becomes a student with a sign-in
   perform public.qa_as(m1);

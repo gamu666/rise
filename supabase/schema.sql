@@ -1494,6 +1494,7 @@ create policy class_notices_write on public.class_notices for all to authenticat
   using (private.can_teach_group(group_id)) with check (private.can_teach_group(group_id));
 
 -- ───────────────────────────────────────── staff functions
+-- Teachers are not tied to a branch (owner, 2026-12-13): any active teacher can take a group of either branch.
 create or replace function public.save_class_group(p_id uuid, p_name text, p_course text, p_branch smallint, p_teacher uuid,
   p_starts date default null, p_ends date default null, p_practice smallint default null, p_active boolean default true)
 returns public.class_groups language plpgsql security definer set search_path = '' as $$
@@ -1505,8 +1506,8 @@ begin
   end if;
   if not exists (select 1 from public.branches b where b.id = p_branch and b.active) then raise exception 'Салбараа сонгоно уу.'; end if;
   if p_teacher is not null and not exists (select 1 from public.profiles t where t.id = p_teacher and t.active
-       and t.role = 'teacher' and t.branch_id = p_branch and t.hidden = private.me_hidden()) then
-    raise exception 'Багшийг тухайн салбараас сонгоно уу.';
+       and t.role = 'teacher' and t.hidden = private.me_hidden()) then
+    raise exception 'Багшийг жагсаалтаас сонгоно уу.';
   end if;
   if p_ends < p_starts then raise exception 'Дуусах огноо эхлэх огнооноос өмнө байна.'; end if;
   if p_id is null then

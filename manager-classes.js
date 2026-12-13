@@ -125,7 +125,7 @@
       const wrong = [...form.elements].find(x => x.willValidate && !x.checkValidity());
       if (wrong) { wrong.focus(); return fail((wrong.closest('label')?.firstChild.textContent.trim() || 'Талбар') + ': ' + (wrong.validity.valueMissing ? 'бөглөнө үү.' : 'утгаа шалгана уу.')); }
       const buttons = form.querySelectorAll('button'); buttons.forEach(b => { b.disabled = true; });
-      try { const result = await work(form.elements); await load(); done(result); } catch (err) { fail(err.message); } finally { buttons.forEach(b => { b.disabled = false; }); }
+      try { const result = await work(form.elements); await load(); done(result); window.RISE_REFRESH_REAL?.(); } catch (err) { fail(err.message); } finally { buttons.forEach(b => { b.disabled = false; }); }
     };
   }
   const rpc = (name, args) => run(RISE.sb.rpc(name, args));
@@ -196,6 +196,6 @@
     if (others.length) wire(form('join'), f => rpc('save_class_member', { p_group: f.group.value, p_student: id, p_fee: number(f.fee), p_due: null, p_status: 'active' }), () => again('Ангид нэмэгдлээ.'));
     wire(form('reset'), () => rpc('reset_student_password', { p_student: id }), made => credentials(m.students.name, made));
     // First press asks, second press removes.
-    dialog.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Хасах уу?'; return; } b.disabled = true; try { await rpc('delete_student_payment', { p_id: b.dataset.remove }); await load(); again('Төлбөрийн бүртгэл хасагдлаа.'); } catch (e) { b.disabled = false; say(e.message); } }; });
+    dialog.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Хасах уу?'; return; } b.disabled = true; try { await rpc('delete_student_payment', { p_id: b.dataset.remove }); await load(); again('Төлбөрийн бүртгэл хасагдлаа.'); window.RISE_REFRESH_REAL?.(); } catch (e) { b.disabled = false; say(e.message); } }; });
   }
 })();

@@ -1,4 +1,4 @@
-// Recent income: tuition recorded when a lead was marked Элссэн in the CRM (the real student list from manager.js,
+// Recent income: every tuition payment recorded in Анги or at enrolment (the real student list from manager.js,
 // owner request 2026-11-28) and the certificate payments confirmed on this device. Nothing is generated.
 (()=>{
  const viewport=document.querySelector('.task-viewport');if(!viewport)return;
@@ -8,7 +8,8 @@
  const dateKey=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}).format(d);
  const card=document.createElement('section');card.className='recent-income';card.setAttribute('aria-label','Сүүлийн орлого');viewport.prepend(card);
  const dialog=document.createElement('dialog');dialog.className='recent-income-dialog';dialog.setAttribute('aria-labelledby','recent-income-title');document.body.append(dialog);
- const tuition=()=>students.filter(s=>Number(s.paid)>0&&Number.isFinite(Date.parse(s.enrolledAt))).map(s=>({studentId:s.id,name:s.name,course:s.course,kind:'Сургалтын төлбөр',amount:Number(s.paid),recordedAt:s.enrolledAt}));
+ const own=()=>window.RISE_GOAL_SELF_STUDENTS?.()||students;
+ const tuition=()=>own().flatMap(s=>(s.payments||[]).filter(p=>Number(p.amount)>0&&Number.isFinite(Date.parse(p.recordedAt))).map(p=>({studentId:s.id,name:s.name,course:s.course,kind:'Сургалтын төлбөр'+(p.method?' · '+p.method:''),amount:Number(p.amount),recordedAt:p.recordedAt})));
  const active=()=>receipts.filter(r=>r&&!r.voided&&Number(r.amount)>0&&Number.isFinite(Date.parse(r.recordedAt))).concat(tuition()).sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt));
  function studentLink(r){const s=students.find(s=>s.id===r.studentId)||students.find(s=>s.name===r.name);return s?' role="link" tabindex="0" data-open-student="'+esc(s.id)+'" aria-label="'+esc(s.name)+' — Сурагчийн мэдээлэл"':''}
  function portrait(r){const at=Math.max(0,students.findIndex(s=>s.name===r.name))%6;return '<span class="receipt-avatar student-illustration" style="--avatar-x:'+((at%3)*50)+'%;--avatar-y:'+(Math.floor(at/3)*100)+'%" aria-hidden="true"></span>'}
@@ -28,6 +29,6 @@
   });
  },true);
  window.addEventListener('storage',e=>{if(e.key===key){try{const data=JSON.parse(e.newValue||'[]');receipts=Array.isArray(data)?data:[];render()}catch{}}});
- window.addEventListener('rise-data-change',e=>{if(e.detail?.key===key){const data=loadLocal(key,[]);receipts=Array.isArray(data)?data:[];render();}});
+ window.addEventListener('rise-data-change',e=>{if(e.detail?.key==='rise-real-v1'){render();if(dialog.open){dialog.close();showAll()}}if(e.detail?.key===key){const data=loadLocal(key,[]);receipts=Array.isArray(data)?data:[];render();}});
  render();
 })();

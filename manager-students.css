@@ -61,7 +61,7 @@
 .students-paid-state{font-size:9px;color:#348dff;margin-top:17px}.students-open-details{font-size:10px;color:#242220;align-self:flex-start;margin-top:auto}
 .students-expanded{margin-top:20px;border-radius:18px;background:#ffffffbd;padding:16px 20px;font-size:11px}.students-expanded>summary{cursor:pointer;color:#656464}.students-expanded #student-detail{padding:20px 0 0;background:none;box-shadow:none;border:0}.students-expanded .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.students-expanded .detail-grid article{min-width:0}.students-expanded .detail-grid button{background:none;color:#242220}.students-expanded .detail-head{margin-bottom:8px}
 .students-empty{grid-column:1/-1;justify-self:center;align-self:center;text-align:center;font-size:12px;line-height:24px;color:#8e8e93;padding-top:80px}
-.work-hub.register-open>.browser-stage{padding:50px 28px!important}.work-hub.register-open #hub-register{padding-top:35px}
+
 /* The referenced face uses an organic glass rim and two eyes, without a mouth. */
 .ai-face{width:58px;height:50px;top:5px;left:23px;background:url('assets/figma/rise-ai-face.svg') center/100% 100% no-repeat;border:0;border-radius:0;gap:0;box-shadow:none}
 .ai-face:before{content:none}

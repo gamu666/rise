@@ -10,62 +10,104 @@
 
 // ───────────── Real student list for the other dashboard screens (owner request 2026-11-28 "бодит тоо холбох").
 // Сурагчид, Зорилго, Сүүлийн орлого and the home figures read the global students list that manager.js builds before
-// they run; it used to hold six sample people. Here, after sign-in, the employee's own enrolments (leads marked Элссэн,
-// row level security decides what is visible) are mapped to that list and kept for this tab in sessionStorage, so
-// manager.js can read them synchronously. The first page of a tab is drawn before they arrive, so it is drawn again
-// once when real rows exist; later changes appear on the next page load instead of interrupting work.
+// they run. Here, after sign-in, the people this account is responsible for (row level security decides what is visible)
+// are mapped to that list and kept for this tab in sessionStorage, so manager.js can read them synchronously. The first
+// page of a tab is drawn before they arrive, so it is drawn again once when real rows exist; later changes (a payment in
+// Анги, a lead marked Элссэн) are put into the lists in place: RISE_REFRESH_REAL().
+// Income (owner request 2026-12-13): a person in a class counts with the payments recorded there, on their own dates;
+// everyone else with the amount typed at enrolment. Never both. The server does the same in private.income.
 (() => {
   if (typeof students === 'undefined' || !window.RISE) return;
   const KEY = 'rise-real-v1', ZONE = 'Asia/Ulaanbaatar';
   const ymd = iso => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date(iso)).replaceAll('-', '.');
   const initial = name => ((String(name || '').trim().split(/\s+/).at(-1) || '?')[0] || '?').toUpperCase();
-  // The student code shown on the cards is the start of the CRM row id; the one payment the CRM records (at enrolment)
-  // is the payment history, without a method because the CRM does not record one.
   // Names arrive from the public registration form and other screens put them into markup, so markup characters go here.
   const clean = v => String(v ?? '').replace(/[<>&"'`]/g, '').trim();
-  const toStudent = l => {
-    const at = l.enrolled_at || l.created_at, paid = Number(l.amount) || 0;
-    return { id: 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase(), leadId: l.id, name: clean(l.name) || 'Нэргүй', initial: initial(clean(l.name)),
-      course: clean(l.course) || '—', registered: ymd(at), enrolledAt: at, ends: '', total: paid, paid, status: 'Суралцаж байгаа', group: '',
-      phone: clean(l.phone), rd: '', payments: paid > 0 ? [{ amount: paid, recordedAt: at }] : [] };
+  // l: the lead, if there is one; s: the registered student with their classes and payments, if there is one.
+  const toStudent = (l, s = null) => {
+    const at = l?.enrolled_at || s?.created_at || l?.created_at, name = clean(s?.name || l?.name) || 'Нэргүй';
+    const list = (s?.classes || []).map(c => ({ course: clean(c.course) || '—', registered: ymd(l?.enrolled_at || c.joined_at || at), ends: c.ends ? String(c.ends).replaceAll('-', '.') : '', group: clean(c.name) }))
+      .sort((a, b) => b.registered.localeCompare(a.registered));
+    // a payment has a date, not a time: the time it was recorded is shown when that was the same day
+    const payments = s ? (s.payments || []).map(p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00' }))
+      : Number(l.amount) > 0 ? [{ amount: Number(l.amount), recordedAt: at }] : [];
+    const paid = payments.reduce((n, p) => n + p.amount, 0);
+    // someone who left a class owes nothing more there
+    const total = s ? Math.max(paid, (s.classes || []).filter(c => c.status !== 'left').reduce((n, c) => n + Number(c.fee || 0), 0)) : paid;
+    return { id: l ? 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase() : String(s.login).toUpperCase(), leadId: l?.id || null, name, initial: initial(name),
+      course: list[0]?.course || clean(l?.course) || '—', registered: ymd(at), enrolledAt: at, ends: list[0]?.ends || '', total, paid, status: 'Суралцаж байгаа', group: list[0]?.group || '',
+      phone: clean(s?.phone || l?.phone), rd: '', payments, ...(list.length > 1 ? { enrollments: list } : {}) };
   };
+  // Everyone this account may see, one row per person: who is responsible, the branch and the mapped student.
+  const enrolments = ({ leads, registered, members, groups, payments, methods }) => {
+    const group = new Map(groups.map(g => [g.id, g])), byLead = new Map(), of = (rows, id) => rows.filter(r => r.student_id === id);
+    const full = registered.map(s => ({ ...s, classes: of(members, s.id).map(m => ({ ...group.get(m.group_id), fee: m.fee, status: m.status, joined_at: m.joined_at })),
+      payments: of(payments, s.id).map(p => ({ ...p, method: methods[p.method] || methods.other })) }));
+    full.forEach(s => { if (s.lead_id) byLead.set(s.lead_id, s); });
+    const lead = new Map(leads.map(l => [l.id, l]));
+    return [...full.map(s => ({ owner: s.manager_id, branch: s.branch_id, student: toStudent(lead.get(s.lead_id) || null, s) })),
+      ...leads.filter(l => !byLead.has(l.id)).map(l => ({ owner: l.owner_id, branch: l.branch_id, student: toStudent(l) }))]
+      .sort((a, b) => String(b.student.enrolledAt).localeCompare(String(a.student.enrolledAt)));
+  };
+  async function loadRows() {
+    const { pull, METHODS } = RISE_CLASSES, sb = RISE.sb;
+    const [leads, registered, members, groups, payments] = await Promise.all([
+      pull(() => sb.from('leads').select('id,owner_id,branch_id,name,phone,course,amount,enrolled_at,created_at').eq('status', 'enrolled').order('enrolled_at', { ascending: false }).order('id')),
+      pull(() => sb.from('students').select('id,lead_id,login,name,phone,branch_id,manager_id,created_at').order('id')),
+      pull(() => sb.from('class_members').select('group_id,student_id,status,fee,joined_at').order('student_id').order('group_id')),
+      pull(() => sb.from('class_groups').select('id,name,course,ends').order('id')),
+      pull(() => sb.from('student_payments').select('id,student_id,amount,paid_on,method,created_at').order('paid_on').order('id'))]);
+    return enrolments({ leads, registered, members, groups, payments, methods: METHODS });
+  }
   // Leaders also get their team: active lower positions of their branch (the general director: everyone) with each
   // person's enrolments. manager-team-demo.js hands it to Манай баг, Зорилго, Сурагчид and Багийн амжилт.
   const TEAM_KEY = 'rise-real-team-v1';
-  async function loadTeam(me) {
-    const [people, branches, enrolled] = await Promise.all([
+  async function loadTeam(me, rows) {
+    const [people, branches] = await Promise.all([
       RISE.sb.from('profiles').select('id,display_name,level,branch_id,active,hidden').eq('active', true),
-      RISE.sb.from('branches').select('*').order('id'),
-      RISE.sb.from('leads').select('id,owner_id,name,phone,course,amount,enrolled_at,created_at').eq('status', 'enrolled').order('enrolled_at', { ascending: false }).limit(5000)
+      RISE.sb.from('branches').select('*').order('id')
     ]);
-    if (people.error || branches.error || enrolled.error) return null;
+    if (people.error || branches.error) return null;
     const names = new Map((branches.data || []).map(b => [b.id, clean(b.name)]));
     return (people.data || []).filter(p => p.active && !p.hidden && p.level < me.level && (me.level === 4 || p.branch_id === me.branch_id))
       .sort((a, b) => (a.branch_id || 0) - (b.branch_id || 0) || b.level - a.level || a.display_name.localeCompare(b.display_name, 'mn'))
       .map(p => { const name = clean(p.display_name); return { id: p.id, name, initial: initial(name.replace(/^[^\s.]{1,3}\.\s*(?=\S)/, '')), rank: p.level, branch: names.get(p.branch_id) || 'Салбар ' + p.branch_id,
-        students: (enrolled.data || []).filter(l => l.owner_id === p.id).map(toStudent) }; });
+        students: rows.filter(r => r.owner === p.id).map(r => r.student) }; });
   }
-  (async () => {
+  // Puts new rows into the lists the screens already hold and lets them draw again.
+  function apply(list, team) {
+    if (window.RISE_ROLE_SET_REAL) window.RISE_ROLE_SET_REAL(list, team || []); else students.splice(0, students.length, ...list);
+    if (!students.some(s => s.id === selected)) selected = students[0]?.id || '';
+    renderGoals();
+    window.dispatchEvent(new CustomEvent('rise-data-change', { detail: { key: KEY } }));
+  }
+  const read = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };
+  let drawn = null, turn = 0;
+  async function refresh() {
+    const mine = ++turn;
     try {
       const me = await RISE.profile();
       if (!me) return;
-      const { data, error } = await RISE.sb.from('leads').select('id,name,phone,course,amount,enrolled_at,created_at')
-        .eq('owner_id', me.id).eq('status', 'enrolled').order('enrolled_at', { ascending: false }).limit(2000);
-      if (error) return;
-      const list = (data || []).map(toStudent);
-      let before = null;
-      try { before = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { /* unreadable cache: replace it */ }
+      const rows = await loadRows(), list = rows.filter(r => r.owner === me.id).map(r => r.student), team = me.level >= 2 ? await loadTeam(me, rows) : null;
+      if (mine !== turn) return; // a later refresh already has newer rows
+      const income = rows.flatMap(r => r.student.payments.map(p => ({ owner: r.owner, branch: r.branch, amount: p.amount, at: p.recordedAt })));
+      const before = read(KEY), beforeTeam = read(TEAM_KEY), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      if (!drawn) drawn = { list: before?.uid === me.id ? before.students : [], team: beforeTeam?.uid === me.id ? beforeTeam.team : [], income: null };
+      const changed = !same(drawn.list, list) || !same(drawn.team, team || []), incomeChanged = !same(drawn.income, income);
+      window.RISE_INCOME = income;
       sessionStorage.setItem(KEY, JSON.stringify({ uid: me.id, students: list }));
-      const changed = !before || before.uid !== me.id || JSON.stringify(before.students) !== JSON.stringify(list);
-      let redraw = !window.RISE_REAL_STUDENTS && changed && list.length;
-      const team = me.level >= 2 ? await loadTeam(me) : null;
-      if (team) { sessionStorage.setItem(TEAM_KEY, JSON.stringify({ uid: me.id, team })); redraw = redraw || (!window.RISE_REAL_TEAM && team.length); }
+      if (team) sessionStorage.setItem(TEAM_KEY, JSON.stringify({ uid: me.id, team }));
+      drawn = { list, team: team || [], income };
+      const redraw = (!window.RISE_REAL_STUDENTS && changed && list.length) || (!window.RISE_REAL_TEAM && team?.length);
       if (redraw && sessionStorage.getItem('rise-real-drawn') !== me.id) {
         sessionStorage.setItem('rise-real-drawn', me.id);
-        location.reload();
+        location.reload(); return;
       }
+      if (changed) apply(list, team); else if (incomeChanged) window.dispatchEvent(new CustomEvent('rise-data-change', { detail: { key: KEY } }));
     } catch { /* offline or storage blocked: the screens keep what they drew */ }
-  })();
+  }
+  window.RISE_REFRESH_REAL = refresh;
+  document.addEventListener('DOMContentLoaded', refresh, { once: true });
 })();
 
 (() => {
@@ -123,9 +165,13 @@
   button.addEventListener('click', e => { e.stopPropagation(); show(); });
   if (typeof workspaceSelect === 'function') {
     const previous = workspaceSelect;
-    workspaceSelect = function (key) { previous(key); page.hidden = true; };
+    // “Шинэ бүртгэл” anywhere in the dashboard is this page's form: it used to be a separate one that stayed in the browser.
+    workspaceSelect = function (key) { if (key === 'register') { newLead(); return; } previous(key); page.hidden = true; };
     if (typeof selectHub !== 'undefined') selectHub = workspaceSelect;
   }
+
+  async function newLead(name = '') { show(); await ready; if (S.me && !S.problem) openLead(null, { name }); }
+  window.RISE_NEW_LEAD = newLead;
 
   // ───────────── state and data
   const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', filter: 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
@@ -190,8 +236,9 @@
     const head = `<header class="library-header"><div><span class="library-eyebrow">ХАРИЛЦАГЧИЙН БҮРТГЭЛ</span><h1>Харилцагч</h1><p>${leader() ? 'Сургалтад сонирхсон хүмүүс, хариуцагч, элсэлт, шинжилгээ, маркетинг.' : 'Сургалтад сонирхсон хүмүүстэй холбогдож, элсэлт болгоно.'}</p></div><button type="button" class="library-upload" data-act="new"><span>+</span> Харилцагч нэмэх</button></header>`;
     const tabs = `<div class="library-categories crm-views" role="group" aria-label="Харагдац">${views.map(([k, v]) => `<button type="button" data-view="${k}" aria-pressed="${S.view === k}">${v}</button>`).join('')}</div>`;
     const body = S.view === 'insights' ? insightsHtml() : S.view === 'marketing' ? marketingShell() : S.view === 'board' ? boardHtml() : listHtml(S.view === 'table');
-    page.innerHTML = head + tabs + body;
+    page.innerHTML = head + leftHtml() + tabs + body;
     page.querySelector('[data-act=new]').onclick = () => openLead(null);
+    page.querySelector('[data-act=left]')?.addEventListener('click', openLeft);
     page.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; render(); });
     if (S.view === 'insights') { wireFilters(); drawInsights(); }
     else if (S.view === 'marketing') loadMarketing();
@@ -297,6 +344,7 @@
     const { data, error } = await RISE.sb.from('leads').update({ status }).eq('id', id).select().single();
     if (error) { l.status = before; render(); say(problemText(error)); return; }
     Object.assign(l, data); badge(); if (!dialog.open) render(); say(l.name + ': ' + STATUS[status]);
+    if (before === 'enrolled') window.RISE_REFRESH_REAL?.();
   }
 
   // ───────────── add / edit dialog (uses the dashboard's shared dialog styles)
@@ -308,6 +356,15 @@
 
   // opt.note / opt.problem reopen a just-created lead whose note could not be saved, with the text kept;
   // opt.status presets the status (a card dropped on Элссэн).
+  // Registrations the old home form left only in this browser: offered for saving, removed here once they are on the server.
+  const LEFT = 'rise-added-students';
+  const left = () => { try { const rows = JSON.parse(localStorage.getItem(LEFT) || '[]'); return Array.isArray(rows) ? rows.filter(r => r?.name) : []; } catch { return []; } };
+  const leftHtml = () => { const rows = left(); return rows.length ? `<div class="crm-left" role="status"><span><strong>${rows.length} бүртгэл зөвхөн энэ төхөөрөмжид байна</strong><small>${esc(rows[0].name)}${rows[0].phone ? ' · ' + esc(rows[0].phone) : ''}</small></span><button type="button" class="crm-secondary" data-act="left">Серверт хадгалах</button></div>` : ''; };
+  function openLeft() {
+    const r = left()[0]; if (!r) return;
+    const course = COURSES.find(c => c.startsWith(String(r.course || '—'))) || '';
+    openLead(null, { name: r.name, phone: r.phone, course, saved: () => { localStorage.setItem(LEFT, JSON.stringify(left().filter(x => x.id !== r.id))); render(); } });
+  }
   function openLead(l, opt = {}) {
     const editing = !!l, isLeader = leader(), people = isLeader ? owners() : [];
     const claim = editing && !l.owner_id && !isLeader;
@@ -316,9 +373,9 @@
     dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="Хаах">×</button>
       <h2 id="crm-dialog-title">${editing ? esc(l.name) : 'Харилцагч нэмэх'}</h2><p class="crm-dialog-meta">${esc(meta)}</p>
       <form class="crm-form" novalidate>
-        <div class="crm-two"><label>Овог, нэр<input name="name" required maxlength="120" value="${esc(l?.name)}" autocomplete="off"></label>
-        <label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(l?.phone)}" placeholder="8 оронтой"></label></div>
-        <div class="crm-two"><label>Сургалт<select name="course"><option value="">Сонгоогүй</option>${COURSES.concat(l?.course && !COURSES.includes(l.course) ? [l.course] : []).map(c => `<option ${l?.course === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+        <div class="crm-two"><label>Овог, нэр<input name="name" required maxlength="120" value="${esc(l?.name ?? opt.name)}" autocomplete="off"></label>
+        <label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(l?.phone ?? opt.phone)}" placeholder="8 оронтой"></label></div>
+        <div class="crm-two"><label>Сургалт<select name="course"><option value="">Сонгоогүй</option>${COURSES.concat(l?.course && !COURSES.includes(l.course) ? [l.course] : []).map(c => `<option ${(l?.course ?? opt.course) === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
         <label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
         <div class="crm-two"><label>Төлөв<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>Төлбөр (элссэн бол)<input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label></div>
@@ -350,6 +407,8 @@
       const q = editing ? RISE.sb.from('leads').update(row).eq('id', l.id).select().single() : RISE.sb.from('leads').insert(row).select().single();
       const { data, error: err } = await q;
       if (err) { busy(false); return fail(problemText(err)); }
+      if (data.status === 'enrolled' || l?.status === 'enrolled') window.RISE_REFRESH_REAL?.();
+      opt.saved?.();
       const keep = lead => { const i = S.leads.findIndex(x => x.id === lead.id); if (i >= 0) S.leads[i] = lead; else S.leads.unshift(lead); badge(); };
       if (note) {
         const { error: nerr } = await RISE.sb.from('lead_events').insert({ lead_id: data.id, kind: 'note', body: note });
@@ -372,10 +431,10 @@
       const { error: err } = await RISE.sb.from('leads').delete().eq('id', l.id);
       busy(false);
       if (err) return fail(problemText(err));
-      S.leads = S.leads.filter(x => x.id !== l.id); badge(); dialog.close(); say('Устгалаа.');
+      S.leads = S.leads.filter(x => x.id !== l.id); badge(); dialog.close(); say('Устгалаа.'); if (l.status === 'enrolled') window.RISE_REFRESH_REAL?.();
     });
     dialog.showModal();
-    if (opt.problem) { fail(opt.problem); form.note.focus(); } else if (opt.status === 'enrolled') form.amount.focus(); else form.name.focus();
+    if (opt.problem) { fail(opt.problem); form.note.focus(); } else if (opt.status === 'enrolled') form.amount.focus(); else (form.name.value && !form.phone.value ? form.phone : form.name).focus();
     if (editing) loadHistory(l, dialog.querySelector('.crm-history-list'));
   }
 
@@ -435,9 +494,12 @@
     const created = scope.filter(l => inR(l.created_at, from, to)), prevCreated = scope.filter(l => inR(l.created_at, pFrom, pTo));
     const enrolledIn = (a, b) => scope.filter(l => l.status === 'enrolled' && inR(l.enrolled_at || l.updated_at, a, b));
     const enrolled = enrolledIn(from, to), prevEnrolled = enrolledIn(pFrom, pTo);
-    const sum = list => list.reduce((t, l) => t + Number(l.amount || 0), 0);
+    // the same payments as Зорилго and Багийн амжилт; until they arrive, the amounts typed at enrolment
+    const paid = (window.RISE_INCOME || S.leads.filter(l => l.status === 'enrolled').map(l => ({ owner: l.owner_id, branch: l.branch_id, amount: Number(l.amount || 0), at: l.enrolled_at || l.updated_at })))
+      .filter(p => p.amount > 0 && (lvl() !== 4 || !S.statsBranch || String(p.branch) === S.statsBranch));
+    const income = paid.filter(p => inR(p.at, from, to)), sum = list => list.reduce((t, p) => t + p.amount, 0);
     const reply = list => list.filter(l => l.contacted_at).map(l => (Date.parse(l.contacted_at) - Date.parse(l.created_at)) / 36e5).filter(h => h >= 0);
-    return { from, to, n, scope, created, prevCreated, enrolled, prevEnrolled, revenue: sum(enrolled), prevRevenue: sum(prevEnrolled), reply: reply(created), prevReply: reply(prevCreated),
+    return { from, to, n, scope, created, prevCreated, enrolled, prevEnrolled, income, revenue: sum(income), prevRevenue: sum(paid.filter(p => inR(p.at, pFrom, pTo))), reply: reply(created), prevReply: reply(prevCreated),
       open: scope.filter(l => OPEN.includes(l.status)), stale: scope.filter(l => l.status === 'new' && Date.now() - Date.parse(l.created_at) > 3 * 864e5) };
   }
   // Delta against the period of the same length just before (none for "Бүгд"). Up is good for counts and money,
@@ -459,7 +521,7 @@
       ${tile('Шинэ харилцагч', D.created.length, delta(D.created.length, D.prevCreated.length) || `<small>${fmtDay(D.from)}-аас хойш</small>`)}
       ${tile('Элсэлт', D.enrolled.length, delta(D.enrolled.length, D.prevEnrolled.length) || '<small>Энэ хугацаанд элссэн</small>')}
       ${tile('Хөрвөлт', conv + '%', D.created.length ? (delta(conv, D.prevCreated.length ? prevConv : null, { unit: '%' }) || '<small>Шинэ харилцагчаас элссэн</small>') : '<small>Шинэ харилцагч алга</small>')}
-      ${tile('Орлого', `<span class="crm-full">${money(D.revenue)}</span><span class="crm-compact" aria-hidden="true">${compactMoney(D.revenue)}</span>`, delta(D.revenue, D.prevRevenue, { unit: '₮' }) || `<small>${D.enrolled.length ? 'Дундаж ' + money(D.revenue / D.enrolled.length) : 'Элсэлт бүртгэгдээгүй'}</small>`)}
+      ${tile('Орлого', `<span class="crm-full">${money(D.revenue)}</span><span class="crm-compact" aria-hidden="true">${compactMoney(D.revenue)}</span>`, delta(D.revenue, D.prevRevenue, { unit: '₮' }) || `<small>${D.income.length ? D.income.length + ' төлөлт' : 'Төлбөр бүртгэгдээгүй'}</small>`)}
       ${tile('Анхны холбоо', hoursText(mReply), mReply != null && mPrevReply != null ? delta(Math.round(mReply * 10) / 10, Math.round(mPrevReply * 10) / 10, { lowerBetter: true, unit: ' цаг' }) : '<small>Холбогдох дундаж (медиан) хугацаа</small>')}
       ${tile('Идэвхтэй харилцагч', D.open.length, `<small>${D.stale.length ? D.stale.length + ' нь 3+ хоног холбогдоогүй' : 'Бүгд хөдөлгөөнтэй'}</small>`)}
     </div>`;
@@ -556,7 +618,8 @@
   function teamHtml(D) {
     const rows = new Map(), row = id => rows.get(id) || rows.set(id, { id, leads: 0, contacted: 0, enrolled: 0, revenue: 0, reply: [] }).get(id);
     D.created.forEach(l => { const r = row(l.owner_id || ''); r.leads++; if (l.contacted_at || l.status !== 'new') r.contacted++; if (l.contacted_at) r.reply.push((Date.parse(l.contacted_at) - Date.parse(l.created_at)) / 36e5); });
-    D.enrolled.forEach(l => { const r = row(l.owner_id || ''); r.enrolled++; r.revenue += Number(l.amount || 0); });
+    D.enrolled.forEach(l => { row(l.owner_id || '').enrolled++; });
+    D.income.forEach(p => { row(p.owner || '').revenue += p.amount; });
     const list = [...rows.values()].sort((a, b) => b.revenue - a.revenue || b.enrolled - a.enrolled || b.leads - a.leads);
     if (!list.length) return '<p class="crm-none">Энэ хугацаанд мэдээлэл алга</p>';
     const top = Math.max(1, ...list.map(r => r.revenue));
@@ -564,7 +627,7 @@
       ${list.map(r => `<tr><td><span class="crm-team-name">${r.id ? `<span class="crm-avatar small" aria-hidden="true">${esc(initials(nameOf(r.id)))}</span>${esc(short(nameOf(r.id)))}` : '<span class="crm-muted">Хариуцагчгүй</span>'}</span></td><td>${r.leads}</td><td>${pct(r.contacted, r.leads)}%</td><td>${r.enrolled}</td><td>${pct(r.enrolled, r.leads)}%</td><td>${hoursText(median(r.reply))}</td><td><span class="crm-team-money"><i style="width:${r.revenue ? Math.max(2, Math.round(r.revenue / top * 40)) : 0}px;background:${C.enrolled}"></i>${money(r.revenue)}</span></td></tr>`).join('')}</tbody></table></div>`;
   }
   function branchHtml(D) {
-    const rows = [1, 2, 3, null].map(b => { const c = D.created.filter(l => (l.branch_id ?? null) === b), e = D.enrolled.filter(l => (l.branch_id ?? null) === b); return { b, leads: c.length, enrolled: e.length, conv: pct(c.filter(l => l.status === 'enrolled').length, c.length), revenue: e.reduce((t, l) => t + Number(l.amount || 0), 0) }; }).filter(r => r.b != null || r.leads || r.enrolled);
+    const rows = [1, 2, 3, null].map(b => { const c = D.created.filter(l => (l.branch_id ?? null) === b), e = D.enrolled.filter(l => (l.branch_id ?? null) === b); return { b, leads: c.length, enrolled: e.length, conv: pct(c.filter(l => l.status === 'enrolled').length, c.length), revenue: D.income.filter(p => (p.branch ?? null) === b).reduce((t, p) => t + p.amount, 0) }; }).filter(r => r.b != null || r.leads || r.enrolled || r.revenue);
     const max = Math.max(1, ...rows.map(r => r.leads));
     return `<div class="crm-ranks">${rows.map(r => `<div class="crm-hbar2" tabindex="0" aria-label="${esc(branchName(r.b))}: ${r.leads} харилцагч, ${r.enrolled} элсэлт, ${money(r.revenue)}"><span class="crm-hbar2-name">${esc(branchName(r.b))}</span><span class="crm-track"><i style="width:${r.leads ? Math.max(2, r.leads / max * 100) : 0}%;background:${C.leads}"></i></span><b>${r.leads}</b><small>${r.enrolled} элсэлт · ${r.conv}% · ${compactMoney(r.revenue)}</small></div>`).join('')}</div>`;
   }
@@ -850,5 +913,6 @@
     }
   }
 
-  load();
+  window.addEventListener('rise-data-change', e => { if (e.detail?.key === 'rise-real-v1' && S.me && !page.hidden && S.view === 'insights') render(); });
+  const ready = load();
 })();

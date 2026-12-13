@@ -1,0 +1,196 @@
+-- THE RISE · permission tests for groups and students (migrations/2026-12-13-classes.sql). Same method as qa-rules.sql:
+-- simulated signed-in users inside one transaction that always ends with an error carrying the report, so nothing is kept.
+create temp table qa (n serial, check_name text, ok boolean, info text);
+grant all on qa to authenticated, anon; grant usage on sequence qa_n_seq to authenticated, anon;
+
+create or replace function public.qa_as(uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+grant execute on function public.qa_as(uuid) to authenticated, anon;
+-- ok when running `q` as `uid` fails (want = false) or succeeds (want = true)
+create or replace function public.qa_try(uid uuid, label text, want boolean, q text) returns void language plpgsql as $$
+declare n bigint;
+begin
+  perform public.qa_as(uid);
+  begin
+    execute q; get diagnostics n = row_count;
+    insert into qa (check_name, ok, info) values (label, case when want then n > 0 else n = 0 end, n || ' row');
+  exception when others then insert into qa (check_name, ok, info) values (label, not want, sqlerrm);
+  end;
+end $$;
+grant execute on function public.qa_try(uuid, text, boolean, text) to authenticated, anon;
+
+do $$
+declare
+  z uuid; a1 uuid; a2 uuid; m1 uuid; m2 uuid; t1 uuid; t2 uuid; g uuid; g2 uuid; s1 uuid; s2 uuid; u1 uuid; u2 uuid;
+  ld uuid; les uuid; dr uuid; asg uuid; lv uuid; pay uuid; j jsonb; n int; ub date := private.ub_today();
+begin
+  select id into z from public.profiles where role = 'general_director' and active and not hidden limit 1;
+  select id into a1 from public.profiles where role = 'senior_manager' and branch_id = 1 and active and not hidden limit 1;
+  select id into a2 from public.profiles where role = 'senior_manager' and branch_id = 2 and active and not hidden limit 1;
+  select id into m1 from public.profiles where role = 'manager' and branch_id = 1 and active and not hidden order by login limit 1;
+  select id into m2 from public.profiles where role = 'manager' and branch_id = 1 and active and not hidden order by login offset 1 limit 1;
+  select id into t1 from public.profiles where role = 'teacher' and branch_id = 1 and active and not hidden order by login limit 1;
+  select id into t2 from public.profiles where role = 'teacher' and branch_id = 1 and active and not hidden order by login offset 1 limit 1;
+  insert into qa (check_name, ok) values ('roles found', z is not null and a1 is not null and a2 is not null and m1 is not null and m2 is not null and t1 is not null and t2 is not null);
+
+  -- groups
+  perform public.qa_try(m1, 'manager cannot create a group', false, 'select public.save_class_group(null, ''X'', ''Y'', 1::smallint, null)');
+  perform public.qa_try(t1, 'teacher cannot create a group', false, 'select public.save_class_group(null, ''X'', ''Y'', 1::smallint, null)');
+  perform public.qa_try(a2, 'other branch cannot create here', false, 'select public.save_class_group(null, ''X'', ''Y'', 1::smallint, null)');
+  perform public.qa_try(a1, 'manager is not accepted as teacher', false, format('select public.save_class_group(null, ''X'', ''Y'', 1::smallint, %L)', m1));
+  perform public.qa_as(a1);
+  g := (public.save_class_group(null, 'QA 1', 'Экскаватор оператор', 1::smallint, t1, ub, ub + 20, 30::smallint)).id;
+  perform public.qa_as(z);
+  g2 := (public.save_class_group(null, 'QA 2', 'Маникюр', 1::smallint, t2)).id;
+
+  -- an enrolled lead of m1 becomes a student with a sign-in
+  perform public.qa_as(m1);
+  insert into public.leads (name, phone, status, amount) values ('QA Сурагч', '99112233', 'enrolled', 500000) returning id into ld;
+  perform public.qa_try(m2, 'another manager''s lead refused', false, format('select public.add_student(''A B'', null, %L, 1, null, 0, ''cash'', %L)', g, ld));
+  perform public.qa_try(t1, 'teacher cannot register a student', false, format('select public.add_student(''A B'', null, %L, 1)', g));
+  perform public.qa_try(a2, 'other branch cannot register here', false, format('select public.add_student(''A B'', null, %L, 1)', g));
+  perform public.qa_as(m1);
+  j := public.add_student('QA Сурагч', '99112233', g, 850000, ub + 10, 500000, 'transfer', ld); s1 := (j ->> 'id')::uuid;
+  insert into qa (check_name, ok) values ('login and password returned once', j ->> 'login' ~ '^st\d+$' and char_length(j ->> 'password') = 14);
+  perform public.qa_try(m1, 'same lead twice refused', false, format('select public.add_student(''A B'', null, %L, 1, null, 0, ''cash'', %L)', g, ld));
+  perform public.qa_as(m2);
+  j := public.add_student('QA Хоёр', null, g2, 300000); s2 := (j ->> 'id')::uuid;
+  reset role;
+  select user_id into u1 from public.students where id = s1; select user_id into u2 from public.students where id = s2;
+  select count(*) into n from auth.users u join auth.identities i on i.user_id = u.id where u.id in (u1, u2) and u.confirmation_token = '' and u.email_confirmed_at is not null;
+  insert into qa (check_name, ok, info) values ('student auth rows well-formed', n = 2, n::text);
+  select count(*) into n from public.students where id = s1 and manager_id = m1;
+  insert into qa (check_name, ok) values ('student belongs to the lead''s manager', n = 1);
+
+  -- who sees the student
+  perform public.qa_try(m1, 'own manager sees student', true, format('select 1 from public.students where id = %L', s1));
+  perform public.qa_try(m2, 'other manager does not', false, format('select 1 from public.students where id = %L', s1));
+  perform public.qa_try(a1, 'branch leader sees student', true, format('select 1 from public.students where id = %L', s1));
+  perform public.qa_try(a2, 'other branch does not', false, format('select 1 from public.students where id = %L', s1));
+  perform public.qa_try(t1, 'own teacher sees student', true, format('select 1 from public.students where id = %L', s1));
+  perform public.qa_try(t2, 'other teacher does not', false, format('select 1 from public.students where id = %L', s1));
+  perform public.qa_try(t1, 'teacher does not see payments', false, 'select 1 from public.student_payments');
+  perform public.qa_try(m1, 'manager sees payment', true, format('select 1 from public.student_payments where student_id = %L', s1));
+  perform public.qa_try(t1, 'direct insert into students refused', false, 'insert into public.students (login, name, branch_id) values (''x9'', ''x'', 1)');
+  perform public.qa_try(a1, 'direct payment edit refused', false, 'update public.student_payments set amount = 1');
+
+  -- teaching
+  perform public.qa_as(t1);
+  insert into public.lessons (group_id, title, type, url, status) values (g, 'Бэлэн', 'video', 'https://example.com/a.mp4', 'ready') returning id into les;
+  insert into public.lessons (group_id, title, type, file_path, file_name, status) values (g, 'Ноорог', 'file', g || '/lessons/a.pdf', 'a.pdf', 'draft') returning id into dr;
+  insert into public.assignments (group_id, title, description, due) values (g, 'Даалгавар', 'Заавар', ub + 2) returning id into asg;
+  insert into public.class_sessions (group_id, day, start_time, location) values (g, ub, '09:00', '101');
+  insert into public.class_attendance (group_id, student_id, day, present) values (g, s1, ub, true);
+  insert into public.practice_log (group_id, student_id, day, hours) values (g, s1, ub, 2.5);
+  insert into public.exam_results (group_id, student_id, exam, score, day) values (g, s1, 'safety', 85, ub);
+  insert into public.class_notices (group_id, body) values (g, 'Маргааш 9 цагт');
+  insert into qa (check_name, ok) values ('teacher writes to own group', true);
+  perform public.qa_try(t2, 'other teacher cannot add a lesson', false, format('insert into public.lessons (group_id, title, type, url) values (%L, ''x'', ''video'', ''https://a.b'')', g));
+  perform public.qa_try(t2, 'other teacher cannot read lessons', false, format('select 1 from public.lessons where group_id = %L', g));
+  perform public.qa_try(m1, 'manager cannot mark attendance', false, format('insert into public.class_attendance values (%L, %L, %L, true)', g, s1, ub - 1));
+  perform public.qa_try(t1, 'attendance needs a member', false, format('insert into public.class_attendance (group_id, student_id, day, present) values (%L, %L, %L, true)', g, s2, ub));
+  perform public.qa_try(t1, 'no attendance for tomorrow', false, format('insert into public.class_attendance (group_id, student_id, day, present) values (%L, %L, %L, true)', g, s1, ub + 1));
+  perform public.qa_try(t1, 'http link refused', false, format('insert into public.lessons (group_id, title, type, url) values (%L, ''x'', ''video'', ''javascript:alert(1)'')', g));
+  perform public.qa_try(t1, 'lesson cannot move to a foreign group', false, format('update public.lessons set group_id = %L where id = %L', g2, les));
+
+  -- the student
+  perform public.qa_as(u1);
+  j := public.student_home();
+  insert into qa (check_name, ok, info) values ('student sees own class', j #>> '{student,id}' = s1::text and jsonb_array_length(j -> 'groups') = 1 and jsonb_array_length(j -> 'payments') = 1
+    and jsonb_array_length(j -> 'sessions') = 1 and jsonb_array_length(j -> 'attendance') = 1 and jsonb_array_length(j -> 'notices') = 1 and jsonb_array_length(j -> 'exams') = 1, left(j::text, 60));
+  insert into qa (check_name, ok) values ('student sees ready lessons only', jsonb_array_length(j -> 'lessons') = 1 and j #>> '{lessons,0,id}' = les::text);
+  perform public.student_complete_lesson(les);
+  perform public.student_submit(asg, 'Хариулт');
+  perform public.student_submit(asg, 'Засвар');
+  perform public.student_request_leave(g, ub + 1, ub + 2, 'Эмнэлэг');
+  perform public.qa_try(u1, 'draft lesson cannot be completed', false, format('select public.student_complete_lesson(%L)', dr));
+  perform public.qa_try(u1, 'overlapping leave refused', false, format('select public.student_request_leave(%L, %L, %L, ''x'')', g, ub + 2, ub + 3));
+  perform public.qa_try(u1, 'foreign file path refused', false, format('select public.student_submit(%L, null, %L, ''a'')', asg, g || '/homework/' || s2 || '/a.pdf'));
+  perform public.qa_try(u2, 'other student cannot submit here', false, format('select public.student_submit(%L, ''x'')', asg));
+  perform public.qa_try(u2, 'other student cannot ask leave here', false, format('select public.student_request_leave(%L, %L, %L, ''x'')', g, ub, ub));
+  perform public.qa_as(u2); j := public.student_home();
+  insert into qa (check_name, ok) values ('other student sees nothing of this class', jsonb_array_length(j -> 'lessons') = 0 and jsonb_array_length(j -> 'notices') = 0 and j::text not like '%' || g || '%');
+  perform public.qa_as(t1);
+  insert into qa (check_name, ok) values ('staff is not a student', public.student_home() is null and public.student_me() is null);
+
+  -- a student account against every staff table and function
+  foreach ld in array array[u1] loop
+    perform public.qa_try(ld, 'student: profiles', false, 'select 1 from public.profiles');
+    perform public.qa_try(ld, 'student: students', false, 'select 1 from public.students');
+    perform public.qa_try(ld, 'student: groups', false, 'select 1 from public.class_groups');
+    perform public.qa_try(ld, 'student: members', false, 'select 1 from public.class_members');
+    perform public.qa_try(ld, 'student: lessons table', false, 'select 1 from public.lessons');
+    perform public.qa_try(ld, 'student: submissions table', false, 'select 1 from public.submissions');
+    perform public.qa_try(ld, 'student: own grade edit', false, 'update public.submissions set score = 100');
+    perform public.qa_try(ld, 'student: own attendance edit', false, 'update public.class_attendance set present = true');
+    perform public.qa_try(ld, 'student: leads', false, 'select 1 from public.leads');
+    perform public.qa_try(ld, 'student: new lead', false, 'insert into public.leads (name) values (''x'')');
+    perform public.qa_try(ld, 'student: tasks', false, 'select 1 from public.tasks');
+    perform public.qa_try(ld, 'student: new task', false, format('insert into public.tasks (title, assignee) values (''x'', %L)', m1));
+    perform public.qa_try(ld, 'student: messages', false, 'select 1 from public.messages');
+    perform public.qa_try(ld, 'student: conversations', false, 'select * from public.my_conversations()');
+    perform public.qa_try(ld, 'student: start chat', false, format('select public.start_direct(%L)', m1));
+    perform public.qa_try(ld, 'student: group chat', false, 'select public.create_group(''x'', array[]::uuid[])');
+    perform public.qa_try(ld, 'student: staff attendance', false, 'select 1 from public.attendance');
+    perform public.qa_try(ld, 'student: punch', false, 'select public.punch(''in'')');
+    perform public.qa_try(ld, 'student: staff leave', false, format('select public.request_leave(%L, %L, ''x'')', ub, ub));
+    perform public.qa_try(ld, 'student: accounts', false, 'select * from public.admin_accounts()');
+    perform public.qa_try(ld, 'student: reset password', false, format('select public.reset_student_password(%L)', s2));
+    perform public.qa_try(ld, 'student: record payment', false, format('select public.record_student_payment(%L, %L, 1000, %L, ''cash'')', g, s1, ub));
+    perform public.qa_try(ld, 'student: statistics', false, format('select public.crm_stats(%L, %L)', ub, ub));
+    perform public.qa_try(ld, 'student: ranking', false, format('select * from public.team_ranking(%L, %L)', ub, ub));
+    perform public.qa_try(ld, 'student: web sources', false, format('select public.web_source_stats(%L, %L)', ub, ub));
+    perform public.qa_try(ld, 'student: page statistics', false, 'select 1 from public.fb_page_daily');
+  end loop;
+
+  -- grading and leave decisions
+  perform public.qa_try(t2, 'other teacher cannot grade', false, format('select public.grade_submission(%L, %L, 90::smallint, ''x'')', asg, s1));
+  perform public.qa_try(t1, 'own teacher grades', true, format('select public.grade_submission(%L, %L, 90::smallint, ''Сайн'')', asg, s1));
+  perform public.qa_try(t1, 'no grade for a student of another class', false, format('select public.grade_submission(%L, %L, 90::smallint, null)', asg, s2));
+  perform public.qa_try(u1, 'graded work is locked', false, format('select public.student_submit(%L, ''дахин'')', asg));
+  perform public.qa_as(t1); select id into lv from public.student_leave where student_id = s1;
+  perform public.qa_try(t2, 'other teacher cannot decide leave', false, format('select public.decide_student_leave(%L, ''approved'')', lv));
+  perform public.qa_try(t1, 'reject needs a reason', false, format('select public.decide_student_leave(%L, ''rejected'')', lv));
+  perform public.qa_try(t1, 'own teacher approves leave', true, format('select public.decide_student_leave(%L, ''approved'')', lv));
+
+  -- payments and accounts
+  perform public.qa_try(m2, 'other manager cannot record payment', false, format('select public.record_student_payment(%L, %L, 1000, %L, ''cash'')', g, s1, ub));
+  perform public.qa_try(m1, 'own manager records payment', true, format('select public.record_student_payment(%L, %L, 350000, %L, ''cash'')', g, s1, ub));
+  perform public.qa_as(m1); select id into pay from public.student_payments where amount = 350000 and student_id = s1;
+  perform public.qa_try(m1, 'manager cannot delete payment', false, format('select public.delete_student_payment(%L)', pay));
+  perform public.qa_try(a1, 'leader deletes wrong payment', true, format('select public.delete_student_payment(%L)', pay));
+  perform public.qa_try(m2, 'other manager cannot reset password', false, format('select public.reset_student_password(%L)', s1));
+  perform public.qa_try(m1, 'own manager resets password', true, format('select public.reset_student_password(%L)', s1));
+  perform public.qa_as(u1); perform public.password_changed();
+  insert into qa (check_name, ok) values ('first password accepted', not (public.student_me() ->> 'must_change_password')::boolean);
+
+  -- files
+  perform public.qa_try(t1, 'teacher uploads lesson file', true, format('insert into storage.objects (bucket_id, name) values (''class-files'', %L)', g || '/lessons/a.pdf'));
+  perform public.qa_try(t2, 'other teacher cannot upload', false, format('insert into storage.objects (bucket_id, name) values (''class-files'', %L)', g || '/lessons/b.pdf'));
+  perform public.qa_try(u1, 'student cannot open a draft''s file', false, format('select 1 from storage.objects where bucket_id = ''class-files'' and name = %L', g || '/lessons/a.pdf'));
+  perform public.qa_as(t1); update public.lessons set status = 'ready' where id = dr;
+  perform public.qa_try(u1, 'student opens a ready lesson''s file', true, format('select 1 from storage.objects where bucket_id = ''class-files'' and name = %L', g || '/lessons/a.pdf'));
+  perform public.qa_try(u2, 'student of another class cannot', false, 'select 1 from storage.objects where bucket_id = ''class-files''');
+  perform public.qa_try(u1, 'student uploads homework', true, format('insert into storage.objects (bucket_id, name) values (''class-files'', %L)', g || '/homework/' || s1 || '/h.pdf'));
+  perform public.qa_try(u1, 'not into another student''s folder', false, format('insert into storage.objects (bucket_id, name) values (''class-files'', %L)', g || '/homework/' || s2 || '/h.pdf'));
+  perform public.qa_try(u1, 'not into the lessons folder', false, format('insert into storage.objects (bucket_id, name) values (''class-files'', %L)', g || '/lessons/h.pdf'));
+  perform public.qa_try(t1, 'teacher opens homework', true, format('select 1 from storage.objects where name = %L', g || '/homework/' || s1 || '/h.pdf'));
+
+  -- leaving and closing
+  perform public.qa_as(m1); perform public.save_class_member(g, s1, 850000, null, 'left');
+  perform public.qa_as(u1); insert into qa (check_name, ok) values ('left group disappears for the student', jsonb_array_length(public.student_home() -> 'groups') = 0);
+  perform public.qa_as(m1); perform public.update_student(s1, 'QA Сурагч', null, false);
+  perform public.qa_as(u1); insert into qa (check_name, ok) values ('closed account sees nothing', public.student_home() is null);
+
+  -- not signed in
+  reset role; perform set_config('request.jwt.claims', '{"role":"anon"}', true); perform set_config('role', 'anon', true);
+  begin perform public.student_home(); insert into qa (check_name, ok) values ('anon refused', false); exception when others then insert into qa (check_name, ok) values ('anon refused', true); end;
+  begin perform 1 from public.students; insert into qa (check_name, ok) values ('anon cannot read students', false); exception when others then insert into qa (check_name, ok) values ('anon cannot read students', true); end;
+  reset role;
+end $$;
+
+do $$ begin raise exception E'QA REPORT (rolled back) % / % ok\n%', (select count(*) from qa where ok), (select count(*) from qa),
+  (select coalesce(string_agg('FAIL ' || check_name || coalesce(' : ' || left(info, 120), ''), E'\n' order by n), 'all passed') from qa where not coalesce(ok, false)); end $$;

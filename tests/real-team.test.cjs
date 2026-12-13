@@ -15,7 +15,7 @@ assert.equal(run({ uid: 'someone', team: [{ id: 'a' }] }).RISE_TEAM_ROSTER.lengt
 assert.equal(run(null).RISE_TEAM_ROSTER.length, 0);
 
 // markup in a registration name does not survive the mapping
-const crm = read('manager-crm.js'), src = crm.slice(crm.indexOf('  const ymd ='), crm.indexOf('  // Leaders also get their team'));
+const crm = read('manager-crm.js'), src = crm.slice(crm.indexOf('  const ymd ='), crm.indexOf('  async function loadRows'));
 const toStudent = new Function(`const ZONE = 'Asia/Ulaanbaatar';\n${src}\nreturn toStudent;`)();
 const s = toStudent({ id: 'x', name: '<img src=x onerror="alert(1)">Бат', course: '<b>Дамп</b>', phone: '99112233', enrolled_at: '2026-12-01T01:00:00Z' });
 assert.ok(!/[<>"'`&]/.test(s.name + s.course + s.phone + s.initial), 'no markup characters in names');
@@ -24,8 +24,15 @@ assert.ok(!/[<>"'`&]/.test(s.name + s.course + s.phone + s.initial), 'no markup 
 const sql = read('supabase/migrations/2026-12-13-two-branches.sql'), schema = read('supabase/schema.sql').replace(/\r\n/g, '\n');
 assert.ok(/update public\.branches set active = false where id = 3/.test(sql) && /where b\.id = p_branch and b\.active/.test(sql) && /from public\.branches b where b\.active/.test(sql));
 assert.ok(/revoke execute on function public\.team_ranking\(date, date\) from public, anon/.test(sql));
-for (const name of ['private.sync_channels', 'public.register_web', 'public.crm_stats', 'public.team_ranking']) {
+for (const name of ['private.sync_channels', 'public.register_web', 'public.crm_stats']) {
   const cut = t => { const a = t.indexOf('create or replace function ' + name); return t.slice(a, t.indexOf('end $$;', a)); };
   assert.ok(cut(sql).length > 200 && cut(sql) === cut(schema), name + ' is the same in schema.sql and the migration');
 }
+const income = read('supabase/migrations/2026-12-13-class-income.sql').replace(/\r\n/g, '\n');
+for (const name of ['public.team_ranking', 'public.add_student']) {
+  const cut = t => { const a = t.indexOf('create or replace function ' + name); return t.slice(a, t.indexOf('end $$;', a)); };
+  assert.ok(cut(income).length > 200 && cut(income) === cut(schema), name + ' is the same in schema.sql and the income migration');
+}
+const view = income.slice(income.indexOf('create or replace view private.income'), income.indexOf('create or replace function public.team_ranking'));
+assert.ok(schema.includes(view.trim()) && /not exists \(select 1 from public\.students s where s\.lead_id = l\.id\)/.test(view) && /revoke all on private\.income from public, anon, authenticated/.test(view), 'the server counts each payment once and keeps the view closed');
 console.log('PASS: real team only, own-account cache, markup-free names, two branches, protected leaderboard');

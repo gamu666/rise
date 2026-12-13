@@ -19,6 +19,9 @@ create table if not exists public.branches (
 );
 insert into public.branches (id, name) values (1, 'Салбар 1'), (2, 'Салбар 2'), (3, 'Салбар 3')
 on conflict (id) do nothing;
+-- A closed branch keeps its history but is no longer offered anywhere (THE RISE works with two branches since 2026-12-13).
+alter table public.branches add column if not exists active boolean not null default true;
+update public.branches set active = false where id = 3;
 
 -- ───────────────────────────────────────── profiles (one per auth user)
 create table if not exists public.profiles (
@@ -307,7 +310,9 @@ begin
   delete from public.conversation_members m using public.profiles p
    where m.conversation_id = cid and p.id = m.user_id and (not p.active or p.hidden);
 
-  for b in select id, name from public.branches loop
+  delete from public.conversation_members m using public.conversations c, public.branches x
+   where c.id = m.conversation_id and c.kind = 'branch' and x.id = c.branch_id and not x.active;
+  for b in select id, name from public.branches where active loop
     insert into public.conversations (kind, title, branch_id, key) values ('branch', b.name, b.id, 'channel:branch:' || b.id)
     on conflict (key) do nothing;
     select id into cid from public.conversations where key = 'channel:branch:' || b.id;
@@ -729,7 +734,7 @@ create or replace function public.web_registration_options()
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'branches', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name) order by b.id)
-                            from public.branches b), '[]'::jsonb),
+                            from public.branches b where b.active), '[]'::jsonb),
     'managers', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.display_name, 'role', p.role, 'branch', p.branch_id)
                                            order by p.branch_id, p.level desc, p.display_name)
                             from public.profiles p
@@ -761,7 +766,7 @@ begin
      where p.id = p_manager and p.active and not p.hidden and p.role in ('manager', 'senior_manager');
     if v_owner is null then raise exception 'Сонгосон менежер олдсонгүй. Жагсаалтаас дахин сонгоно уу.'; end if;
   else
-    select b.id into v_branch from public.branches b where b.id = p_branch;
+    select b.id into v_branch from public.branches b where b.id = p_branch and b.active;
     if v_branch is null then raise exception 'Суралцах салбараа сонгоно уу.'; end if;
   end if;
   if p_schedule is null or jsonb_typeof(p_schedule) <> 'array' or jsonb_array_length(p_schedule) not between 1 and 7 then
@@ -832,6 +837,89 @@ begin
   return r;
 end $$;
 
+-- ───────────────────────────────────────── leave requests (Чөлөөний хүсэлт)
+-- Staff ask through request_leave() and leaders answer through decide_leave(); nobody writes the table directly.
+-- Everyone reads their own requests. A branch director decides the lower ranks of their own branch, the general
+-- director everyone below them; the general director does not ask for leave. A rejection needs a reason.
+create table if not exists public.leave_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  start_day date not null,
+  end_day date not null,
+  reason text not null check (char_length(reason) between 1 and 500),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  note text check (note is null or char_length(note) <= 500),
+  decided_by uuid references public.profiles (id) on delete set null,
+  decided_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint leave_requests_days check (end_day >= start_day and end_day - start_day <= 365)
+);
+create index if not exists leave_requests_user_idx on public.leave_requests (user_id, start_day);
+
+-- May the signed-in person decide the leave requests of `target`? Never their own.
+create or replace function private.can_review_leave(target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.profiles me join public.profiles t on t.id = target
+    where me.id = auth.uid() and me.active and t.id <> me.id
+      and me.level >= 3 and t.level < me.level
+      and (me.level = 4 or t.branch_id = me.branch_id)
+      and t.hidden = me.hidden
+  )
+$$;
+
+alter table public.leave_requests enable row level security;
+drop policy if exists leave_requests_read on public.leave_requests;
+create policy leave_requests_read on public.leave_requests for select to authenticated
+  using (user_id = (select auth.uid()) or private.can_review_leave(user_id));
+revoke all on public.leave_requests from anon;
+revoke insert, update, delete, truncate on public.leave_requests from authenticated;
+
+create or replace function public.request_leave(p_start date, p_end date, p_reason text) returns public.leave_requests
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  lvl smallint := private.me_level();
+  d date := (now() at time zone 'Asia/Ulaanbaatar')::date;
+  v_reason text := regexp_replace(coalesce(p_reason, ''), '^\s+|\s+$', '', 'g');
+  r public.leave_requests;
+begin
+  if me is null or lvl is null then raise exception 'Нэвтрээгүй байна.'; end if;
+  if lvl >= 4 then raise exception 'Ерөнхий захирал чөлөөний хүсэлт илгээхгүй.'; end if;
+  if p_start is null or p_end is null or p_end < p_start then raise exception 'Огноогоо шалгана уу.'; end if;
+  if p_start < d then raise exception 'Өнгөрсөн өдрийн чөлөө хүсэх боломжгүй.'; end if;
+  if p_end - p_start > 365 then raise exception 'Чөлөөний хугацаа нэг жилээс урт байж болохгүй.'; end if;
+  if v_reason = '' or char_length(v_reason) > 500 then raise exception 'Шалтгаанаа 500 тэмдэгт хүртэл бичнэ үү.'; end if;
+  -- one request at a time per person, so a double click cannot slip two overlapping requests past the check below
+  perform pg_advisory_xact_lock(hashtext('leave:' || me::text));
+  if exists (select 1 from public.leave_requests x
+              where x.user_id = me and x.status in ('pending', 'approved') and x.start_day <= p_end and x.end_day >= p_start) then
+    raise exception 'Энэ хугацаатай давхцах хүсэлт байна.';
+  end if;
+  insert into public.leave_requests (user_id, start_day, end_day, reason) values (me, p_start, p_end, v_reason)
+  returning * into r;
+  return r;
+end $$;
+
+create or replace function public.decide_leave(p_id uuid, p_status text, p_note text default null) returns public.leave_requests
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_note text := nullif(regexp_replace(coalesce(p_note, ''), '^\s+|\s+$', '', 'g'), '');
+  r public.leave_requests;
+begin
+  if auth.uid() is null or private.me_level() is null then raise exception 'Нэвтрээгүй байна.'; end if;
+  if p_status is null or p_status not in ('approved', 'rejected') then raise exception 'Шийдвэр буруу байна.'; end if;
+  if p_status = 'rejected' and v_note is null then raise exception 'Татгалзсан шалтгаанаа бичнэ үү.'; end if;
+  if char_length(v_note) > 500 then raise exception 'Тайлбар 500 тэмдэгтээс хэтрэхгүй.'; end if;
+  select * into r from public.leave_requests where id = p_id for update;
+  if not found or not private.can_review_leave(r.user_id) then raise exception 'Энэ хүсэлтийг шийдвэрлэх эрхгүй.'; end if;
+  if r.status <> 'pending' then raise exception 'Энэ хүсэлт аль хэдийн шийдвэрлэгдсэн.'; end if;
+  update public.leave_requests set status = p_status, note = v_note, decided_by = auth.uid(), decided_at = now()
+   where id = p_id
+  returning * into r;
+  return r;
+end $$;
+
 -- ───────────────────────────────────────── website interest counters (public site → CRM statistics)
 -- Anonymous daily totals per page (home or a course slug) and event. No visitor id, IP address or cookie is stored:
 -- each call only adds 1 to "this page, this event, today".
@@ -845,7 +933,20 @@ create table if not exists public.web_daily (
 alter table public.web_daily enable row level security;  -- no policies: only track_web and crm_stats use it
 revoke all on public.web_daily from anon, authenticated;
 
-create or replace function public.track_web(p_event text, p_page text)
+-- Where page views came from (migrations/2026-11-27-web-sources.sql): one category per view — facebook, instagram,
+-- google, search, site or direct — per day and page. Nothing about the visitor or the referring address is stored.
+create table if not exists public.web_source_daily (
+  day date not null,
+  page text not null check (page ~ '^[a-z0-9-]{1,40}$'),
+  src text not null check (src in ('facebook', 'instagram', 'google', 'search', 'site', 'direct')),
+  n integer not null default 0 check (n >= 0),
+  primary key (day, page, src)
+);
+alter table public.web_source_daily enable row level security;  -- no policies: only track_web and web_source_stats use it
+revoke all on public.web_source_daily from anon, authenticated;
+
+drop function if exists public.track_web(text, text);  -- replaced by the version with the optional source
+create or replace function public.track_web(p_event text, p_page text, p_src text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare d date := (now() at time zone 'Asia/Ulaanbaatar')::date;
 begin
@@ -853,13 +954,18 @@ begin
      or p_page is null or p_page !~ '^[a-z0-9-]{1,40}$' then
     return;  -- junk is ignored quietly
   end if;
-  -- at most 40 different pages a day, so made-up page names cannot grow the table without limit
+  -- at most 40 different pages a day, so made-up page names cannot grow the tables without limit
   if not exists (select 1 from public.web_daily w where w.day = d and w.page = p_page)
      and (select count(distinct w.page) from public.web_daily w where w.day = d) >= 40 then
     return;
   end if;
   insert into public.web_daily as w (day, page, event, n) values (d, p_page, p_event, 1)
   on conflict (day, page, event) do update set n = w.n + 1;
+  -- where the visit came from: page views only, and only one of the known categories
+  if p_event = 'view' and p_src in ('facebook', 'instagram', 'google', 'search', 'site', 'direct') then
+    insert into public.web_source_daily as s (day, page, src, n) values (d, p_page, p_src, 1)
+    on conflict (day, page, src) do update set n = s.n + 1;
+  end if;
 end $$;
 
 -- ───────────────────────────────────────── Facebook page statistics (filled by the fb-sync Edge Function)
@@ -884,6 +990,11 @@ create table if not exists public.fb_posts (
   shares integer not null default 0,
   fetched_at timestamptz not null default now()
 );
+-- each post's reach, impressions, clicks and media type for the CRM content research (migrations/2026-11-22-content-stats.sql)
+alter table public.fb_posts add column if not exists reach integer;
+alter table public.fb_posts add column if not exists impressions integer;
+alter table public.fb_posts add column if not exists clicks integer;
+alter table public.fb_posts add column if not exists media_type text;
 
 create table if not exists public.integration_status (
   key text primary key,
@@ -965,7 +1076,7 @@ begin
                      (select count(*) from created c where c.branch_id = br.id) leads,
                      (select count(*) from enrolled e where e.branch_id = br.id) enr,
                      (select coalesce(sum(amount), 0) from enrolled e where e.branch_id = br.id) rev
-                from public.branches br) s), '[]'::jsonb) end,
+                from public.branches br where br.active) s), '[]'::jsonb) end,
     'facebook', jsonb_build_object(
       'connected', exists (select 1 from public.integration_status where key = 'facebook' and ok),
       'status', (select jsonb_build_object('ok', ok, 'message', message, 'updated_at', updated_at)
@@ -998,22 +1109,79 @@ begin
   return result;
 end $$;
 
+-- Багийн амжилт: names, enrolment income and finished tasks of the managers one may compare with — the own branch, the
+-- general director every branch. Only totals leave the function; other people's leads stay unreadable.
+create or replace function public.team_ranking(p_from date, p_to date)
+returns table (id uuid, name text, level smallint, branch text, me boolean, tasks int, target int, revenue numeric)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  lvl smallint := private.me_level();
+  my_branch smallint := private.me_branch();
+  my_hidden boolean := private.me_hidden();
+begin
+  if lvl is null or lvl < 1 then raise exception 'Багийн амжилтыг менежер, удирдлага харна.'; end if;
+  if p_to < p_from or p_to - p_from > 400 then raise exception 'Хугацааны мужаа шалгана уу.'; end if;
+  return query
+    select p.id, p.display_name, p.level, b.name, p.id = auth.uid(),
+           (select count(*)::int from public.tasks t where t.assignee = p.id and t.status = 'done'
+               and coalesce(t.due_date, (t.created_at at time zone 'Asia/Ulaanbaatar')::date) between p_from and p_to),
+           (select count(*)::int from public.tasks t where t.assignee = p.id and t.status <> 'cancelled'
+               and coalesce(t.due_date, (t.created_at at time zone 'Asia/Ulaanbaatar')::date) between p_from and p_to),
+           (select coalesce(sum(l.amount), 0)::numeric from public.leads l where l.owner_id = p.id and l.status = 'enrolled'
+               and (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date between p_from and p_to)
+      from public.profiles p join public.branches b on b.id = p.branch_id
+     where p.active and p.hidden = my_hidden and p.level between 1 and 3 and (lvl = 4 or p.branch_id = my_branch)
+     order by 8 desc, p.display_name;
+end $$;
+
+-- Daily website counters for leaders: trends, weekday patterns and the previous period in the CRM content research
+-- (migrations/2026-11-22-content-stats.sql). Counts only; web_daily itself stays closed.
+create or replace function public.web_daily_stats(p_from date, p_to date)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if coalesce(private.me_level(), 0) < 2 then raise exception 'Статистикийг зөвхөн удирдлага харна.'; end if;
+  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 800 then raise exception 'Хугацааны мужаа шалгана уу.'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('day', day, 'page', page, 'view', v, 'register', r, 'call', c, 'messenger', m) order by day, page)
+      from (select w.day, w.page,
+                   coalesce(sum(w.n) filter (where w.event = 'view'), 0) v,
+                   coalesce(sum(w.n) filter (where w.event = 'register'), 0) r,
+                   coalesce(sum(w.n) filter (where w.event = 'call'), 0) c,
+                   coalesce(sum(w.n) filter (where w.event = 'messenger'), 0) m
+              from public.web_daily w
+             where w.day between p_from and p_to
+             group by w.day, w.page) s), '[]'::jsonb);
+end $$;
+
+-- Where website views came from, per day, page and source, for the CRM Маркетинг view (migrations/2026-11-27-web-sources.sql).
+create or replace function public.web_source_stats(p_from date, p_to date)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if coalesce(private.me_level(), 0) < 2 then raise exception 'Статистикийг зөвхөн удирдлага харна.'; end if;
+  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 800 then raise exception 'Хугацааны мужаа шалгана уу.'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('day', s.day, 'page', s.page, 'src', s.src, 'n', s.n) order by s.day, s.page, s.src)
+      from public.web_source_daily s
+     where s.day between p_from and p_to), '[]'::jsonb);
+end $$;
+
 -- ───────────────────────────────────────── grants and realtime
 revoke all on all tables in schema public from anon;
 revoke execute on all functions in schema public from public, anon;
 grant execute on all functions in schema public to authenticated;
 grant execute on function public.submit_web_lead(text, text, text, text) to anon;
-grant execute on function public.track_web(text, text) to anon;
+grant execute on function public.track_web(text, text, text) to anon;
 grant execute on function public.web_registration_options() to anon;
 grant execute on function public.register_web(text, text, text, uuid, smallint, jsonb) to anon;
 revoke execute on all functions in schema private from public, anon;
 grant execute on function private.me_level(), private.me_branch(), private.me_hidden(), private.is_gd(),
-  private.can_assign(uuid), private.can_see_branch(smallint), private.is_member(uuid) to authenticated;
+  private.can_assign(uuid), private.can_see_branch(smallint), private.is_member(uuid), private.can_review_leave(uuid)
+  to authenticated;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['messages', 'tasks', 'conversation_members', 'conversations', 'leads'] loop
+  foreach t in array array['messages', 'tasks', 'conversation_members', 'conversations', 'leads', 'leave_requests'] loop
     begin
       execute format('alter publication supabase_realtime add table public.%I', t);
     exception when duplicate_object then null;

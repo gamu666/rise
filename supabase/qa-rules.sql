@@ -16,6 +16,7 @@ do $$
 declare t uuid; c uuid; u uuid; n int; n0 int; j jsonb; m1 uuid := public.qa_uid('s1.menejer1'); b1 uuid := public.qa_uid('s1.bagsh1');
   a1 uuid := public.qa_uid('s1.ahlah'); a2 uuid := public.qa_uid('s2.ahlah'); z uuid := public.qa_uid('zahiral'); m21 uuid := public.qa_uid('s2.menejer1');
   m12 uuid := public.qa_uid('s1.menejer2'); ub date := (now() at time zone 'Asia/Ulaanbaatar')::date;
+  d1 uuid := public.qa_uid('s1.zahiral'); lr uuid; lr2 uuid; lr3 uuid;
 begin
   -- senior manager → own-branch manager: allowed, and the task appears in their direct chat
   perform public.qa_act('s1.ahlah');
@@ -229,6 +230,69 @@ begin
   insert into qa values (default, 'GD sees attendance', n = 1, n::text);
   begin perform public.punch('in'); insert into qa values (default, 'GD cannot punch', false, 'allowed');
   exception when others then insert into qa values (default, 'GD cannot punch', true, sqlerrm); end;
+  reset role;
+
+  -- leave requests: people ask through request_leave and see their own; the branch director decides the lower ranks
+  -- of their branch, the general director everyone below them; a rejection needs a reason; nobody writes the table
+  -- directly. Dates are ~300 days ahead so real requests never collide with these.
+  perform public.qa_act('s1.menejer1');
+  lr := (public.request_leave(ub + 301, ub + 302, '  QA: гэр бүлийн ажил  ')).id;
+  select count(*) into n from public.leave_requests where id = lr and user_id = m1 and status = 'pending' and reason = 'QA: гэр бүлийн ажил';
+  insert into qa values (default, 'manager leave request stored (trimmed)', n = 1, n::text);
+  begin perform public.request_leave(ub + 302, ub + 303, 'QA давхар'); insert into qa values (default, 'overlapping leave blocked', false, 'allowed');
+  exception when others then insert into qa values (default, 'overlapping leave blocked', true, sqlerrm); end;
+  begin perform public.request_leave(ub - 1, ub - 1, 'QA өнгөрсөн'); insert into qa values (default, 'past leave blocked', false, 'allowed');
+  exception when others then insert into qa values (default, 'past leave blocked', true, sqlerrm); end;
+  begin perform public.request_leave(ub + 305, ub + 305, '   '); insert into qa values (default, 'leave needs a reason', false, 'allowed');
+  exception when others then insert into qa values (default, 'leave needs a reason', true, sqlerrm); end;
+  begin perform public.decide_leave(lr, 'approved', null); insert into qa values (default, 'manager cannot decide leave', false, 'allowed');
+  exception when others then insert into qa values (default, 'manager cannot decide leave', true, sqlerrm); end;
+  begin update public.leave_requests set status = 'approved' where id = lr; insert into qa values (default, 'leave not editable', false, 'updated');
+  exception when others then insert into qa values (default, 'leave not editable', true, sqlerrm); end;
+  begin insert into public.leave_requests (user_id, start_day, end_day, reason) values (m1, ub + 309, ub + 309, 'QA шууд'); insert into qa values (default, 'leave not insertable', false, 'inserted');
+  exception when others then insert into qa values (default, 'leave not insertable', true, sqlerrm); end;
+  perform public.qa_act('s1.menejer2'); select count(*) into n from public.leave_requests where id = lr;
+  insert into qa values (default, 'colleague cannot see leave', n = 0, n::text);
+  perform public.qa_act('s1.ahlah'); select count(*) into n from public.leave_requests where id = lr;
+  insert into qa values (default, 'senior manager does not review leave', n = 0, n::text);
+  begin perform public.decide_leave(lr, 'approved', null); insert into qa values (default, 'senior manager decide blocked', false, 'allowed');
+  exception when others then insert into qa values (default, 'senior manager decide blocked', true, sqlerrm); end;
+  perform public.qa_act('s1.zahiral'); select count(*) into n from public.leave_requests where id = lr;
+  insert into qa values (default, 'branch director sees own-branch leave', n = 1, n::text);
+  begin perform public.decide_leave(lr, 'rejected', '  '); insert into qa values (default, 'rejection needs a reason', false, 'allowed');
+  exception when others then insert into qa values (default, 'rejection needs a reason', true, sqlerrm); end;
+  perform public.decide_leave(lr, 'approved', 'QA: зөвшөөрөв');
+  begin perform public.decide_leave(lr, 'rejected', 'QA дахин'); insert into qa values (default, 'decision is final', false, 'allowed');
+  exception when others then insert into qa values (default, 'decision is final', true, sqlerrm); end;
+  lr3 := (public.request_leave(ub + 304, ub + 304, 'QA: захирлын чөлөө')).id;
+  begin perform public.decide_leave(lr3, 'approved', null); insert into qa values (default, 'own leave cannot be decided', false, 'allowed');
+  exception when others then insert into qa values (default, 'own leave cannot be decided', true, sqlerrm); end;
+  perform public.qa_act('s1.menejer1');
+  select count(*) into n from public.leave_requests where id = lr and status = 'approved' and decided_by = d1 and note = 'QA: зөвшөөрөв' and decided_at is not null;
+  insert into qa values (default, 'requester sees the decision', n = 1, n::text);
+  perform public.qa_act('s2.menejer1'); lr2 := (public.request_leave(ub + 303, ub + 303, 'QA: эмнэлэг')).id;
+  perform public.qa_act('s1.zahiral'); select count(*) into n from public.leave_requests where id = lr2;
+  insert into qa values (default, 'other-branch leave hidden from branch director', n = 0, n::text);
+  begin perform public.decide_leave(lr2, 'approved', null); insert into qa values (default, 'other-branch decide blocked', false, 'allowed');
+  exception when others then insert into qa values (default, 'other-branch decide blocked', true, sqlerrm); end;
+  perform public.qa_act('zahiral'); select count(*) into n from public.leave_requests where id in (lr, lr2, lr3);
+  insert into qa values (default, 'GD sees every leave request', n = 3, n::text);
+  perform public.decide_leave(lr2, 'rejected', 'QA: ажлын ачаалал'); perform public.decide_leave(lr3, 'approved', null);
+  select count(*) into n from public.leave_requests where decided_by = z
+    and ((id = lr2 and status = 'rejected' and note = 'QA: ажлын ачаалал') or (id = lr3 and status = 'approved' and note is null));
+  insert into qa values (default, 'GD decides other branch and branch director', n = 2, n::text);
+  begin perform public.request_leave(ub + 305, ub + 305, 'QA GD'); insert into qa values (default, 'GD cannot request leave', false, 'allowed');
+  exception when others then insert into qa values (default, 'GD cannot request leave', true, sqlerrm); end;
+  perform public.qa_act('s1.bagsh1'); lr := (public.request_leave(ub + 306, ub + 306, 'QA: багшийн чөлөө')).id;
+  perform public.qa_act('s1.zahiral'); perform public.decide_leave(lr, 'approved', null);
+  select count(*) into n from public.leave_requests where id = lr and status = 'approved' and decided_by = d1;
+  insert into qa values (default, 'branch director decides teacher leave', n = 1, n::text);
+  reset role;
+  perform set_config('role', 'anon', true);
+  begin perform 1 from public.leave_requests limit 1; insert into qa values (default, 'anon cannot read leave', false, 'read');
+  exception when others then insert into qa values (default, 'anon cannot read leave', true, sqlerrm); end;
+  begin perform public.request_leave(ub + 307, ub + 307, 'QA anon'); insert into qa values (default, 'anon cannot request leave', false, 'allowed');
+  exception when others then insert into qa values (default, 'anon cannot request leave', true, sqlerrm); end;
   reset role;
 
   -- sign-in records are well-formed (NULL token columns break GoTrue sign-in)

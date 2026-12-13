@@ -25,7 +25,7 @@ grant execute on function public.qa_try(uuid, text, boolean, text) to authentica
 do $$
 declare
   z uuid; a1 uuid; a2 uuid; m1 uuid; m2 uuid; t1 uuid; t2 uuid; g uuid; g2 uuid; g3 uuid; s1 uuid; s2 uuid; u1 uuid; u2 uuid;
-  ld uuid; les uuid; dr uuid; asg uuid; lv uuid; pay uuid; j jsonb; n int; ub date := private.ub_today();
+  ld uuid; les uuid; dr uuid; asg uuid; lv uuid; pay uuid; j jsonb; n int; ld1 uuid; base1 numeric; base2 numeric; ub date := private.ub_today();
 begin
   select id into z from public.profiles where role = 'general_director' and active and not hidden limit 1;
   select id into a1 from public.profiles where role = 'senior_manager' and branch_id = 1 and active and not hidden limit 1;
@@ -54,13 +54,15 @@ begin
   perform public.qa_try(t1, 'teacher still cannot edit the group itself', false, format('select public.save_class_group(%L, ''X'', ''Y'', 2::smallint, null)', g3));
 
   -- an enrolled lead of m1 becomes a student with a sign-in
-  perform public.qa_as(m1);
-  insert into public.leads (name, phone, status, amount) values ('QA Сурагч', '99112233', 'enrolled', 500000) returning id into ld;
+  perform public.qa_as(m1); base1 := (select r.revenue from public.team_ranking(ub, ub) r where r.id = m1); base2 := (select r.revenue from public.team_ranking(ub, ub) r where r.id = m2);
+  insert into public.leads (name, phone, status, amount) values ('QA Сурагч', '99112233', 'enrolled', 500000) returning id into ld; ld1 := ld;
+  insert into qa (check_name, ok) values ('income: enrolment amount counts', (select r.revenue from public.team_ranking(ub, ub) r where r.id = m1) = base1 + 500000);
   perform public.qa_try(m2, 'another manager''s lead refused', false, format('select public.add_student(''A B'', null, %L, 1, null, 0, ''cash'', %L)', g, ld));
   perform public.qa_try(t1, 'teacher cannot register a student', false, format('select public.add_student(''A B'', null, %L, 1)', g));
   perform public.qa_try(a2, 'other branch cannot register here', false, format('select public.add_student(''A B'', null, %L, 1)', g));
   perform public.qa_as(m1);
   j := public.add_student('QA Сурагч', '99112233', g, 850000, ub + 10, 500000, 'transfer', ld); s1 := (j ->> 'id')::uuid;
+  insert into qa (check_name, ok) values ('income: the same money is not counted twice', (select r.revenue from public.team_ranking(ub, ub) r where r.id = m1) = base1 + 500000);
   insert into qa (check_name, ok) values ('login and password returned once', j ->> 'login' ~ '^st\d+$' and char_length(j ->> 'password') = 14);
   perform public.qa_try(m1, 'same lead twice refused', false, format('select public.add_student(''A B'', null, %L, 1, null, 0, ''cash'', %L)', g, ld));
   perform public.qa_as(m2);
@@ -167,8 +169,20 @@ begin
   perform public.qa_try(m2, 'other manager cannot record payment', false, format('select public.record_student_payment(%L, %L, 1000, %L, ''cash'')', g, s1, ub));
   perform public.qa_try(m1, 'own manager records payment', true, format('select public.record_student_payment(%L, %L, 350000, %L, ''cash'')', g, s1, ub));
   perform public.qa_as(m1); select id into pay from public.student_payments where amount = 350000 and student_id = s1;
+  insert into qa (check_name, ok) values ('income: class payment counts', (select r.revenue from public.team_ranking(ub, ub) r where r.id = m1) = base1 + 850000);
   perform public.qa_try(m1, 'manager cannot delete payment', false, format('select public.delete_student_payment(%L)', pay));
   perform public.qa_try(a1, 'leader deletes wrong payment', true, format('select public.delete_student_payment(%L)', pay));
+  perform public.qa_as(a1);
+  insert into qa (check_name, ok) values ('income: removed payment leaves', (select r.revenue from public.team_ranking(ub, ub) r where r.id = m1) = base1 + 500000);
+  update public.leads set owner_id = m2 where id = ld1;
+  insert into qa (check_name, ok) values ('income and student follow the lead to its new manager', (select r.revenue from public.team_ranking(ub, ub) r where r.id = m1) = base1 and (select r.revenue from public.team_ranking(ub, ub) r where r.id = m2) = base2 + 500000
+    and exists (select 1 from public.students where id = s1 and manager_id = m2));
+  update public.leads set owner_id = m1 where id = ld1;
+  perform public.qa_try(m1, 'income view is closed', false, 'select 1 from private.income');
+  perform public.qa_as(m1); insert into public.leads (name, status, amount) values ('QA Өмнөх', 'enrolled', 700000) returning id into ld;
+  reset role; update public.leads set enrolled_at = now() - interval '40 days' where id = ld;
+  perform public.qa_as(m1); j := public.add_student('QA Өмнөх', null, g, 900000, null, 700000, 'cash', ld);
+  insert into qa (check_name, ok) values ('amount recorded at enrolment keeps its day', exists (select 1 from public.student_payments where student_id = (j ->> 'id')::uuid and paid_on = ub - 40));
   perform public.qa_try(m2, 'other manager cannot reset password', false, format('select public.reset_student_password(%L)', s1));
   perform public.qa_try(m1, 'own manager resets password', true, format('select public.reset_student_password(%L)', s1));
   perform public.qa_as(u1); perform public.password_changed();

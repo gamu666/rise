@@ -1124,8 +1124,7 @@ begin
                and coalesce(t.due_date, (t.created_at at time zone 'Asia/Ulaanbaatar')::date) between p_from and p_to),
            (select count(*)::int from public.tasks t where t.assignee = p.id and t.status <> 'cancelled'
                and coalesce(t.due_date, (t.created_at at time zone 'Asia/Ulaanbaatar')::date) between p_from and p_to),
-           (select coalesce(sum(l.amount), 0)::numeric from public.leads l where l.owner_id = p.id and l.status = 'enrolled'
-               and (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date between p_from and p_to)
+           (select coalesce(sum(i.amount), 0)::numeric from private.income i where i.owner_id = p.id and i.day between p_from and p_to)
       from public.profiles p join public.branches b on b.id = p.branch_id
      where p.active and p.hidden = my_hidden and p.level between 1 and 3 and (lvl = 4 or p.branch_id = my_branch)
      order by 8 desc, p.display_name;
@@ -1232,6 +1231,28 @@ create table if not exists public.student_payments (
   foreign key (group_id, student_id) references public.class_members (group_id, student_id) on delete cascade
 );
 create index if not exists student_payments_member_idx on public.student_payments (student_id, group_id);
+
+-- Income, one row per payment. A person in a class counts with the payments recorded there, everyone else with the amount
+-- typed when the lead was marked Элссэн, so the same money is never counted twice. Only functions read this view.
+create or replace view private.income as
+  select l.owner_id, l.branch_id, l.amount, (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date as day
+    from public.leads l
+   where l.status = 'enrolled' and l.amount > 0 and not exists (select 1 from public.students s where s.lead_id = l.id)
+  union all
+  select s.manager_id, s.branch_id, p.amount, p.paid_on
+    from public.student_payments p join public.students s on s.id = p.student_id;
+revoke all on private.income from public, anon, authenticated;
+
+-- A lead handed to another manager takes its student along, so the income and the student stay with the same person.
+create or replace function private.student_follows_lead() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.students set manager_id = new.owner_id where lead_id = new.id;
+  return null;
+end $$;
+drop trigger if exists student_follows_lead on public.leads;
+create trigger student_follows_lead after update of owner_id on public.leads for each row
+  when (new.owner_id is not null and new.owner_id is distinct from old.owner_id) execute function private.student_follows_lead();
 
 create table if not exists public.lessons (
   id uuid primary key default gen_random_uuid(),
@@ -1562,12 +1583,14 @@ begin
           'email', now(), now());
   insert into public.students (user_id, login, lead_id, name, phone, branch_id, manager_id, created_by)
   values (v_uid, v_login, p_lead, btrim(p_name), nullif(btrim(coalesce(p_phone, '')), ''), g.branch_id,
-          coalesce(l.owner_id, case when lvl <= 2 then auth.uid() end), auth.uid())
+          coalesce(l.owner_id, case when lvl <= 3 then auth.uid() end), auth.uid())
   returning id into v_sid;
   insert into public.class_members (group_id, student_id, fee, due_date) values (g.id, v_sid, p_fee, p_due);
   if coalesce(p_paid, 0) > 0 then
     insert into public.student_payments (group_id, student_id, amount, paid_on, method, recorded_by)
-    values (g.id, v_sid, p_paid, private.ub_today(), p_method, auth.uid());
+    values (g.id, v_sid, p_paid,
+            case when p_paid = l.amount and l.enrolled_at is not null then (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date
+                 else private.ub_today() end, p_method, auth.uid());
   end if;
   return jsonb_build_object('id', v_sid, 'login', v_login, 'password', v_pwd);
 end $$;

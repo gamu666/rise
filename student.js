@@ -171,8 +171,9 @@
    +'<button class="student-button student-logout" data-logout>'+icon('logout')+'Системээс гарах</button>';
  }
  // What the student gets and how to ask for it; the order itself is made with the manager.
+ const certificateOf=c=>(data.certificates||[]).find(x=>x.courseId===c.id);
  function certificateView(){
-  return graduated().map(c=>'<section class="student-card student-cert"><header class="student-card-head"><h2>'+esc(c.name)+'</h2><span class="student-tag is-ok">Төгсөлтийн шалгалт '+examScore(c,'final')+' оноо</span></header><p class="student-quiet">Сертификатын хураамж <b>'+money(C.priceOf(c.name))+'</b>. Сургалтын төлбөрөө бүрэн төлсний дараа менежертээ хандаж захиална.</p>'+(Math.max(0,enrollment(c).total-enrollment(c).paid)>0?'<p class="student-warn">Сургалтын төлбөрийн үлдэгдэл '+money(enrollment(c).total-enrollment(c).paid)+'.</p>':'')+managerLine()+'</section>').join('');
+  return graduated().map(c=>'<section class="student-card student-cert"><header class="student-card-head"><h2>'+esc(c.name)+'</h2><span class="student-tag is-ok">Төгсөлтийн шалгалт '+examScore(c,'final')+' оноо</span></header><p class="student-quiet">Сертификатын хураамж <b>'+money(C.priceOf(c.name))+'</b>. '+(certificateOf(c)?'Захиалгын төлөв: <b>'+esc(C.LABEL[certificateOf(c).status]||'Захиалсан')+'</b>.':'Сургалтын төлбөрөө бүрэн төлсний дараа менежертээ хандаж захиална.')+'</p>'+(Math.max(0,enrollment(c).total-enrollment(c).paid)>0?'<p class="student-warn">Сургалтын төлбөрийн үлдэгдэл '+money(enrollment(c).total-enrollment(c).paid)+'.</p>':'')+managerLine()+'</section>').join('');
  }
  function certBanner(){const done=graduated();if(!done.length)return '';return '<section class="student-cert-banner"><span class="student-tile">'+icon('cap')+'</span><div><strong>Баяр хүргэе! Төгсөлтийн шалгалтад тэнцлээ.</strong><small>'+esc(done.map(c=>c.name).join(', '))+'</small></div><button class="student-button student-primary" data-nav="certificates">Сертификат</button></section>';}
  const views={home,courses:courseView,payments:paymentsView,profile:profileView,certificates:certificateView};

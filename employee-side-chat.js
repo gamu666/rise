@@ -76,6 +76,23 @@
     drawList(); drawTotal();
     if (S.open) openThread(S.open, true);
   }
+  // A query is only sent once something waits for it, hence the then().
+  const markRead = cid => RISE.sb.rpc('mark_read', { p_conversation: cid }).then(() => {}, () => {});
+  // Live updates do not repeat what arrived while the phone slept or the line was down, so everything is read again then.
+  let caught = 0;
+  async function catchUp() {
+    if (!S.me || Date.now() - caught < 3000) return; caught = Date.now();
+    const cid = S.open;
+    [...S.msgs.keys()].forEach(id => { if (id !== cid) S.msgs.delete(id); });
+    await reloadConvs();
+    if (!cid || S.open !== cid) return;
+    const items = S.msgs.get(cid) || [], last = items[items.length - 1]?.id;
+    if (!last) { try { await loadMessages(cid); } catch { return; } return paint(cid, true); }
+    const { data } = await RISE.sb.from('messages').select('*').eq('conversation_id', cid).gt('id', last).order('id').limit(200);
+    const fresh = (data || []).filter(m => !items.some(x => x.id === m.id));
+    if (!fresh.length) return;
+    items.push(...fresh); paint(cid); if (document.visibilityState === 'visible') markRead(cid);
+  }
   async function reloadConvs() {
     const { data, error } = await RISE.sb.rpc('my_conversations');
     if (error) return;
@@ -150,7 +167,7 @@
     msgsBox.innerHTML = '<div class="side-chat-empty">Ачаалж байна…</div>';
     try { if (!S.msgs.has(cid)) await loadMessages(cid); } catch (e) { msgsBox.innerHTML = '<div class="side-chat-empty">Зурвасыг ачаалж чадсангүй.</div>'; return; }
     paint(cid, true);
-    if (c.unread) { c.unread = 0; RISE.sb.rpc('mark_read', { p_conversation: cid }); }
+    if (c.unread) { c.unread = 0; markRead(cid); }
     drawTotal();
     if (!quiet) input.focus({ preventScroll: true });
   }
@@ -186,14 +203,14 @@
     }
     if (S.open === m.conversation_id) {
       paint(m.conversation_id, mineJustSent || m.sender_id === S.me.id);
-      if (m.sender_id !== S.me.id && document.visibilityState === 'visible') RISE.sb.rpc('mark_read', { p_conversation: m.conversation_id });
+      if (m.sender_id !== S.me.id && document.visibilityState === 'visible') markRead(m.conversation_id);
     }
     if (thread.hidden) drawList();
     drawTotal();
   }
 
   // ───────────── live updates
-  let live = false;
+  let live = false, joined = false;
   function subscribe() {
     if (live || !RISE.sb.channel) return; live = true;
     RISE.sb.channel('side-chat')
@@ -209,9 +226,12 @@
         const i = items.findIndex(x => x.id === m.id); if (i >= 0) { items[i] = m; paint(m.conversation_id); }
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_members', filter: `user_id=eq.${S.me.id}` }, reloadConvs)
-      .subscribe();
+      .subscribe(state => { if (state === 'SUBSCRIBED' && joined) catchUp(); if (state === 'SUBSCRIBED') joined = true; });
+    // also without a live line: a quiet look every 30 seconds while the page is in front
+    setInterval(() => { if (document.visibilityState === 'visible') catchUp(); }, 30000);
+    addEventListener('online', catchUp);
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.open) { const c = S.convs.find(x => x.id === S.open); if (c) { c.unread = 0; RISE.sb.rpc('mark_read', { p_conversation: S.open }); drawTotal(); } } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; catchUp(); if (S.open) { const c = S.convs.find(x => x.id === S.open); if (c) { c.unread = 0; markRead(S.open); drawTotal(); } } });
 
   // ───────────── new conversation: one person → direct chat, two or more → a named group
   const dialog = document.createElement('dialog');

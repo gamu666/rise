@@ -133,6 +133,7 @@
       exams: rows('exams').map(e => ({ courseId: e.group_id, exam: e.exam, score: e.score, date: e.day })),
       enrollments: Object.fromEntries(groups.map(g => { const payments = rows('payments').filter(p => p.group_id === g.id).map(p => ({ amount: Number(p.amount), recordedAt: p.paid_on, method: METHODS[p.method] || METHODS.other }));
         return [g.id, { total: Number(g.fee), paid: payments.reduce((n, p) => n + p.amount, 0), dueDate: g.due_date, payments }]; })),
+      certificates: rows('certificates').map(c => ({ courseId: c.group_id, status: c.status })),
       leaves: rows('leaves').map(r => ({ id: r.id, courseId: r.group_id, start: r.start, end: r.end, reason: r.reason, status: r.status, note: r.note || '', createdAt: r.created_at, decidedAt: r.decided_at })),
       notices: rows('notices').map(n => ({ id: n.id, courseId: n.group_id, text: n.body, createdAt: n.created_at, by: n.by || '' }))
     };

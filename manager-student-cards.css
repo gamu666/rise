@@ -369,3 +369,6 @@
 .student-certificate-submit:disabled{background:#ffffff60;color:#898994;cursor:default}
 @media(max-width:760px){#hub-students.student-cards-layout #student-detail.student-completion-card{min-height:325px!important}}
 @media(prefers-reduced-motion:reduce){.student-certificate-front,.student-certificate-back{transition:none}}
+
+/* phones: the payment card is as tall as its contents, so the certificate card starts below it */
+@media(max-width:760px){#hub-students.student-cards-layout .students-payment{min-height:372px!important}}

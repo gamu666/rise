@@ -25,8 +25,10 @@
   const clean = v => String(v ?? '').replace(/[<>&"'`]/g, '').trim();
   // l: the lead, if there is one; s: the registered student with their classes and payments, if there is one.
   const toStudent = (l, s = null) => {
-    const at = l?.enrolled_at || s?.created_at || l?.created_at, name = clean(s?.name || l?.name) || 'Нэргүй';
-    const list = (s?.classes || []).map(c => ({ course: clean(c.course) || '—', registered: ymd(l?.enrolled_at || c.joined_at || at), ends: c.ends ? String(c.ends).replaceAll('-', '.') : '', group: clean(c.name) }))
+    // someone entered later than they paid (an old student) joined on the day of the first payment
+    const first = (s?.payments || []).map(p => p.paid_on + 'T12:00:00+08:00').sort()[0], joined = s?.created_at, earlier = first && joined && Date.parse(first) < Date.parse(joined) ? first : joined;
+    const at = l?.enrolled_at || earlier || l?.created_at, name = clean(s?.name || l?.name) || 'Нэргүй';
+    const list = (s?.classes || []).map(c => ({ groupId: c.group_id, certificate: c.certificate || null, course: clean(c.course) || '—', registered: ymd(l?.enrolled_at || c.joined_at || at), ends: c.ends ? String(c.ends).replaceAll('-', '.') : '', group: clean(c.name) }))
       .sort((a, b) => b.registered.localeCompare(a.registered));
     // a payment has a date, not a time: the time it was recorded is shown when that was the same day
     const payments = s ? (s.payments || []).map(p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00' }))
@@ -35,13 +37,13 @@
     // someone who left a class owes nothing more there
     const total = s ? Math.max(paid, (s.classes || []).filter(c => c.status !== 'left').reduce((n, c) => n + Number(c.fee || 0), 0)) : paid;
     return { id: l ? 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase() : String(s.login).toUpperCase(), leadId: l?.id || null, name, initial: initial(name),
-      course: list[0]?.course || clean(l?.course) || '—', registered: ymd(at), enrolledAt: at, ends: list[0]?.ends || '', total, paid, status: 'Суралцаж байгаа', group: list[0]?.group || '',
+      studentId: s?.id || null, groupId: list[0]?.groupId || null, certificate: list[0]?.certificate || null, course: list[0]?.course || clean(l?.course) || '—', registered: ymd(at), enrolledAt: at, ends: list[0]?.ends || '', total, paid, status: 'Суралцаж байгаа', group: list[0]?.group || '',
       phone: clean(s?.phone || l?.phone), rd: '', payments, ...(list.length > 1 ? { enrollments: list } : {}) };
   };
   // Everyone this account may see, one row per person: who is responsible, the branch and the mapped student.
-  const enrolments = ({ leads, registered, members, groups, payments, methods }) => {
+  const enrolments = ({ leads, registered, members, groups, payments, methods, certificates = [] }) => {
     const group = new Map(groups.map(g => [g.id, g])), byLead = new Map(), of = (rows, id) => rows.filter(r => r.student_id === id);
-    const full = registered.map(s => ({ ...s, classes: of(members, s.id).map(m => ({ ...group.get(m.group_id), fee: m.fee, status: m.status, joined_at: m.joined_at })),
+    const full = registered.map(s => ({ ...s, classes: of(members, s.id).map(m => ({ ...group.get(m.group_id), group_id: m.group_id, certificate: certificates.find(c => c.group_id === m.group_id && c.student_id === s.id) || null, fee: m.fee, status: m.status, joined_at: m.joined_at })),
       payments: of(payments, s.id).map(p => ({ ...p, method: methods[p.method] || methods.other })) }));
     full.forEach(s => { if (s.lead_id) byLead.set(s.lead_id, s); });
     const lead = new Map(leads.map(l => [l.id, l]));
@@ -51,18 +53,19 @@
   };
   async function loadRows() {
     const { pull, METHODS } = RISE_CLASSES, sb = RISE.sb;
-    const [leads, registered, members, groups, payments] = await Promise.all([
+    const [leads, registered, members, groups, payments, certificates] = await Promise.all([
       pull(() => sb.from('leads').select('id,owner_id,branch_id,name,phone,course,amount,enrolled_at,created_at').eq('status', 'enrolled').order('enrolled_at', { ascending: false }).order('id')),
       pull(() => sb.from('students').select('id,lead_id,login,name,phone,branch_id,manager_id,created_at').order('id')),
       pull(() => sb.from('class_members').select('group_id,student_id,status,fee,joined_at').order('student_id').order('group_id')),
       pull(() => sb.from('class_groups').select('id,name,course,ends').order('id')),
-      pull(() => sb.from('student_payments').select('id,student_id,amount,paid_on,method,created_at').order('paid_on').order('id'))]);
-    return enrolments({ leads, registered, members, groups, payments, methods: METHODS });
+      pull(() => sb.from('student_payments').select('id,student_id,amount,paid_on,method,created_at').order('paid_on').order('id')),
+      pull(() => sb.from('certificate_orders').select('group_id,student_id,status,fee').order('student_id').order('group_id'))]);
+    return enrolments({ leads, registered, members, groups, payments, certificates, methods: METHODS });
   }
   // Leaders also get their team: active lower positions of their branch (the general director: everyone) with each
   // person's enrolments. manager-team-demo.js hands it to Манай баг, Зорилго, Сурагчид and Багийн амжилт.
   const TEAM_KEY = 'rise-real-team-v1';
-  async function loadTeam(me, rows) {
+  async function loadTeam(me, rows, targets) {
     const [people, branches] = await Promise.all([
       RISE.sb.from('profiles').select('id,display_name,level,branch_id,active,hidden').eq('active', true),
       RISE.sb.from('branches').select('*').order('id')
@@ -71,9 +74,11 @@
     const names = new Map((branches.data || []).map(b => [b.id, clean(b.name)]));
     return (people.data || []).filter(p => p.active && !p.hidden && p.level < me.level && (me.level === 4 || p.branch_id === me.branch_id))
       .sort((a, b) => (a.branch_id || 0) - (b.branch_id || 0) || b.level - a.level || a.display_name.localeCompare(b.display_name, 'mn'))
-      .map(p => { const name = clean(p.display_name); return { id: p.id, name, initial: initial(name.replace(/^[^\s.]{1,3}\.\s*(?=\S)/, '')), rank: p.level, branch: names.get(p.branch_id) || 'Салбар ' + p.branch_id,
+      .map(p => { const name = clean(p.display_name); return { id: p.id, name, initial: initial(name.replace(/^[^\s.]{1,3}\.\s*(?=\S)/, '')), rank: p.level, branch: names.get(p.branch_id) || 'Салбар ' + p.branch_id, targets: targetsOf(targets, p.id),
         students: rows.filter(r => r.owner === p.id).map(r => r.student) }; });
   }
+  // Targets a leader set (manager-targets.js): [today, this week, this month]; without them the pages use their defaults.
+  const targetsOf = (targets, id) => { const t = targets.find(x => x.profile_id === id); return t ? { revenue: t.revenue.map(Number), students: t.students.map(Number) } : null; };
   // Puts new rows into the lists the screens already hold and lets them draw again.
   function apply(list, team) {
     if (window.RISE_ROLE_SET_REAL) window.RISE_ROLE_SET_REAL(list, team || []); else students.splice(0, students.length, ...list);
@@ -88,12 +93,14 @@
     try {
       const me = await RISE.profile();
       if (!me) return;
-      const rows = await loadRows(), list = rows.filter(r => r.owner === me.id).map(r => r.student), team = me.level >= 2 ? await loadTeam(me, rows) : null;
+      const [rows, targets] = await Promise.all([loadRows(), RISE_CLASSES.run(RISE.sb.from('staff_targets').select('profile_id,revenue,students'))]);
+      const list = rows.filter(r => r.owner === me.id).map(r => r.student), team = me.level >= 2 ? await loadTeam(me, rows, targets) : null, own = targetsOf(targets, me.id);
       if (mine !== turn) return; // a later refresh already has newer rows
       const income = rows.flatMap(r => r.student.payments.map(p => ({ owner: r.owner, branch: r.branch, amount: p.amount, at: p.recordedAt })));
       const before = read(KEY), beforeTeam = read(TEAM_KEY), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       if (!drawn) drawn = { list: before?.uid === me.id ? before.students : [], team: beforeTeam?.uid === me.id ? beforeTeam.team : [], income: null };
-      const changed = !same(drawn.list, list) || !same(drawn.team, team || []), incomeChanged = !same(drawn.income, income);
+      const changed = !same(drawn.list, list) || !same(drawn.team, team || []), incomeChanged = !same(drawn.income, income) || !same(window.RISE_MY_TARGETS || null, own);
+      window.RISE_MY_TARGETS = own;
       window.RISE_INCOME = income;
       sessionStorage.setItem(KEY, JSON.stringify({ uid: me.id, students: list }));
       if (team) sessionStorage.setItem(TEAM_KEY, JSON.stringify({ uid: me.id, team }));
@@ -379,6 +386,7 @@
         <label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
         <div class="crm-two"><label>Төлөв<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>Төлбөр (элссэн бол)<input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label></div>
+        <label data-paid ${status === 'enrolled' ? '' : 'hidden'}>Төлсөн огноо<input name="paid_on" type="date" max="${today()}" value="${l?.enrolled_at ? dayOf(l.enrolled_at) : today()}"></label>
         ${isLeader ? `<label>Хариуцагч<select name="owner"><option value="">Хариуцагчгүй</option>${people.map(p => `<option value="${p.id}" ${l?.owner_id === p.id ? 'selected' : ''}>${esc(short(p.display_name))} — ${ROLE[p.role] || ''}${lvl() === 4 && p.branch_id ? ' · ' + branchName(p.branch_id) : ''}</option>`).join('')}</select></label>` : ''}
         <label>${editing ? 'Шинэ тэмдэглэл' : 'Тэмдэглэл'}<textarea name="note" rows="3" maxlength="2000" placeholder="Юу ярилцсан, дараагийн алхам…">${esc(opt.note)}</textarea></label>
         ${editing ? '<section class="crm-history" aria-label="Түүх"><h3>Түүх</h3><ol class="crm-history-list"><li class="crm-history-empty">Ачаалж байна…</li></ol></section>' : ''}
@@ -389,6 +397,7 @@
     const form = dialog.querySelector('form'), error = dialog.querySelector('.crm-error');
     const fail = text => { error.textContent = text; error.hidden = false; };
     dialog.querySelector('.dialog-close').onclick = () => dialog.close();
+    form.status.onchange = () => { form.querySelector('[data-paid]').hidden = form.status.value !== 'enrolled'; };
     const busy = on => form.querySelectorAll('button').forEach(b => { b.disabled = on; });
     async function save(extra = {}) {
       error.hidden = true;
@@ -398,6 +407,12 @@
       if (!row.name) return fail('Нэрээ бичнэ үү.');
       if (row.phone && !/^[0-9+ ]{6,20}$/.test(row.phone)) return fail('Утасны дугаараа шалгана уу.');
       if (row.status === 'enrolled' && !row.amount) return fail('Элссэн бол төлбөрийн дүнг оруулна уу.');
+      // the day the money was paid decides which day, week and month the income belongs to
+      if (row.status === 'enrolled') {
+        const paidOn = form.paid_on.value;
+        if (!paidOn || paidOn > today()) return fail('Төлсөн огноогоо шалгана уу.');
+        if (!l?.enrolled_at || paidOn !== dayOf(l.enrolled_at)) row.enrolled_at = paidOn === today() ? new Date().toISOString() : paidOn + 'T12:00:00+08:00';
+      }
       if (isLeader && !('owner_id' in extra)) {
         const owner = form.owner.value || null;
         row.owner_id = owner;

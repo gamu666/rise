@@ -35,6 +35,8 @@ dialog.crm-dialog{width:min(520px,calc(100vw - 32px));max-width:min(520px,calc(1
 .crm-dialog-meta{margin:0 0 4px;color:#77717f;font-size:12px;line-height:1.5}
 /* row gap follows the form's own gap, so stacked fields keep one rhythm when the two columns fold on phones */
 .crm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:inherit;column-gap:12px}
+.crm-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px}
+.crm-form [hidden]{display:none!important}
 /* selects take the dashboard's shared field box (manager-measured.css: input, select, textarea); only the height is
    pinned to the inputs' line box, because Chrome ignores line-height on a select */
 .crm-dialog select{width:100%;min-height:calc(1.6em + 20px)}

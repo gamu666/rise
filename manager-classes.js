@@ -40,10 +40,13 @@
   }
 
   // ───────────── data
-  const S = { me: null, problem: '', groups: [], members: [], payments: [], teachers: [], branches: [], leads: [], taken: new Set(), open: null, q: '', branch: '', filter: 'active' };
+  const S = { me: null, problem: '', groups: [], members: [], payments: [], exams: [], certificates: [], staff: [], teachers: [], branches: [], leads: [], taken: new Set(), open: null, q: '', branch: '', filter: 'active' };
   const lvl = () => S.me?.level ?? 0, leader = () => lvl() >= 2;
   const branchName = id => S.branches.find(b => b.id === id)?.name || 'Салбар ' + id;
   const teacherName = id => short(S.teachers.find(t => t.id === id)?.display_name) || 'Багш сонгоогүй';
+  // who can be responsible for a student of a branch: the signed-in leader and the people below them there
+  const managersOf = branch => S.staff.filter(p => p.level >= 1 && p.level <= 3 && p.branch_id === branch && (p.id === S.me.id || p.level < lvl()));
+  const managerOptions = (branch, value, empty) => `<option value="">${empty}</option>` + managersOf(branch).map(p => `<option value="${p.id}" ${p.id === value ? 'selected' : ''}>${esc(short(p.display_name))}</option>`).join('');
   const membersOf = id => S.members.filter(m => m.group_id === id);
   const paidOf = m => S.payments.filter(p => p.group_id === m.group_id && p.student_id === m.student_id).reduce((n, p) => n + Number(p.amount), 0);
   const dueOf = m => Math.max(0, Number(m.fee) - paidOf(m));
@@ -51,15 +54,17 @@
     try {
       const sb = RISE.sb; S.me = await RISE.profile();
       if (!S.me) { S.problem = 'session'; return; }
-      const [groups, members, payments, teachers, branches, leads, students] = await Promise.all([
+      const [groups, members, payments, staff, branches, leads, students, exams, certificates] = await Promise.all([
         pull(() => sb.from('class_groups').select('*').order('created_at', { ascending: false }).order('id')),
-        pull(() => sb.from('class_members').select('group_id,student_id,status,fee,due_date,joined_at,students(name,phone,login,active)').order('joined_at').order('student_id').order('group_id')),
+        pull(() => sb.from('class_members').select('group_id,student_id,status,fee,due_date,joined_at,students(name,phone,login,active,manager_id)').order('joined_at').order('student_id').order('group_id')),
         pull(() => sb.from('student_payments').select('*').order('paid_on', { ascending: false }).order('id')),
-        run(sb.from('profiles').select('id,display_name,branch_id').eq('role', 'teacher').eq('active', true).order('display_name')),
+        run(sb.from('profiles').select('id,display_name,branch_id,role,level').eq('active', true).order('display_name')),
         run(sb.from('branches').select('*').order('id')),
-        pull(() => sb.from('leads').select('id,name,phone,course,amount,branch_id').eq('status', 'enrolled').order('created_at', { ascending: false }).order('id')),
-        pull(() => sb.from('students').select('id,lead_id').order('id'))]);
-      Object.assign(S, { groups, payments, teachers, branches, leads, members: members.filter(m => m.students), taken: new Set(students.map(s => s.lead_id).filter(Boolean)), problem: '' });
+        pull(() => sb.from('leads').select('id,name,phone,course,amount,branch_id,owner_id,enrolled_at').eq('status', 'enrolled').order('created_at', { ascending: false }).order('id')),
+        pull(() => sb.from('students').select('id,lead_id').order('id')),
+        pull(() => sb.from('exam_results').select('group_id,student_id,score').eq('exam', 'final').order('student_id').order('group_id')),
+        pull(() => sb.from('certificate_orders').select('*').order('student_id').order('group_id'))]);
+      Object.assign(S, { groups, payments, exams, certificates, staff, teachers: staff.filter(p => p.role === 'teacher'), branches, leads, members: members.filter(m => m.students), taken: new Set(students.map(s => s.lead_id).filter(Boolean)), problem: '' });
     } catch (e) { console.error(e); S.problem = S.groups.length ? '' : 'offline'; say(e.message); }
     finally { if (!page.hidden) render(); }
   }
@@ -154,13 +159,18 @@
       ${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
       <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" autocomplete="off"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="8 оронтой"></label></div>
       <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date"></label></div>
-      <div class="crm-two"><label>Одоо төлсөн<input name="paid" type="number" min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн арга<select name="method">${options(METHODS, 'transfer')}</select></label></div>
+      <div class="crm-two"><label>Одоо төлсөн<input name="paid" type="number" min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="paid_on" type="date" required max="${today()}" value="${today()}"></label></div>
+      <label>Төлсөн арга<select name="method">${options(METHODS, 'transfer')}</select></label>
+      ${leader() ? `<label>Хариуцах менежер<select name="manager" required>${managerOptions(g.branch_id, S.me.id, 'Сонгоно уу')}</select></label>` : ''}
       ${ERROR}<button type="submit" class="save-button">Бүртгээд нэвтрэх эрх үүсгэх</button></form>`);
     const form = dialog.querySelector('form'), f = form.elements;
-    if (f.lead) f.lead.onchange = () => { const l = leads.find(x => x.id === f.lead.value); f.name.value = l?.name || ''; f.phone.value = l?.phone || ''; f.paid.value = l?.amount ?? ''; };
+    if (f.lead) f.lead.onchange = () => { const l = leads.find(x => x.id === f.lead.value); f.name.value = l?.name || ''; f.phone.value = l?.phone || ''; f.paid.value = l?.amount ?? '';
+      f.paid_on.value = l?.enrolled_at ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date(l.enrolled_at)) : today();
+      // a lead keeps its own manager
+      if (f.manager) { f.manager.disabled = !!l?.owner_id; f.manager.value = l?.owner_id || (managersOf(g.branch_id).some(p => p.id === S.me.id) ? S.me.id : ''); } };
     wire(form, async () => {
       const fee = number(f.fee), paid = number(f.paid) || 0; if (paid > fee) throw Error('Төлсөн дүн нийт төлбөрөөс их байна.');
-      const name = f.name.value.trim(), made = await rpc('add_student', { p_name: name, p_phone: phoneOf(f.phone), p_group: g.id, p_fee: fee, p_due: f.due.value || null, p_paid: paid, p_method: f.method.value, p_lead: f.lead?.value || null });
+      const name = f.name.value.trim(), made = await rpc('add_student', { p_name: name, p_phone: phoneOf(f.phone), p_group: g.id, p_fee: fee, p_due: f.due.value || null, p_paid: paid, p_method: f.method.value, p_lead: f.lead?.value || null, p_paid_on: f.paid_on.value, p_manager: f.manager && !f.manager.disabled ? f.manager.value : null });
       return { ...made, name };
     }, made => credentials(made.name, made));
   }
@@ -174,6 +184,19 @@
     dialog.querySelector('[data-copy]').onclick = async e => { try { await navigator.clipboard.writeText(`THE RISE · ${name}\nХаяг: ${address}\nНэвтрэх нэр: ${made.login}\nНууц үг: ${made.password}`); e.target.textContent = 'Хуулсан'; } catch { e.target.textContent = 'Хуулж чадсангүй — гараар бичиж авна уу'; } };
   }
 
+  // One certificate per student and group, once the final exam is passed and the tuition is paid (the server checks both).
+  const CERTIFICATE = { ordered: 'Захиалсан', printing: 'Хэвлэж байна', ready: 'Авахад бэлэн', delivered: 'Гардуулсан' }, CERTIFICATE_FEE = 25000;
+  function certificateHtml(m) {
+    const mine = x => x.group_id === m.group_id && x.student_id === m.student_id, score = S.exams.find(mine)?.score, c = S.certificates.find(mine);
+    const wait = score == null ? 'Багш төгсөлтийн шалгалтын дүн оруулсны дараа захиална.' : score < 70 ? `Төгсөлтийн шалгалт ${score} оноо. 70-аас дээш бол захиална.` : dueOf(m) ? `Сургалтын төлбөрийн үлдэгдэл ${money(dueOf(m))} төлөгдсөний дараа захиална.` : '';
+    return `<section class="class-block"><h3>Сертификат${c ? ' · ' + CERTIFICATE[c.status] : ''}</h3>${wait ? `<p class="crm-dialog-meta">${wait}</p>` : `<form class="crm-form" data-certificate novalidate>
+      <div class="crm-two"><label>Хэвлэх нэр<input name="print" required minlength="3" maxlength="80" value="${esc(c?.print_name ?? m.students.name)}" autocomplete="off"></label><label>Төлөв<select name="status">${options(CERTIFICATE, c?.status || 'ordered')}</select></label></div>
+      <div class="crm-two"><label>Хураамж<input name="fee" type="number" required min="0" step="any" inputmode="numeric" value="${esc(Number(c?.fee ?? CERTIFICATE_FEE))}"></label><label>Төлсөн огноо<input name="day" type="date" required max="${today()}" value="${esc(c?.paid_on || today())}"></label></div>
+      <label>Арга<select name="method">${options(METHODS, c?.method || 'transfer')}</select></label>${ERROR}<button type="submit" class="crm-secondary">${c ? 'Хадгалах' : 'Сертификат захиалах'}</button></form>`}</section>`;
+  }
+  // Opened from the student card (manager-student-cards.js).
+  window.RISE_OPEN_MEMBER = async (group, student) => { show(); await load(); const g = S.groups.find(x => x.id === group); if (!g) return; S.open = g.id; render(); memberDialog(g, student); };
+
   function memberDialog(g, id) {
     const m = membersOf(g.id).find(x => x.student_id === id); if (!m) return;
     const payments = S.payments.filter(p => p.group_id === g.id && p.student_id === id), joined = new Set(S.members.filter(x => x.student_id === id).map(x => x.group_id));
@@ -182,17 +205,20 @@
         <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" value="${esc(m.students.name)}"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(m.students.phone || '')}"></label></div>
         <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" value="${esc(Number(m.fee))}"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date" value="${esc(m.due_date || '')}"></label></div>
         <div class="crm-two"><label>Төлөв<select name="status">${options(MEMBER, m.status)}</select></label><label>Нэвтрэх эрх<select name="active"><option value="1">Нээлттэй</option><option value="0" ${m.students.active ? '' : 'selected'}>Хаасан</option></select></label></div>
+        ${leader() ? `<label>Хариуцах менежер<select name="manager">${managerOptions(g.branch_id, m.students.manager_id, managersOf(g.branch_id).some(p => p.id === m.students.manager_id) || !m.students.manager_id ? 'Сонгоогүй' : 'Хэвээр үлдээх')}</select></label>` : ''}
         ${ERROR}<button type="submit" class="save-button">Хадгалах</button></form>
       <section class="class-block"><h3>Төлбөр · ${money(paidOf(m))} / ${money(m.fee)}</h3>${payments.length ? `<ul class="class-payments">${payments.map(p => `<li><span>${day(p.paid_on)} · ${esc(METHODS[p.method] || METHODS.other)}${p.note ? ' · ' + esc(p.note) : ''}</span><b>${money(p.amount)}</b>${leader() ? `<button type="button" data-remove="${p.id}" aria-label="${day(p.paid_on)} өдрийн ${money(p.amount)} төлбөрийг хасах">Хасах</button>` : ''}</li>`).join('')}</ul>` : '<p class="crm-dialog-meta">Төлбөр бүртгээгүй байна.</p>'}
         <form class="crm-form" data-pay novalidate><div class="crm-two"><label>Төлсөн дүн<input name="amount" type="number" required min="1" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="day" type="date" required max="${today()}" value="${today()}"></label></div><div class="crm-two"><label>Арга<select name="method">${options(METHODS, 'transfer')}</select></label><label>Тайлбар<input name="note" maxlength="200" placeholder="Заавал биш"></label></div>${ERROR}<button type="submit" class="crm-secondary">Төлбөр бүртгэх</button></form></section>
+      ${certificateHtml(m)}
       ${others.length ? `<section class="class-block"><h3>Өөр ангид нэмэх</h3><form class="crm-form" data-join novalidate><div class="crm-two"><label>Анги<select name="group">${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></label><label>Төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label></div>${ERROR}<button type="submit" class="crm-secondary">Ангид нэмэх</button></form></section>` : ''}
       <section class="class-block"><h3>Нууц үг</h3><form class="crm-form" data-reset novalidate><p class="crm-dialog-meta">Мартсан бол шинээр үүсгэнэ. Хуучин нууц үг шууд хүчингүй болно.</p>${ERROR}<button type="submit" class="crm-secondary">Шинэ нууц үг үүсгэх</button></form></section>`);
     const again = text => { memberDialog(g, id); say(text); }, form = name => dialog.querySelector(`form[data-${name}]`);
-    wire(form('info'), async f => { await rpc('update_student', { p_student: id, p_name: f.name.value.trim(), p_phone: phoneOf(f.phone), p_active: f.active.value === '1' }); await rpc('save_class_member', { p_group: g.id, p_student: id, p_fee: number(f.fee), p_due: f.due.value || null, p_status: f.status.value }); }, () => { dialog.close(); say('Хадгаллаа.'); });
+    wire(form('info'), async f => { await rpc('update_student', { p_student: id, p_name: f.name.value.trim(), p_phone: phoneOf(f.phone), p_active: f.active.value === '1', p_manager: f.manager?.value || null }); await rpc('save_class_member', { p_group: g.id, p_student: id, p_fee: number(f.fee), p_due: f.due.value || null, p_status: f.status.value }); }, () => { dialog.close(); say('Хадгаллаа.'); });
     wire(form('pay'), f => {
       const amount = number(f.amount); if (amount > dueOf(m)) throw Error(dueOf(m) ? 'Үлдэгдэл ' + money(dueOf(m)) + ' байна. Дүнгээ шалгана уу.' : 'Төлбөр бүрэн төлөгдсөн байна.');
       return rpc('record_student_payment', { p_group: g.id, p_student: id, p_amount: amount, p_day: f.day.value, p_method: f.method.value, p_note: f.note.value.trim() || null });
     }, () => again('Төлбөр бүртгэгдлээ.'));
+    if (form('certificate')) wire(form('certificate'), f => rpc('save_certificate', { p_group: g.id, p_student: id, p_status: f.status.value, p_print_name: f.print.value.trim(), p_fee: number(f.fee), p_paid_on: f.day.value, p_method: f.method.value }), () => again('Сертификатын мэдээлэл хадгалагдлаа.'));
     if (others.length) wire(form('join'), f => rpc('save_class_member', { p_group: f.group.value, p_student: id, p_fee: number(f.fee), p_due: null, p_status: 'active' }), () => again('Ангид нэмэгдлээ.'));
     wire(form('reset'), () => rpc('reset_student_password', { p_student: id }), made => credentials(m.students.name, made));
     // First press asks, second press removes.

@@ -53,3 +53,29 @@
 .goal-today-track>span{height:18px;position:relative;top:-5px;min-width:10px}
 .goal-today-reference{font-size:10px;line-height:16px;color:#ffffff8c;margin:0}
 .nav-tooltip{display:none!important}
+
+/* The three period rings: the share of the target reached (--progress, manager-goals.js), drawn here because the script
+   replaces the old ring pictures with the real figure. Green, blue, green: the owner's colours for the three periods. */
+.goals-design .goal-periods .goal-ring{width:46px;height:46px;flex:0 0 46px;scale:none;transform:none;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--ring-colour,#00d85a) var(--progress,0%),#e6e8ec 0)}
+.goals-design .goal-periods>button:nth-child(2) .goal-ring{--ring-colour:#2f00ff}
+.goals-design .goal-periods .goal-ring b{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#17181c;font-size:11px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+/* the stacked chart and its three buttons need this much: at 480px both touched the panel's edges */
+@container(max-width:1040px){.goals-design .goal-chart-panel,.goals-design .goal-periods{height:520px}}
+
+/* Phones: one column. The side-by-side layout left the chart 39px wide with the three period cards lying over it. */
+@media(max-width:760px){
+ .goals-design{grid-template-columns:minmax(0,1fr);gap:14px;padding-inline:10px}
+ .goals-design .goal-connector{display:none}
+ .goals-design .goal-periods{grid-column:1;grid-row:1;height:auto;grid-template-rows:none;grid-auto-rows:64px;gap:8px}
+ .goals-design .goal-periods>button,.goals-design .goal-periods>button:nth-child(2),.goals-design .goal-periods>button:nth-child(3){width:100%;max-width:none;height:64px;justify-content:flex-start;padding:8px 14px;gap:14px}
+ .goals-design .goal-periods>button[aria-pressed=true],.goals-design .goal-periods>button[aria-pressed=true]:hover{transform:none!important;box-shadow:0 0 0 2px #17181c!important}
+ .goals-design .goal-periods strong{font-size:14px;line-height:18px}
+ .goals-design .goal-periods small{font-size:11px;line-height:15px}
+ .goals-design .goal-chart-panel{grid-column:1;grid-row:2;height:auto;min-height:0;flex-direction:column;align-items:stretch;gap:18px;padding:34px 14px 16px}
+ .goals-design .goal-chart{width:100%;max-width:100%;flex:0 0 259px;overflow:visible}
+ .goals-design .goal-bars{min-width:0;width:calc(100% - 31px);padding-left:8px;gap:4px;justify-content:space-between}
+ .goals-design .goal-bars button{width:auto;max-width:26px;flex:1 1 0;min-width:0}
+ .goals-design .goal-metrics{width:100%;max-width:100%;min-width:0;flex:none;flex-direction:column;box-sizing:border-box}
+ .goals-design .goal-metrics button,.goals-design .goal-metrics button:last-child,.goals-design .goal-metrics button[aria-pressed=true]{grid-template-columns:18px minmax(0,1fr) 64px;min-height:48px;font-size:12px}
+ .goals-design .goal-details{grid-row:3}
+}

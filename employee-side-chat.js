@@ -280,7 +280,7 @@
     if (typeof selectHub !== 'undefined') selectHub = workspaceSelect;
   }
   document.addEventListener('click', e => {
-    const entry = e.target.closest('[data-hub=chat],.teacher-nav [data-view=messages]');
+    const entry = e.target.closest('[data-hub=chat]');
     if (entry && !panel.contains(entry)) { e.preventDefault(); e.stopImmediatePropagation(); focusPanel(); }
   }, true);
 

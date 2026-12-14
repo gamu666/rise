@@ -244,3 +244,15 @@ dialog.side-chat-dialog{width:min(440px,calc(100vw - 32px));max-width:min(440px,
 @media (prefers-reduced-motion:reduce){
  body nav.framed-rail,body.teacher-page .teacher-rail,body nav.framed-rail *,body.teacher-page .teacher-rail *{transition:none!important}
 }
+
+/* Phones: one scroll for the whole page. The chat's writing box and the lower half of Сурагчид and Зорилго were cut off
+   by fixed heights (900px and 600px) inside a page that scrolled on its own. */
+@media(max-width:760px){
+ html{background:#ebecef!important}
+ body .workspace>.task-viewport{height:auto!important;overflow:visible!important}
+ body .workspace>.main-column:has(>.work-hub:is([data-section=students],[data-section=goal])){height:auto!important;min-height:calc(100dvh - 16px)!important}
+ body .main-column>.work-hub:is([data-section=students],[data-section=goal]),
+ body .main-column>.work-hub:is([data-section=students],[data-section=goal])>.browser-stage{height:auto!important;max-height:none!important;overflow:visible!important}
+ body #hub-students.student-workspace .students-panels{height:auto!important;overflow:visible!important}
+ body .goals-design>.role-owner-picker{right:10px!important}
+}

@@ -23,7 +23,7 @@ h1,h2,h3{text-wrap:balance}
 .skip{position:fixed;top:12px;left:12px;z-index:100;padding:10px 14px;border-radius:10px;background:#fff;color:var(--ink);font-size:13px;transform:translateY(-200%);transition:transform .2s}
 .skip:focus{transform:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:4px}
-[data-theme=dark] :focus-visible,.ptile.dark :focus-visible,.tile:not(.tile-help) :focus-visible{outline-color:#fff}
+[data-theme=dark] :focus-visible,.tile:not(.tile-help) :focus-visible{outline-color:#fff}
 .shell{width:min(var(--shell),calc(100% - 48px));margin-inline:auto}
 .i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .ph{filter:grayscale(1) contrast(1.05)}
@@ -98,7 +98,7 @@ body.draft .s{text-decoration:underline dotted 2px;text-underline-offset:4px}
 @keyframes settle{to{scale:1}}
 .veil{position:absolute;inset:0;z-index:-1;background:rgba(0,0,0,.42)}
 .hero-copy{position:absolute;right:0;bottom:clamp(36px,6svh,64px);left:0;width:min(900px,calc(100% - 40px));margin-inline:auto;text-align:center}
-.hero .eyebrow,.tile .eyebrow,.ptile .eyebrow{margin-bottom:9px;color:rgba(255,255,255,.74);font-size:11px;font-weight:650;letter-spacing:.13em;text-transform:uppercase}
+.hero .eyebrow,.tile .eyebrow{margin-bottom:9px;color:rgba(255,255,255,.74);font-size:11px;font-weight:650;letter-spacing:.13em;text-transform:uppercase}
 .hero h1{font-size:clamp(44px,4vw,58px);font-weight:650;line-height:1.05;letter-spacing:-.05em}
 .hero-desc{margin-top:8px;color:rgba(255,255,255,.88);font-size:clamp(18px,1.65vw,24px);line-height:1.42;letter-spacing:-.025em}
 .hero-desc span{display:block;margin-top:6px;font-size:.72em;font-weight:450;opacity:.76}
@@ -189,22 +189,6 @@ body.draft .s{text-decoration:underline dotted 2px;text-underline-offset:4px}
 .table tbody tr:last-child>*{border-bottom:0}
 .table tbody tr{transition:background-color .2s}
 .table tbody tr:hover{background:#fafafa}
-
-/* ---------- portal ---------- */
-.portal-sec{padding-block:118px 12px}
-.ptiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);padding-inline:var(--gap)}
-.ptile{display:flex;flex-direction:column;align-items:center;min-height:560px;padding:56px 32px 40px;border-radius:var(--r);text-align:center}
-.ptile.light{background:var(--bg);color:var(--ink)}
-.ptile.light .eyebrow{color:var(--muted)}
-.ptile.dark{background:var(--black);color:#fff}
-.ptile h3{font-size:clamp(32px,3.2vw,44px);font-weight:650;line-height:1.06;letter-spacing:-.045em}
-.ptile .tile-sub{max-width:460px}
-.ptile.light .tile-sub{color:var(--muted)}
-.ptile.dark .tile-sub{color:var(--soft)}
-.plist{list-style:none;display:grid;gap:0;width:min(420px,100%);margin-top:auto;padding-top:40px;text-align:left}
-.plist li{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line);font-size:15px}
-.ptile.dark .plist li{border-color:var(--line-dark)}
-.plist .i{width:16px;height:16px;stroke-width:2}
 
 /* ---------- FAQ ---------- */
 .faq-sec{padding-block:118px}
@@ -441,12 +425,6 @@ body.draft .s{text-decoration:underline dotted 2px;text-underline-offset:4px}
 .table tbody tr:nth-child(5){transition-delay:0s,.36s,.36s}
 .table tbody tr:nth-child(6){transition-delay:0s,.42s,.42s}
 .table.pre tbody tr{opacity:0;transform:translateY(12px)}
-.ptile>*{transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--d,0s) + .12s)}
-.ptile>:nth-child(2){transition-delay:calc(var(--d,0s) + .19s)}
-.ptile>:nth-child(3){transition-delay:calc(var(--d,0s) + .26s)}
-.ptile>:nth-child(4){transition-delay:calc(var(--d,0s) + .33s)}
-.ptile>:nth-child(5){transition-delay:calc(var(--d,0s) + .4s)}
-.ptile.pre>*{opacity:0;transform:translateY(16px)}
 /* FAQ answers slide open where the browser can animate to auto height; elsewhere they open instantly. */
 :root{interpolate-size:allow-keywords}
 @supports selector(::details-content){
@@ -476,7 +454,7 @@ body.draft .s{text-decoration:underline dotted 2px;text-underline-offset:4px}
  .hdr.open .nav-login{display:grid;gap:6px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
  .nav-login a{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:12px;background:var(--bg);font-size:15px;font-weight:600}
  .nav-login .i{width:20px;height:20px}
- .tiles,.ptiles,.card-grid{grid-template-columns:minmax(0,1fr)}
+ .tiles,.card-grid{grid-template-columns:minmax(0,1fr)}
  .tile.span2{grid-column:auto}
  .tiles.three{grid-template-columns:minmax(0,1fr)}
  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -502,11 +480,10 @@ body.draft .s{text-decoration:underline dotted 2px;text-underline-offset:4px}
  .hero-copy{bottom:32px}
  .statement{padding-block:96px 80px}
  .lead{font-size:17px}
- .tiles-sec,.principles,.steps-sec,.price-sec,.portal-sec,.faq-sec,.program,.others-sec{padding-top:88px}
+ .tiles-sec,.principles,.steps-sec,.price-sec,.faq-sec,.program,.others-sec{padding-top:88px}
  .principles,.steps-sec,.price-sec,.faq-sec,.program{padding-bottom:88px}
- .tiles,.ptiles{padding-inline:8px;gap:8px}
+ .tiles{padding-inline:8px;gap:8px}
  .tile{min-height:540px;padding:44px 20px 32px}
- .ptile{min-height:0;padding:44px 20px 28px}
  .pcard{min-height:0;padding:20px 20px 26px}
  .pcard-visual{height:200px}
  .steps{grid-template-columns:minmax(0,1fr)}

@@ -9,7 +9,9 @@
  const card=document.createElement('section');card.className='recent-income';card.setAttribute('aria-label','Сүүлийн орлого');viewport.prepend(card);
  const dialog=document.createElement('dialog');dialog.className='recent-income-dialog';dialog.setAttribute('aria-labelledby','recent-income-title');document.body.append(dialog);
  const own=()=>window.RISE_GOAL_SELF_STUDENTS?.()||students;
- const tuition=()=>own().flatMap(s=>(s.payments||[]).filter(p=>Number(p.amount)>0&&Number.isFinite(Date.parse(p.recordedAt))).map(p=>({studentId:s.id,name:s.name,course:s.course,kind:'Сургалтын төлбөр'+(p.method?' · '+p.method:''),amount:Number(p.amount),recordedAt:p.recordedAt})));
+ // Leaders collect almost nothing themselves, so the card stood empty for them: it also lists their team's payments.
+ const all=()=>{const mine=own(),seen=new Set(mine.map(s=>s.id));return mine.concat((window.RISE_TEAM_ROSTER||[]).flatMap(m=>m.students||[]).filter(s=>!seen.has(s.id)&&seen.add(s.id)))};
+ const tuition=()=>all().flatMap(s=>(s.payments||[]).filter(p=>Number(p.amount)>0&&Number.isFinite(Date.parse(p.recordedAt))).map(p=>({studentId:s.id,name:s.name,course:s.course,kind:'Сургалтын төлбөр'+(p.method?' · '+p.method:''),amount:Number(p.amount),recordedAt:p.recordedAt})));
  const active=()=>receipts.filter(r=>r&&!r.voided&&Number(r.amount)>0&&Number.isFinite(Date.parse(r.recordedAt))).concat(tuition()).sort((a,b)=>Date.parse(b.recordedAt)-Date.parse(a.recordedAt));
  function studentLink(r){const s=students.find(s=>s.id===r.studentId)||students.find(s=>s.name===r.name);return s?' role="link" tabindex="0" data-open-student="'+esc(s.id)+'" aria-label="'+esc(s.name)+' — Сурагчийн мэдээлэл"':''}
  function portrait(r){const at=Math.max(0,students.findIndex(s=>s.name===r.name))%6;return '<span class="receipt-avatar student-illustration" style="--avatar-x:'+((at%3)*50)+'%;--avatar-y:'+(Math.floor(at/3)*100)+'%" aria-hidden="true"></span>'}

@@ -6,6 +6,8 @@
 (() => {
   // ?draft shows which values are still samples (class="s"); visitors never see the marker.
   if (/[?&]draft\b/.test(location.search)) document.body.classList.add('draft');
+  // A class date that has passed is replaced, so the page never offers a class that already started.
+  document.querySelectorAll('[data-next]').forEach(x => { if (new Date(x.dataset.next + 'T23:59:59+08:00') < new Date()) x.textContent = x.dataset.ask; });
 
   const hdr = document.querySelector('[data-hdr]');
   const themed = [...document.querySelectorAll('[data-theme]')];

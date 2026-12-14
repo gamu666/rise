@@ -689,7 +689,7 @@
     const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => T + (H - T - B) * (1 - v / top);
     const line = v => v.map((val, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(val).toFixed(1)}`).join('');
     const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L - R) / 56))));
-    const xl = points.map((p, i) => i % every === 0 || i === n - 1 ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(p.short)}</text>` : '').join('');
+    const xl = points.map((p, i) => (i % every === 0 && (n - 1 - i >= every || !i)) || i === n - 1 ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(p.short)}</text>` : '').join('');
     // inline size: the dashboard's global "svg{width:14px;height:14px}" (manager-measured.css) would shrink the chart
     box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px" aria-hidden="true">
       ${ticks.map(t => `<line class="g" x1="${L}" x2="${W - R}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/><text class="yt" x="${L - 6}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end">${tick(t)}</text>`).join('')}

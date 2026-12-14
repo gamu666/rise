@@ -18,4 +18,9 @@ context.window.RISE_ROLE_RETURN_BRANCH();assert.equal(owner().managerRows.length
 assert.ok(goalSource.includes('ownerContext.targets?.[metric]?.[i]||target'));assert.ok(goalSource.includes('goal-payment-records'));assert.ok(source.includes('choices=level===4?branchChoices:'));
 // the general director's Сурагчид lists managers with their income (the hook it calls is defined) and opens their goal detail
 assert.ok(directorSource.includes('window.RISE_DIRECTOR_STUDENT_SUMMARY=()=>'));assert.ok(directorSource.includes("row.onclick=()=>window.RISE_ROLE_SHOW_GOAL?.(m.id)"));
+// a branch director opens on the branch total, drills into one manager and comes back with one button (2026-12-14)
+Object.assign(context,{level:3,teamName:'Салбарын нийт',teamWithSelf:()=>members.filter(m=>m.branch==='One')});
+vm.runInContext("goalOwner='team:all';goalMember=null",context);assert.equal(owner().managerRows.length,2);assert.equal(owner().targets.revenue[0],3000000);assert.equal(owner().teamMember,null);assert.equal(owner().targetsSet,false);
+context.window.RISE_ROLE_SHOW_GOAL('a');assert.equal(owner().teamMember.name,'A');assert.equal(owner().managerRows,undefined);assert.equal(owner().targetsSet,true);
+context.window.RISE_ROLE_RETURN_BRANCH();assert.equal(owner().managerRows.length,2);
 console.log('PASS: personal targets, branch target sum, all-branch sum, same denominator for chart/rings, current month only, manager drill-down, branch return and the director manager-income list');

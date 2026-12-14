@@ -21,7 +21,7 @@ const writes = [];
 function query(table) {
   const filters = []; let patch = null, row = null;
   const run = () => {
-    if (fail && (patch || row)) return { data: null, error: { message: 'TypeError: Failed to fetch' } };
+    if (fail && (patch || row)) return { data: null, error: { message: typeof fail === 'string' ? fail : 'TypeError: Failed to fetch' } };
     if (table === 'profiles') return { data: people, error: null };
     if (row) {
       const creator = people.find(p => p.id === me), target = people.find(p => p.id === row.assignee);
@@ -109,12 +109,23 @@ const until = async test => { for (let i = 0; i < 200 && !test(); i++) await tic
   assert.throws(() => S.put({ title: 'Даалгавар', due: '2026-12-09' }, { recipient: { name: 'Менежер Гурав', level: 1, branch: 'Салбар 2' } }), /эрхгүй/);
   assert.throws(() => S.put({ title: 'Даалгавар', due: '2026-12-09' }, { recipient: { name: 'Байхгүй Хүн', level: 1, branch: 'Салбар 1' } }), /бүртгэлгүй/);
 
-  // A failed write is undone in the browser copy and reported.
+  // A new task that could not be sent stays in the browser, is reported once and goes out when the connection is back.
   fail = true;
-  const lost = S.put({ title: 'Сүлжээгүй', due: '2026-12-09' });
-  assert.ok(S.read().some(r => r.id === lost.id));
-  await until(() => !S.read().some(r => r.id === lost.id));
-  assert.equal(toasts.pop(), 'Сүлжээний алдаа. Task серверт хадгалагдсангүй.');
+  const late = S.put({ title: 'Сүлжээгүй', due: '2026-12-09' });
+  await until(() => toasts.length > 0);
+  assert.match(toasts.pop(), /төхөөрөмж дээр үлдсэн/);
+  assert.equal(S.read().find(r => r.id === late.id).unsent, true);
+  fail = false;
+  for (const fn of listeners.focus || []) fn();
+  await until(() => tasks.some(t => t.id === late.id) && !S.read().find(r => r.id === late.id)?.unsent);
+  assert.ok(S.read().some(r => r.id === late.id));
+
+  // A new task the server refuses is taken back and reported; a failed change is undone.
+  fail = 'new row violates row-level security policy for table "tasks"';
+  const refused = S.put({ title: 'Эрхгүй', due: '2026-12-09' });
+  await until(() => !S.read().some(r => r.id === refused.id));
+  assert.match(toasts.pop(), /эрхгүй/);
+  fail = true;
   const before = S.read().find(r => r.id === mine.id);
   S.change(mine.id, { title: 'Өөрчлөгдөөгүй' });
   await until(() => S.read().find(r => r.id === mine.id).title === before.title);
@@ -128,5 +139,5 @@ const until = async test => { for (let i = 0; i < 200 && !test(); i++) await tic
   assert.ok(!S.read().some(r => r.id === given.id));
 
   global.setInterval = realSetInterval;
-  console.log('PASS: server tasks — one-time move of own browser tasks, server names/states, create/done/reopen writes, assignment rule, unknown recipient refused, failed writes undone and reported, changes from other devices');
+  console.log('PASS: server tasks — one-time move of own browser tasks, server names/states, create/done/reopen writes, assignment rule, unknown recipient refused, unsent tasks kept and sent later, refused ones reported, changes from other devices');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -24,7 +24,7 @@ grant execute on function public.qa_try(uuid, text, boolean, text) to authentica
 
 do $$
 declare
-  z uuid; a1 uuid; a2 uuid; m1 uuid; m2 uuid; t1 uuid; t2 uuid; g uuid; g2 uuid; g3 uuid; s1 uuid; s2 uuid; u1 uuid; u2 uuid;
+  z uuid; a1 uuid; a2 uuid; m1 uuid; m2 uuid; t1 uuid; t2 uuid; g uuid; g2 uuid; g3 uuid; s1 uuid; s2 uuid; s3 uuid; u1 uuid; u2 uuid; u3 uuid;
   ld uuid; les uuid; dr uuid; asg uuid; lv uuid; pay uuid; j jsonb; n int; ld1 uuid; base1 numeric; base2 numeric; ub date := private.ub_today();
 begin
   select id into z from public.profiles where role = 'general_director' and active and not hidden limit 1;
@@ -199,6 +199,71 @@ begin
   perform public.qa_try(u1, 'not into another student''s folder', false, format('insert into storage.objects (bucket_id, name) values (''class-files'', %L)', g || '/homework/' || s2 || '/h.pdf'));
   perform public.qa_try(u1, 'not into the lessons folder', false, format('insert into storage.objects (bucket_id, name) values (''class-files'', %L)', g || '/lessons/h.pdf'));
   perform public.qa_try(t1, 'teacher opens homework', true, format('select 1 from storage.objects where name = %L', g || '/homework/' || s1 || '/h.pdf'));
+
+  -- the day a payment was made, the responsible manager (migrations/2026-12-14-daily-work.sql)
+  perform public.qa_as(m1); insert into public.leads (name, status, amount, enrolled_at) values ('QA Огноо', 'enrolled', 90000, now() - interval '12 days') returning id into ld;
+  insert into qa (check_name, ok) values ('supplied paid day is kept', (select (enrolled_at at time zone 'Asia/Ulaanbaatar')::date from public.leads where id = ld) = ub - 12);
+  update public.leads set amount = 95000 where id = ld;
+  insert into qa (check_name, ok) values ('editing the amount keeps the day', (select (enrolled_at at time zone 'Asia/Ulaanbaatar')::date from public.leads where id = ld) = ub - 12);
+  update public.leads set enrolled_at = now() - interval '3 days' where id = ld;
+  insert into qa (check_name, ok) values ('the day can be corrected', (select (enrolled_at at time zone 'Asia/Ulaanbaatar')::date from public.leads where id = ld) = ub - 3);
+  perform public.qa_try(m1, 'a future paid day is refused', false, format('update public.leads set enrolled_at = now() + interval ''2 days'' where id = %L', ld));
+  perform public.qa_as(m1); insert into public.leads (name, status, amount) values ('QA Өнөөдөр', 'enrolled', 1000) returning id into ld;
+  insert into qa (check_name, ok) values ('no day given means today', (select (enrolled_at at time zone 'Asia/Ulaanbaatar')::date from public.leads where id = ld) = ub);
+  j := public.add_student('QA Огноотой', null, g, 600000, null, 200000, 'cash', null, ub - 25);
+  insert into qa (check_name, ok) values ('student payment keeps the supplied day', exists (select 1 from public.student_payments where student_id = (j ->> 'id')::uuid and paid_on = ub - 25));
+  perform public.qa_try(m1, 'future first payment refused', false, format('select public.add_student(''A B'', null, %L, 1, null, 1, ''cash'', null, %L)', g, ub + 1));
+  perform public.qa_try(m1, 'manager cannot register for another manager', false, format('select public.add_student(''A B'', null, %L, 1, null, 0, ''cash'', null, null, %L)', g, m2));
+  perform public.qa_as(z); j := public.add_student('QA Захирлаас', null, g, 100000, null, 100000, 'cash', null, ub, m1);
+  insert into qa (check_name, ok) values ('director registers for a manager', exists (select 1 from public.students where id = (j ->> 'id')::uuid and manager_id = m1));
+  perform public.qa_try(z, 'teacher is not a responsible manager', false, format('select public.add_student(''A B'', null, %L, 1, null, 0, ''cash'', null, null, %L)', g, t1));
+  perform public.qa_try(m1, 'manager cannot hand a student over', false, format('select public.update_student(%L, ''QA Захирлаас'', null, true, %L)', j ->> 'id', m2));
+  perform public.qa_as(a1); perform public.update_student((j ->> 'id')::uuid, 'QA Захирлаас', null, true, m2);
+  insert into qa (check_name, ok) values ('leader hands a student over', exists (select 1 from public.students where id = (j ->> 'id')::uuid and manager_id = m2));
+  perform public.update_student(s1, 'QA Сурагч', null, true, m2);
+  insert into qa (check_name, ok) values ('the lead moves with the student', exists (select 1 from public.leads where id = ld1 and owner_id = m2) and exists (select 1 from public.students where id = s1 and manager_id = m2));
+  perform public.update_student(s1, 'QA Сурагч', null, true, m1);
+
+  -- certificates
+  s3 := (j ->> 'id')::uuid;
+  perform public.qa_try(a1, 'no certificate before the final exam', false, format('select public.save_certificate(%L, %L, ''ordered'', ''QA Zahiral'', 25000, %L, ''cash'')', g, s3, ub));
+  perform public.qa_as(t1); insert into public.exam_results (group_id, student_id, exam, score, day) values (g, s3, 'final', 69, ub);
+  perform public.qa_try(a1, 'a failed exam gives no certificate', false, format('select public.save_certificate(%L, %L, ''ordered'', ''QA Zahiral'', 25000, %L, ''cash'')', g, s3, ub));
+  perform public.qa_as(t1); update public.exam_results set score = 70 where student_id = s3 and exam = 'final';
+  perform public.qa_try(t1, 'teacher cannot order a certificate', false, format('select public.save_certificate(%L, %L, ''ordered'', ''QA Zahiral'', 25000, %L, ''cash'')', g, s3, ub));
+  perform public.qa_try(m2, 'own manager orders a certificate', true, format('select public.save_certificate(%L, %L, ''ordered'', ''QA Zahiral'', 25000, %L, ''cash'')', g, s3, ub));
+  perform public.qa_try(m2, 'and moves it on', true, format('select public.save_certificate(%L, %L, ''ready'', ''QA Zahiral'', 25000, %L, ''cash'')', g, s3, ub));
+  perform public.qa_try(m1, 'another manager does not see it', false, format('select 1 from public.certificate_orders where student_id = %L', s3));
+  perform public.qa_try(m2, 'no direct certificate write', false, format('update public.certificate_orders set fee = 0 where student_id = %L', s3));
+  perform public.qa_as(a1); perform public.save_class_member(g, s3, 200000, null, 'active');
+  perform public.qa_try(a1, 'unpaid tuition blocks a certificate', false, format('select public.save_certificate(%L, %L, ''ready'', ''QA Zahiral'', 25000, %L, ''cash'')', g, s3, ub));
+  reset role; select user_id into u3 from public.students where id = s3;
+  perform public.qa_as(u3); insert into qa (check_name, ok) values ('student sees the certificate status', public.student_home() #>> '{certificates,0,status}' = 'ready');
+
+  -- personal targets
+  perform public.qa_try(a1, 'leader sets a target', true, format('insert into public.staff_targets (profile_id, revenue, students) values (%L, ''{1,2,3}'', ''{1,2,3}'')', m1));
+  perform public.qa_try(a1, 'leader changes a target', true, format('update public.staff_targets set revenue = ''{4,5,6}'' where profile_id = %L', m1));
+  perform public.qa_try(m1, 'manager reads the own target', true, 'select 1 from public.staff_targets');
+  perform public.qa_try(m1, 'manager cannot change it', false, format('update public.staff_targets set revenue = ''{1,1,1}'' where profile_id = %L', m1));
+  perform public.qa_try(m2, 'another manager does not see it', false, format('select 1 from public.staff_targets where profile_id = %L', m1));
+  perform public.qa_try(a2, 'other branch cannot set it', false, format('update public.staff_targets set revenue = ''{1,1,1}'' where profile_id = %L', m1));
+  perform public.qa_try(a1, 'a zero target is refused', false, format('update public.staff_targets set revenue = ''{0,1,1}'' where profile_id = %L', m1));
+
+  -- shared files
+  perform public.qa_try(m1, 'file goes into the own folder', true, format('insert into storage.objects (bucket_id, name) values (''staff-files'', %L)', m1 || '/a.pdf'));
+  perform public.qa_try(m1, 'not into another folder', false, format('insert into storage.objects (bucket_id, name) values (''staff-files'', %L)', m2 || '/a.pdf'));
+  perform public.qa_try(u1, 'student has no staff files', false, format('insert into storage.objects (bucket_id, name) values (''staff-files'', %L)', u1 || '/a.pdf'));
+  perform public.qa_try(m1, 'own file is listed', true, format('insert into public.staff_files (name, mime, size, path) values (''a.pdf'', ''application/pdf'', 10, %L)', m1 || '/a.pdf'));
+  perform public.qa_try(m2, 'a private file stays private', false, format('select 1 from public.staff_files where path = %L', m1 || '/a.pdf'));
+  perform public.qa_try(a1, 'also from the leader', false, format('select 1 from storage.objects where bucket_id = ''staff-files'' and name = %L', m1 || '/a.pdf'));
+  perform public.qa_try(m1, 'shared with the branch', true, format('insert into public.staff_files (name, mime, size, path, scope, branch_id) values (''b.pdf'', ''application/pdf'', 10, %L, ''branch'', 1)', m1 || '/b.pdf'));
+  perform public.qa_try(m1, 'not with another branch', false, format('insert into public.staff_files (name, mime, size, path, scope, branch_id) values (''c.pdf'', ''application/pdf'', 10, %L, ''branch'', 2)', m1 || '/c.pdf'));
+  perform public.qa_as(m1); insert into storage.objects (bucket_id, name) values ('staff-files', m1 || '/b.pdf');
+  perform public.qa_try(m2, 'colleague opens a branch file', true, format('select 1 from storage.objects where bucket_id = ''staff-files'' and name = %L', m1 || '/b.pdf'));
+  perform public.qa_try(a2, 'other branch does not', false, format('select 1 from storage.objects where bucket_id = ''staff-files'' and name = %L', m1 || '/b.pdf'));
+  perform public.qa_try(z, 'the director does', true, format('select 1 from storage.objects where bucket_id = ''staff-files'' and name = %L', m1 || '/b.pdf'));
+  perform public.qa_try(m2, 'colleague cannot remove it', false, format('delete from public.staff_files where path = %L', m1 || '/b.pdf'));
+  perform public.qa_try(a1, 'the leader can', true, format('delete from public.staff_files where path = %L', m1 || '/b.pdf'));
 
   -- leaving and closing
   perform public.qa_as(m1); perform public.save_class_member(g, s1, 850000, null, 'left');

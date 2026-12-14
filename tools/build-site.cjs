@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const C = require(path.join(root, 'site-src', 'content.cjs'));
-const VERSION = 'site15';
+const VERSION = 'site16';
 // Address of the published site. Link previews need absolute URLs; change this if the site moves to its own domain.
 const SITE = 'https://usult.mn/';  // own domain since 2026-12-10 (was https://gamu666.github.io/rise/)
 
@@ -16,6 +16,10 @@ const money = n => new Intl.NumberFormat('en-US').format(n) + '₮';
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return m + ' сарын ' + d; };
 // Sample (unconfirmed) values carry class="s" so they can be found and replaced before launch (shown only with ?draft).
 const S = (src, text) => src && src.confirmed ? esc(text) : '<span class="s">' + esc(text) + '</span>';
+// Class start date. Once it has passed the page says to ask the manager instead of advertising an old class: here for the
+// date of the build, and in site.js ([data-next]) for every day after it.
+const ASK = 'Менежерээс лавлах', passed = iso => new Date(iso + 'T23:59:59+08:00') < new Date();
+const next = s => passed(s.next) ? ASK : `<span data-next="${s.next}" data-ask="${ASK}">${S(s, day(s.next))}</span>`;
 const track = id => C.tracks.find(t => t.id === id);
 const icon = (id, cls = 'i') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 // Headings whose words rise into place (site.css .w/.wi). The heading keeps its whole text as aria-label and the word
@@ -141,7 +145,7 @@ function tile(c, rel) {
   <p class="eyebrow">${esc(track(c.track).full)}</p>
   <h3>${esc(c.name)}</h3>
   <p class="tile-sub">${esc(c.description)}</p>
-  <p class="tile-meta"><span>Хугацаа <b>${S(s, s.days + ' хоног')}</b></span><span>Үнэ <b>${S(s, money(s.price))}</b>-өөс</span><span>Эхлэх <b>${S(s, day(s.next))}</b></span></p>
+  <p class="tile-meta"><span>Хугацаа <b>${S(s, s.days + ' хоног')}</b></span><span>Үнэ <b>${S(s, money(s.price))}</b>-өөс</span><span>Эхлэх <b>${next(s)}</b></span></p>
   <div class="actions"><a class="btn white" href="${url}">Дэлгэрэнгүй</a><a class="btn outline-white" href="${url}#burtguuleh">Бүртгүүлэх</a></div>
  </div>
 </article>`;
@@ -306,15 +310,13 @@ const portalMock = `<div class="mock" aria-hidden="true">
 
 function home() {
   const rel = '', n = C.courses.length, count = id => C.courses.filter(c => c.track === id).length;
-  const rows = C.courses.map(c => `<tr><th scope="row"><a href="surgalt/${c.slug}.html">${esc(c.name)}</a><small>${esc(track(c.track).full)}</small></th><td class="num">${S(c.sample, money(c.sample.price))}</td><td>${S(c.sample, c.sample.days + ' хоног')}</td><td>${S(c.sample, c.sample.schedule)}</td><td>${S(c.sample, day(c.sample.next))}</td></tr>`).join('');
+  const rows = C.courses.map(c => `<tr><th scope="row"><a href="surgalt/${c.slug}.html">${esc(c.name)}</a><small>${esc(track(c.track).full)}</small></th><td class="num">${S(c.sample, money(c.sample.price))}</td><td>${S(c.sample, c.sample.days + ' хоног')}</td><td>${S(c.sample, c.sample.schedule)}</td><td>${next(c.sample)}</td></tr>`).join('');
   const principles = [
     ['01', 'Дадлага · Техник', 'Бодит техник дээр дадлага', 'Онолоо машины бүхээгт бататгаж, ажилдаа шууд хэрэглэх ур чадвар болгоно.', img('practice-operator-cab', 'Хүнд машины бүхээгт удирдлагын хөшүүрэг барьсан оператор', '(max-width: 900px) 100vw, 560px', { pos: '50% 30%' })],
     ['02', 'Аюулгүй ажиллагаа', 'Аюулгүй ажиллагаа эхний өдрөөс', 'Техник ашиглах аюулгүй ажиллагааны дүрэм, дадлыг сургалтын эхнээс эзэмшинэ.', img('safety-hard-hats', 'Барилгын талбай дээрх хамгаалалтын малгайнууд', '(max-width: 900px) 100vw, 560px')],
     ['03', 'Гоо сайхан · Нарийвчлал', 'Нарийн ур чадвар', 'Маникюр, сормуусны сургалтад загвар, үйлчлүүлэгч дээр дадлага хийнэ.', img('beauty-lash-artist', 'Сормуусны мастер үйлчлүүлэгчтэй ажиллаж буй нь', '(max-width: 900px) 100vw, 560px')],
     ['04', 'Систем · Самбар', 'Сурагчийн самбар', 'Хуваарь, хичээл, сургалтын явц, төлбөр, сертификатаа утаснаасаа нэг дор харна.', portalMock]
   ];
-  const studentFeatures = ['Өнөөдрийн хичээл, хуваарь', 'Сургалтын явц, ирц', 'Төлбөрийн мэдээлэл', 'Төгсөлт, сертификат'];
-  const staffFeatures = ['Өдрийн ажил, даалгавар', 'Зорилго, орлогын явц', 'Баг, сурагчдын мэдээлэл', 'Чат, мэдэгдэл'];
   return head('THE RISE — Хүнд машин, гоо сайхны мэргэжлийн сургалт', 'Экскаватор, дамп, ковш оператор, маникюр, сормуусны сургалт. Үнэ, хугацаа, хуваарь ил тод. Бодит дадлага, сертификат.', rel, 'home', 'hero-mining-shovel', 'home', 'Бүрэнхий үеийн уурхайд ажиллаж буй том экскаватор') + `
 ${header(rel, true)}
 <main id="main">
@@ -372,27 +374,7 @@ ${header(rel, true)}
   <div class="shell"><div class="table" data-reveal><table><thead><tr><th scope="col">Сургалт</th><th scope="col">Үнэ (-аас)</th><th scope="col">Хугацаа</th><th scope="col">Цаг</th><th scope="col">Дараагийн анги</th></tr></thead><tbody>${rows}</tbody></table></div></div>
  </section>
 
- <section class="portal-sec" id="nevtreh" aria-labelledby="portal-title">
-  <div class="sec-h shell" data-reveal><p class="eyebrow">Нэвтрэх · Бүртгүүлэх</p>${H('h2', 'portal-title', 'Өөрийн самбартаа нэвтэр.')}</div>
-  <div class="ptiles">
-   <article class="ptile light" data-reveal>
-    <p class="eyebrow">Сурагч</p>
-    <h3>Миний сургалт</h3>
-    <p class="tile-sub">Сургалтад бүртгэлтэй бол сурагчийн код эсвэл утасны дугаараараа нэвтэрнэ.</p>
-    <div class="actions"><a class="btn" href="staff.html#student">Сурагч нэвтрэх</a><a class="btn outline" href="#burtguuleh">Шинээр бүртгүүлэх</a></div>
-    <ul class="plist">${studentFeatures.map(x => `<li>${icon('check')}${x}</li>`).join('')}</ul>
-   </article>
-   <article class="ptile dark" data-reveal>
-    <p class="eyebrow">Ажилтан</p>
-    <h3>Ажлын самбар</h3>
-    <p class="tile-sub">Багш, менежер, салбарын болон ерөнхий удирдлагын самбар.</p>
-    <div class="actions"><a class="btn white" href="staff.html">Ажилтан нэвтрэх</a></div>
-    <ul class="plist">${staffFeatures.map(x => `<li>${icon('check')}${x}</li>`).join('')}</ul>
-   </article>
-  </div>
- </section>
-
- ${faqSection('gray')}
+ ${faqSection('')}
 
  ${callout(rel, '')}
 </main>
@@ -403,8 +385,8 @@ function coursePage(c) {
   const rel = '../', s = c.sample, t = track(c.track), p = C.policy.sample;
   const others = C.courses.filter(x => x.slug !== c.slug && x.track === c.track).concat(C.courses.filter(x => x.track !== c.track)).slice(0, 3);
   const facts = c.track === 'heavy'
-    ? [['Үнэ', money(s.price) + ' -аас'], ['Хугацаа', s.days + ' хоног'], ['Онол / машин дээр', s.theory + ' / ' + s.practice + ' цаг'], ['Дараагийн анги', day(s.next)]]
-    : [['Үнэ', money(s.price) + ' -аас'], ['Хугацаа', s.days + ' хоног'], ['Материал', s.materials], ['Дараагийн анги', day(s.next)]];
+    ? [['Үнэ', money(s.price) + ' -аас'], ['Хугацаа', s.days + ' хоног'], ['Онол / машин дээр', s.theory + ' / ' + s.practice + ' цаг'], ['Дараагийн анги', null]]
+    : [['Үнэ', money(s.price) + ' -аас'], ['Хугацаа', s.days + ' хоног'], ['Материал', s.materials], ['Дараагийн анги', null]];
   const practice = c.track === 'heavy' ? `Талбайн дадлага — ${S(s, s.machine)}` : 'Загвар, үйлчлүүлэгч дээрх дадлага';
   return head(`${c.name} сургалт — THE RISE`, `${c.description} Үнэ, хугацаа, хуваарь, бүртгэл.`, rel, 'course ' + c.track, c.image, c.slug, c.alt) + `
 ${header(rel, false)}
@@ -422,7 +404,7 @@ ${header(rel, false)}
  </section>
 
  <section class="facts" aria-label="Гол мэдээлэл">
-  <dl class="stats shell">${facts.map(([k, v]) => `<div><dt>${S(s, v)}</dt><dd>${k}</dd></div>`).join('')}</dl>
+  <dl class="stats shell">${facts.map(([k, v]) => `<div><dt>${v === null ? next(s) : S(s, v)}</dt><dd>${k}</dd></div>`).join('')}</dl>
  </section>
 
  <section class="program" aria-labelledby="program-title">

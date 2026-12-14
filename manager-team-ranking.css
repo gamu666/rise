@@ -74,3 +74,4 @@
 @media(prefers-reduced-motion:reduce){.team-rank-row{transition:none}}
 
 :root #overview .work-hub[data-section=ranking] #hub-ranking.team-champions{background:radial-gradient(ellipse at 93% 100%,#22788e 0%,#123d48 36%,#080d10 76%)!important}
+.team-rank-none{padding:18px 16px;border:1px solid #ffffff12;border-radius:20px;background:#ffffff0b;color:#c9d3d6;font-size:13px;line-height:1.5}

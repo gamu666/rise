@@ -256,3 +256,109 @@ dialog.side-chat-dialog{width:min(440px,calc(100vw - 32px));max-width:min(440px,
  body #hub-students.student-workspace .students-panels{height:auto!important;overflow:visible!important}
  body .goals-design>.role-owner-picker{right:10px!important}
 }
+
+/* Phones: the menu as a bar at the bottom (employee-phone.js). Without the script the side menu stays. */
+.phone-bar{display:none}
+@media(max-width:760px){
+ body.has-phone-bar nav.framed-rail,body.has-phone-bar.teacher-page .teacher-rail{display:none!important}
+ body.has-phone-bar main.workspace,body.has-phone-bar.teacher-page .teacher-shell{grid-template-columns:minmax(0,1fr)!important}
+ body.has-phone-bar .workspace>.main-column,body.has-phone-bar .workspace>.task-viewport,body.has-phone-bar.teacher-page .teacher-main,body.has-phone-bar.teacher-page .teacher-right{grid-column:1!important}
+ body.has-phone-bar{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+ .phone-bar{position:fixed;left:0;right:0;bottom:0;z-index:300;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid #e2e3e8;background:#fffffff5;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ .phone-bar button{min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px;border:0;border-radius:14px;background:none;color:#5d606a;font:500 11px/1.2 ReferenceInter,Inter,Arial,sans-serif}
+ .phone-bar button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .phone-bar button[aria-current=page]{color:#111213;font-weight:600}
+}
+.phone-icon{position:relative;display:grid;place-items:center;width:46px;height:28px;border-radius:14px}
+.phone-icon>svg{width:21px!important;height:21px!important;stroke-width:1.8}
+.phone-bar button[aria-current=page] .phone-icon{background:#111213;color:#fff}
+.phone-count,.phone-dot{position:absolute;top:-3px;right:3px;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border:2px solid #fff;border-radius:9px;background:#e5484d;color:#fff;font:600 10px/13px Arial,sans-serif;font-style:normal;text-align:center}
+.phone-dot{top:1px;right:9px;min-width:10px;width:10px;height:10px;padding:0}
+dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box-sizing:border-box;margin:auto auto 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));border:0;border-radius:26px 26px 0 0;background:#f8f9fb;color:#17181c;overflow-y:auto;font-family:ReferenceInter,Inter,Arial,sans-serif}
+.phone-sheet::backdrop{background:#17181c66;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.phone-sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 16px}
+.phone-person{display:flex;align-items:center;gap:12px;min-width:0}
+.phone-person img{width:46px;height:46px;flex:none;border-radius:50%;object-fit:cover}
+.phone-person>span{display:grid;gap:2px;min-width:0}
+.phone-person strong{overflow:hidden;font-size:17px;font-weight:600;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+.phone-person small{color:#5d606a;font-size:13px}
+.phone-sheet .phone-close{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#ebecef;color:#17181c}
+.phone-close svg{width:20px!important;height:20px!important}
+.phone-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.phone-grid button{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border:1px solid #e8e9ee;border-radius:18px;background:#fff;color:#25262c;font:500 13px/1.25 ReferenceInter,Inter,Arial,sans-serif;text-align:center}
+.phone-grid button[aria-current=page]{border-color:#111213;background:#111213;color:#fff}
+.phone-sheet footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.phone-sheet footer button{min-height:48px;border:1px solid #e2e3e8;border-radius:14px;background:#fff;color:#25262c;font:600 14px/1.2 ReferenceInter,Inter,Arial,sans-serif}
+.phone-sheet footer [data-out]{color:#c4262c}
+.phone-bar button:focus-visible,.phone-sheet button:focus-visible{outline:2px solid #111213;outline-offset:2px}
+@media(max-width:760px){
+ /* each page fills the screen above the bar; the 62px strip on top is only for pages that show the notch */
+ body.has-phone-bar .workspace>.main-column:not(:has(>.work-hub:is([data-section=students],[data-section=goal]))){height:calc(100dvh - 72px - env(safe-area-inset-bottom,0px))!important;min-height:600px}
+ body.has-phone-bar .main-column>.work-hub:not([data-section=students],[data-section=goal]){height:100%!important}
+ body.has-phone-bar .main-column:not(:has(.rise-notch:not([hidden]))) .browser-stage{padding-top:12px!important}
+ body.has-phone-bar.teacher-page .teacher-main[data-view=home]{min-height:0}
+ body.has-phone-bar.teacher-page .teacher-main[data-view=home] #teacher-content{height:calc(100dvh - 112px - env(safe-area-inset-bottom,0px));min-height:560px}
+ body.has-phone-bar .ai-home .home-registration-card strong{font-size:13px;line-height:17px}
+ body.has-phone-bar .ai-home .home-registration-description{font-size:11px;line-height:15px;color:#6f6b7a}
+ body.has-phone-bar .ai-home.has-registration-card .ai-composer textarea{font-size:16px;line-height:22px;height:22px;overflow:hidden}
+ body.has-phone-bar .ai-home .home-quick-actions{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+}
+@media(max-width:760px){
+ /* Өнөөдөр on a phone: the days go down the page instead of sideways, so the whole week can be read with one scroll */
+ body.has-phone-bar .main-column>.work-hub[data-section=planner]{height:auto!important;min-height:0;padding:12px 10px 10px!important}
+ body.has-phone-bar .workspace>.main-column:has(>.work-hub[data-section=planner]){height:auto!important;min-height:0!important}
+ body.has-phone-bar .work-hub[data-section=planner]>.browser-stage{overflow:visible!important}
+ body.has-phone-bar.teacher-page .teacher-main[data-view=today]{padding:12px 10px 10px}
+ body.has-phone-bar .planner-board-scroll{overflow:visible}
+ body.has-phone-bar .planner-week{grid-template-columns:minmax(0,1fr);min-height:0}
+ body.has-phone-bar .planner-day{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;align-items:center;gap:6px;padding:8px 10px;min-height:56px}
+ body.has-phone-bar .planner-day>header{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:0}
+ body.has-phone-bar .planner-day>header>span{font-size:13px}
+ body.has-phone-bar .planner-day .planner-day-add{width:40px;height:40px;margin:0;opacity:1;font-size:20px}
+ body.has-phone-bar .planner-day .planner-free{margin:0;padding:0;text-align:left;font-size:13px}
+ body.has-phone-bar .planner-free br{display:none}
+ body.has-phone-bar .planner-task>strong{font-size:14px}
+ body.has-phone-bar .planner-task-kind{font-size:11px}
+ body.has-phone-bar .planner-arrow{width:44px;height:44px;min-width:44px}
+ body.has-phone-bar .planner-filters button{min-height:40px;padding:6px 10px;font-size:12px}
+ body.has-phone-bar .planner-date-tools>button,body.has-phone-bar .planner-date-tools input{font-size:13px}
+}
+.phone-back{display:none}
+@media(max-width:760px){
+ .phone-back{display:inline-flex;align-items:center;min-height:44px;margin:8px 0 10px;padding:0 16px;scroll-margin-top:10px;border:1px solid #e2e3e8;border-radius:14px;background:#fff;color:#25262c;font:600 14px/1.2 ReferenceInter,Inter,Arial,sans-serif}
+ body.has-phone-bar .ai-home .home-quick-actions:has(>:only-child) .home-registration-card{height:auto;min-height:112px}
+}
+@media(max-width:760px){
+ /* teacher's Сурагчид: one card per student instead of a table that scrolled sideways */
+ .teacher-page .teacher-table thead{display:none}
+ .teacher-page .teacher-table,.teacher-page .teacher-table tbody{display:block;white-space:normal}
+ .teacher-page .teacher-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:14px;border-top:1px solid #e6e7e9}
+ .teacher-page .teacher-table tr:first-child{border-top:0}
+ .teacher-page .teacher-table td{padding:0;border:0}
+ .teacher-page .teacher-table td:nth-child(1){grid-column:1/-1}
+ .teacher-page .teacher-table td:nth-child(3){text-align:right}
+ .teacher-page .teacher-table td:nth-child(3):before{content:'Хичээл ';color:#6c717a;font-size:12px}
+ .teacher-page .teacher-table td:nth-child(5){text-align:right}
+ .teacher-page .teacher-table button{min-height:44px;padding:0 14px;border:1px solid #e2e3e8;border-radius:12px;background:#fff;font-size:13px}
+}
+@media(max-width:760px){
+ /* Анги: one card per student, so the status and the balance are seen without scrolling sideways */
+ .crm-grid-wrap:has(tr[data-member]){overflow:visible}
+ .crm-grid:has(tr[data-member]){display:block;min-width:0;width:100%;white-space:normal}
+ .crm-grid:has(tr[data-member]) thead{display:none}
+ .crm-grid:has(tr[data-member]) tbody{display:block}
+ .crm-grid tr[data-member]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:14px;border-bottom:1px solid #e9eaee}
+ .crm-grid tr[data-member]:last-child{border-bottom:0}
+ .crm-grid tr[data-member] td{display:block;width:auto;max-width:none;min-width:0;padding:0!important;border:0;background:none;text-align:left!important;white-space:normal;overflow-wrap:anywhere}
+ .crm-grid tr[data-member] td:is(:nth-child(3),:nth-child(4),:nth-child(7)){text-align:right!important;white-space:nowrap}
+ .crm-grid tr[data-member] td:nth-child(1){order:1;font-size:15px}
+ .crm-grid tr[data-member] td:nth-child(4){order:2;text-align:right}
+ .crm-grid tr[data-member] td:nth-child(2){order:3}
+ .crm-grid tr[data-member] td:nth-child(3){order:4;text-align:right}
+ .crm-grid tr[data-member] td:nth-child(6){order:5}
+ .crm-grid tr[data-member] td:nth-child(7){order:6;text-align:right}
+ .crm-grid tr[data-member] td:nth-child(5){order:7;grid-column:1/-1}
+ .crm-grid tr[data-member] td:nth-child(6):before{content:'Төлсөн ';color:#6c717a}
+ .crm-grid tr[data-member] td:nth-child(7):before{content:'Үлдэгдэл ';color:#6c717a}
+ .crm-grid tr[data-member] td:nth-child(5):before{content:'Төлөх огноо ';color:#6c717a}
+}

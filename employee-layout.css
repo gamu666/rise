@@ -158,6 +158,19 @@ body .task-viewport>#tasks,body.teacher-page .teacher-right>.teacher-priorities{
 .att-kpis article{display:grid;gap:6px;padding:14px;border:1px solid #ffffffda;border-radius:15px;background:#ffffffa6}
 .att-kpis span{color:#77717f;font-size:11px}
 .att-kpis strong{color:#18191a;font-size:20px;font-weight:600;line-height:1.2}
+/* office internet: the person's own state and, for leaders, the registered connections */
+.att-page .att-net{margin:0;display:flex;align-items:center;gap:8px;color:#4f4a58;font-size:12px;line-height:1.5}
+.att-net::before{content:"";width:8px;height:8px;border-radius:50%;background:#c79a3c;flex:none}
+.att-net.on::before{background:#3f8f6f}
+.att-office{display:grid;gap:12px}
+.att-page .att-office h2{margin:0;color:#18191a;font-size:15px;font-weight:600}
+.att-page .att-office p{margin:0;color:#77717f;font-size:12px;line-height:1.5}
+.att-office ul{display:grid;margin:0;padding:0;list-style:none}
+.att-office li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid #f0eef4;color:#3e3a46;font-size:12px}
+.att-office li span{flex:1;min-width:0}
+.att-office li small{display:block;color:#8a8494;font-size:11px}
+.att-office .att-row .att-btn{flex:1}
+.att-office .att-row select{min-height:42px;border-color:#d9d6df;border-radius:12px;background:#fff;font-size:13px}
 .att-table{display:grid}
 .att-tr{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid #f0eef4;color:#3e3a46;font-size:12px;font-variant-numeric:tabular-nums}
 .att-table.team .att-tr{grid-template-columns:minmax(0,2fr) 1fr 1fr 1fr}

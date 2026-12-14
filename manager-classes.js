@@ -168,6 +168,15 @@
       f.paid_on.value = l?.enrolled_at ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date(l.enrolled_at)) : today();
       // a lead keeps its own manager
       if (f.manager) { f.manager.disabled = !!l?.owner_id; f.manager.value = l?.owner_id || (managersOf(g.branch_id).some(p => p.id === S.me.id) ? S.me.id : ''); } };
+    window.RISE_AI?.attach(form, { courses: COURSES, fill: p => {
+      const digits = v => String(v || '').replace(/\D/g, ''), notes = [], same = digits(p.phone).length > 5 && leads.find(l => digits(l.phone) === digits(p.phone));
+      // someone already in Харилцагч is registered from there, so their payment is not counted twice
+      if (f.lead) { f.lead.value = same ? same.id : ''; f.lead.onchange(); if (same) notes.push('Харилцагчийн бүртгэлээс ' + same.name + '-г сонголоо.'); }
+      if (p.name) f.name.value = p.name; if (p.phone) f.phone.value = p.phone; f.fee.value = p.total_fee > 0 ? p.total_fee : '';
+      if (p.paid > 0) f.paid.value = p.paid; if (p.paid_on && p.paid_on <= today()) f.paid_on.value = p.paid_on;
+      if (p.course && p.course !== g.course) notes.push('Анхаар: сургалт нь “' + p.course + '” гэж байна, энэ анги “' + g.course + '”.');
+      return { inputs: { name: f.name, phone: f.phone, total_fee: f.fee, paid: f.paid, paid_on: f.paid_on }, notes };
+    } });
     wire(form, async () => {
       const fee = number(f.fee), paid = number(f.paid) || 0; if (paid > fee) throw Error('Төлсөн дүн нийт төлбөрөөс их байна.');
       const name = f.name.value.trim(), made = await rpc('add_student', { p_name: name, p_phone: phoneOf(f.phone), p_group: g.id, p_fee: fee, p_due: f.due.value || null, p_paid: paid, p_method: f.method.value, p_lead: f.lead?.value || null, p_paid_on: f.paid_on.value, p_manager: f.manager && !f.manager.disabled ? f.manager.value : null });

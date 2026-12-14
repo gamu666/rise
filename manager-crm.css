@@ -41,6 +41,24 @@ dialog.crm-dialog{width:min(520px,calc(100vw - 32px));max-width:min(520px,calc(1
    pinned to the inputs' line box, because Chrome ignores line-height on a select */
 .crm-dialog select{width:100%;min-height:calc(1.6em + 20px)}
 .crm-dialog textarea{resize:vertical;min-height:84px}
+/* AI-аар бөглөх: the box above a registration form (ai-register.js) */
+.ai-fill{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px solid #e6e4ea;border-radius:14px;background:#f6f6f8}
+.crm-dialog .ai-fill textarea{min-height:64px;background:#fff}
+.ai-fill-actions{display:flex;gap:8px}
+.ai-fill .ai-fill-go{background:#18191a;border-color:#18191a;color:#fff}
+.ai-fill p{margin:0;font-size:12px;line-height:1.5;color:#29272f}
+.ai-fill .ai-fill-status.bad{color:#8f4040}
+.ai-fill .ai-fill-hint{color:#77717f;font-size:11px}
+.ai-fill-photo{display:flex;align-items:center;gap:10px;min-width:0;font-size:12px;color:#4f4a58}
+.ai-fill-photo img{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
+.ai-fill-photo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-fill-photo button{width:28px;height:28px;border:0;border-radius:8px;background:#ebeaef;color:#29272f;font:inherit;font-size:16px;line-height:1;cursor:pointer}
+.ai-fill-people{display:flex;flex-wrap:wrap;gap:6px}
+.ai-fill-people span{flex-basis:100%;font-size:12px;color:#4f4a58}
+.ai-fill-people button{padding:7px 11px;border:1px solid #d9d6df;border-radius:10px;background:#fff;color:#29272f;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.ai-fill-people button.used{background:#e2f1ea;border-color:#cfe5da;color:#2f6b55}
+.ai-fill-people button[data-ai=clear]{border-color:transparent;background:transparent;color:#77717f;font-weight:500}
+.crm-dialog .ai-check{outline:2px solid #d9a441;outline-offset:1px}
 .crm-error{margin:0;padding:10px 12px;border-radius:10px;background:#f5e7e7;color:#8f4040;font-size:12px;line-height:1.5}
 .crm-actions{display:flex;flex-wrap:wrap;gap:8px}
 .crm-actions:empty{display:none}

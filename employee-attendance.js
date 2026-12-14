@@ -30,7 +30,7 @@
   const page = document.createElement('section');
   page.className = 'att-page'; page.hidden = true; page.setAttribute('aria-label', 'Цаг бүртгэл');
   host.append(page);
-  const S = { me: null, tab: 'mine', period: 'day', teamPeriod: 'day', branch: '', mine: [], team: [], people: [], problem: '', busy: false, note: '' };
+  const S = { me: null, tab: 'mine', period: 'day', teamPeriod: 'day', branch: '', mine: [], team: [], people: [], problem: '', busy: false, note: '', office: null, offices: [], branches: [] };
   const lvl = () => S.me?.level ?? 0;
   const LOCAL_TABS = ['leave', 'approvals']; // these views load their own data (manager-leave-store.js), not attendance
   // views borrowed from the old popover; kept by reference because every render replaces the page's markup
@@ -81,7 +81,7 @@
       if (!S.me) { S.problem = 'session'; return render(); }
       if (lvl() >= 4 && S.tab === 'mine') S.tab = 'team'; else if (S.tab === 'team' && lvl() < 2) S.tab = 'mine';
       S.problem = '';
-      if (S.tab === 'mine') await loadMine(); else if (S.tab === 'team') await loadTeam();
+      if (S.tab === 'mine') await Promise.all([loadMine(), loadOffice()]); else if (S.tab === 'team') await Promise.all([loadTeam(), loadOffice()]);
     } catch (e) { console.error(e); S.problem = 'offline'; }
     render();
   }
@@ -89,6 +89,20 @@
     const [from] = range('month'), start = from < addDays(today(), -weekday(today())) ? from : addDays(today(), -weekday(today()));
     const { data, error } = await RISE.sb.from('attendance').select('*').eq('user_id', S.me.id).gte('day', start).lte('day', today()).order('day', { ascending: false });
     if (error) throw error; S.mine = data || [];
+  }
+  // Office internet: once a branch has registered its connection, arrival and departure count only from there (the
+  // server checks it in punch()). Nothing is shown while the server does not answer.
+  async function loadOffice() {
+    const status = await RISE.sb.rpc('office_status'); S.office = status.error ? null : status.data;
+    if (S.tab !== 'team' || !S.office) return;
+    const [nets, branches] = await Promise.all([RISE.sb.from('office_networks').select('*').order('created_at'), RISE.sb.from('branches').select('*').order('id')]);
+    S.offices = nets.data || []; S.branches = (branches.data || []).filter(b => b.active !== false && (lvl() >= 4 || b.id === S.me.branch_id));
+  }
+  async function office(work, done) {
+    if (S.busy) return; S.busy = true; render();
+    const { error } = await work();
+    S.busy = false; S.officeNote = error ? error.message || 'Хадгалж чадсангүй.' : done;
+    await load();
   }
   async function loadTeam() {
     const [from, to] = range(S.teamPeriod);
@@ -103,7 +117,7 @@
   async function punch(kind) {
     if (S.busy) return; S.busy = true; render();
     const { data, error } = await RISE.sb.rpc('punch', { p_kind: kind });
-    S.busy = false;
+    await loadOffice().catch(() => {}); S.busy = false;
     if (error) { S.note = error.message || 'Бүртгэж чадсангүй.'; render(); return; }
     S.note = kind === 'in' ? 'Ирсэн цаг бүртгэгдлээ.' : 'Явсан цаг бүртгэгдлээ.';
     S.mine = [data, ...S.mine.filter(r => r.day !== data.day)];
@@ -119,7 +133,7 @@
     page.innerHTML = `<header class="att-head"><div><span class="att-eyebrow">${lvl() >= 4 || S.tab === 'team' || S.tab === 'approvals' ? 'ИРЦИЙН ХЯНАЛТ' : 'МИНИЙ АЖЛЫН ЦАГ'}</span><h1>Цаг бүртгэл</h1><p>${esc(dayTitle(today()))}</p></div>
       ${tabs.length > 1 ? `<div class="att-pills" role="group" aria-label="Цаг бүртгэлийн хэсэг">${tabs.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t}</button>`).join('')}</div>` : ''}</header>
       <div class="att-body">${body}</div>`;
-    page.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.note = ''; if (LOCAL_TABS.includes(S.tab)) render(); else load(); });
+    page.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.note = S.officeNote = ''; if (LOCAL_TABS.includes(S.tab)) render(); else load(); });
     page.querySelector('[data-act=retry]')?.addEventListener('click', load);
     page.querySelector('[data-act=signin]')?.addEventListener('click', () => { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff.html'; });
     page.querySelectorAll('[data-punch]').forEach(b => b.onclick = () => punch(b.dataset.punch));
@@ -127,6 +141,11 @@
     page.querySelectorAll('[data-team-period]').forEach(b => b.onclick = () => { S.teamPeriod = b.dataset.teamPeriod; load(); });
     const br = page.querySelector('[data-branch]'); if (br) br.onchange = () => { S.branch = br.value; render(); };
     page.querySelector('[data-act=refresh]')?.addEventListener('click', load);
+    page.querySelector('[data-act=office-add]')?.addEventListener('click', () => {
+      const branch = Number(page.querySelector('[data-office-branch]')?.value || S.branches[0]?.id), name = S.branches.find(b => b.id === branch)?.name || '';
+      if (confirm(`Та яг одоо ${name}-ийн ажлын Wi-Fi-д холбогдсон уу?\n\nБүртгэсний дараа ${name}-ийн ажилтнууд зөвхөн энэ интернэтээр цагаа бүртгүүлнэ.`)) office(() => RISE.sb.rpc('save_office_network', { p_branch: branch }), name + '-ийн ажлын интернэт бүртгэгдлээ.');
+    });
+    page.querySelectorAll('[data-office-remove]').forEach(b => b.onclick = () => { if (confirm('Энэ интернэтийг хасах уу?')) office(() => RISE.sb.rpc('delete_office_network', { p_id: b.dataset.officeRemove }), 'Интернэтийг хаслаа.'); });
     if (S.tab === 'leave') mountLeave(page.querySelector('.att-leave'));
     if (S.tab === 'approvals') mountApprovals(page.querySelector('.att-approvals'));
   }
@@ -141,6 +160,7 @@
     return `<section class="att-card att-today">
         <div class="att-clock"><div><span>Ирсэн цаг</span><strong>${clock(row?.check_in)}</strong></div><div><span>Явсан цаг</span><strong>${clock(row?.check_out)}</strong></div></div>
         <p class="att-status">${esc(S.note || status)}</p>
+        ${S.office?.required && (S.office.here || !S.note) ? `<p class="att-net${S.office.here ? ' on' : ''}">${S.office.here ? 'Ажлын интернэтэд холбогдсон.' : 'Ажлын интернэтэд холбогдоогүй байна. Ажлын Wi-Fi-д холбогдоод цагаа бүртгүүлнэ үү.'}</p>` : ''}
         <div class="att-actions"><button type="button" class="att-btn dark" data-punch="in" ${row?.check_in || S.busy ? 'disabled' : ''}>Би ирлээ</button><button type="button" class="att-btn" data-punch="out" ${!row?.check_in || S.busy ? 'disabled' : ''}>Би явлаа</button></div>
       </section>
       <div class="att-row"><div class="att-pills" role="group" aria-label="Хугацаа">${[['day', 'Өнөөдөр'], ['week', '7 хоног'], ['month', 'Энэ сар']].map(([k, t]) => `<button type="button" data-period="${k}" aria-pressed="${S.period === k}">${t}</button>`).join('')}</div></div>
@@ -165,7 +185,19 @@
         <button type="button" class="att-btn small" data-act="refresh">Шинэчлэх</button></div>
       <div class="att-kpis three"><article><span>Ажил дээр</span><strong>${here}</strong></article><article><span>Явсан</span><strong>${left}</strong></article><article><span>Ирээгүй</span><strong>${absent}</strong></article></div>
       <section class="att-card"><div class="att-table team" role="table" aria-label="Ажилтнуудын ирц"><div class="att-tr att-th" role="row">${head}</div>
-        ${people.length ? people.map(line).join('') : '<p class="att-empty">Ажилтан олдсонгүй.</p>'}</div></section>`;
+        ${people.length ? people.map(line).join('') : '<p class="att-empty">Ажилтан олдсонгүй.</p>'}</div></section>${officeHtml()}`;
+  }
+
+  function officeHtml() {
+    if (!S.office || !S.branches.length) return '';
+    const on = iso => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date(iso)).replaceAll('-', '.');
+    const who = id => id === S.me.id ? 'Та' : short(S.people.find(p => p.id === id)?.display_name) || 'Удирдлага', branch = id => S.branches.find(b => b.id === id)?.name || 'Салбар ' + id;
+    const open = S.branches.filter(b => !S.offices.some(o => o.branch_id === b.id)).map(b => b.name);
+    return `<section class="att-card att-office" aria-label="Ажлын интернэт"><h2>Ажлын интернэт</h2>
+        <p>${open.length ? esc(open.join(', ')) + ' одоогоор хаанаас ч цагаа бүртгүүлж болно. ' : ''}Ажлын Wi-Fi-г бүртгэвэл ажилтнууд зөвхөн түүгээр цагаа бүртгүүлнэ. Интернэт солигдвол дахин бүртгэнэ.</p>
+        ${S.offices.length ? `<ul>${S.offices.map(o => `<li><span>${esc(branch(o.branch_id))}<small>${esc(who(o.added_by))} бүртгэсэн · ${on(o.created_at)} · ${esc(String(o.net).replace(/\/\d+$/, ''))}</small></span><button type="button" class="att-btn small" data-office-remove="${o.id}" ${S.busy ? 'disabled' : ''}>Хасах</button></li>`).join('')}</ul>` : ''}
+        <div class="att-row">${S.branches.length > 1 ? `<select data-office-branch aria-label="Аль салбарын интернэт">${S.branches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>` : ''}<button type="button" class="att-btn" data-act="office-add" ${S.busy ? 'disabled' : ''}>Энэ интернэтийг бүртгэх</button></div>
+        ${S.officeNote ? `<p role="status">${esc(S.officeNote)}</p>` : ''}</section>`;
   }
 
   // leave requests: the manager pages keep their existing views (own requests; directors also decide incoming ones),

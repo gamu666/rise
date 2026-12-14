@@ -439,6 +439,17 @@
       dialog.close(); say(editing ? 'Хадгаллаа.' : 'Харилцагч нэмэгдлээ.');
     }
     form.onsubmit = e => { e.preventDefault(); save(); };
+    if (!editing) window.RISE_AI?.attach(form, { courses: COURSES, fill: p => {
+      const digits = v => String(v || '').replace(/\D/g, ''), notes = [];
+      form.name.value = p.name || ''; form.phone.value = p.phone || ''; form.course.value = COURSES.includes(p.course) ? p.course : '';
+      if (SOURCES[p.source]) form.source.value = p.source;
+      form.status.value = p.paid > 0 ? 'enrolled' : status; form.amount.value = p.paid > 0 ? p.paid : '';
+      form.paid_on.value = p.paid_on && p.paid_on <= today() ? p.paid_on : today(); form.status.onchange();
+      form.note.value = [p.note, p.total_fee > 0 ? 'Тохирсон нийт төлбөр: ' + p.total_fee.toLocaleString('en-US') + '₮' : ''].filter(Boolean).join('\n');
+      const same = digits(p.phone).length > 5 && S.leads.find(x => digits(x.phone) === digits(p.phone));
+      if (same) notes.push('Анхаар: энэ утсаар ' + same.name + ' аль хэдийн бүртгэлтэй байна.');
+      return { inputs: { name: form.name, phone: form.phone, course: form.course, source: form.source, paid: form.amount, paid_on: form.paid_on }, notes };
+    } });
     dialog.querySelector('[data-act=claim]')?.addEventListener('click', () => save({ owner_id: S.me.id, branch_id: S.me.branch_id }));
     dialog.querySelector('[data-act=delete]')?.addEventListener('click', async () => {
       if (!confirm(l.name + ' харилцагчийг устгах уу? Буцаах боломжгүй.')) return;

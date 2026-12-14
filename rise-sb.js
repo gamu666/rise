@@ -5,7 +5,47 @@
   const KEY = 'sb_publishable_S6UNtZDweK06zFymdMexYQ_s59ljSXH';
   const DOMAIN = 'therise.invalid';            // logins are stored as <login>@therise.invalid; no e-mail is ever sent
   if (!window.supabase?.createClient) { console.error('supabase-js failed to load'); return; }
+
+  // One browser holds one sign-in. When somebody signs in with another account (or signs out) in a second tab, a page
+  // that is still open would go on saving under the wrong person: the server refuses that, and the work looked saved but
+  // was gone after a reload. So an open page remembers whose it is, stops its requests and says so.
+  const PAGE = 'rise-page-uid', signInPage = /\/staff(\.html)?$/.test(location.pathname);
+  const OTHER = 'Энэ хөтөч дээр өөр данс нэвтэрсэн тул хадгалсангүй.', OUT = 'Нэвтрэлт дууссан байна. Дахин нэвтэрнэ үү.';
+  const uidOf = text => { try { return JSON.parse(text || 'null')?.user?.id || null; } catch { return null; } };
+  const signedIn = () => { try { return uidOf(localStorage.getItem('rise-auth')); } catch { return null; } };
+  let pageUid = null;
+  try {
+    if (signInPage) sessionStorage.removeItem(PAGE);
+    else { pageUid = sessionStorage.getItem(PAGE) || signedIn(); if (pageUid) sessionStorage.setItem(PAGE, pageUid); }
+  } catch { /* storage blocked: the server still checks every request */ }
+  function stop(other) {
+    if (document.querySelector('#rise-account-stop') || !document.body) return;
+    const box = document.createElement('dialog'); box.id = 'rise-account-stop'; box.setAttribute('aria-labelledby', 'rise-account-title');
+    box.innerHTML = `<style>#rise-account-stop{width:min(440px,calc(100vw - 32px));box-sizing:border-box;margin:auto;padding:28px;border:1px solid #fff;border-radius:24px;background:#f8fafc;color:#17181c;font:400 14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 24px 70px #17181c38}#rise-account-stop::backdrop{background:#17181c59;backdrop-filter:blur(8px)}#rise-account-stop h2{margin:0 0 10px;font-size:20px;line-height:1.3;font-weight:600;color:inherit}#rise-account-stop p{margin:0 0 12px;color:#50545e}#rise-account-stop button{width:100%;min-height:44px;margin-top:8px;border:0;border-radius:12px;background:#17181c;color:#fff;font:600 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}#rise-account-stop button:focus-visible{outline:2px solid #17181c;outline-offset:3px}</style>
+      <h2 id="rise-account-title">${other ? 'Өөр данс нэвтэрсэн байна' : 'Системээс гарсан байна'}</h2>
+      <p>${other ? 'Энэ хөтөч дээр өөр ажилтан нэвтэрлээ. Буруу хүний нэрээр хадгалахгүйн тулд энэ хуудсыг зогсоолоо.' : 'Энэ хөтөч дээр нэвтрэлт дууссан байна. Үргэлжлүүлэхийн тулд дахин нэвтэрнэ үү.'}</p>
+      ${other ? '<p>Хоёр дансаар зэрэг ажиллах бол нөгөөг нь нууц цонхонд (Ctrl+Shift+N) нээнэ үү.</p>' : ''}<button type="button">${other ? 'Нэвтэрсэн дансаар үргэлжлүүлэх' : 'Нэвтрэх'}</button>`;
+    box.addEventListener('cancel', e => e.preventDefault());
+    // The sign-in page opens the right page for whoever is signed in now.
+    box.querySelector('button').onclick = () => location.assign('staff.html');
+    document.body.append(box); box.showModal();
+  }
+  const check = () => { if (!pageUid) return true; const now = signedIn(); if (now === pageUid) return true; stop(!!now); return false; };
+  const subject = headers => { try { return JSON.parse(atob(new Headers(headers).get('authorization').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || null; } catch { return null; } };
+  async function guardedFetch(input, init) {
+    const address = String(input?.url || input);
+    if (pageUid && /\/(rest|storage|functions)\/v1\//.test(address)) {
+      const sender = subject(init?.headers || input?.headers);
+      if (sender !== pageUid) { stop(!!sender); return new Response(JSON.stringify({ code: 'RISE_ACCOUNT', message: sender ? OTHER : OUT }), { status: 401, headers: { 'content-type': 'application/json' } }); }
+    }
+    return fetch(input, init);
+  }
+  addEventListener('storage', e => { if (e.key === 'rise-auth' || e.key === null) check(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  addEventListener('load', check);
+
   const sb = window.supabase.createClient(URL, KEY, {
+    global: { fetch: guardedFetch },
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'rise-auth' }
   });
 
@@ -81,7 +121,8 @@
   }
 
   async function signOut() {
-    try { await sb.auth.signOut(); } catch { /* offline: local session is cleared anyway */ }
+    pageUid = null; try { sessionStorage.removeItem(PAGE); } catch {}
+    try { await sb.auth.signOut({ scope: 'local' }); } catch { /* offline: local session is cleared anyway */ }
     try { localStorage.removeItem('rise-auth'); } catch {}
   }
 

@@ -51,7 +51,8 @@ assert.ok(!/saveLocal\('rise-added-students'/.test(hub + manager + crm) && !/ris
 for (const page of ['manager.html', 'senior-manager.html', 'branch-director.html', 'general-director.html']) assert.ok(!/hub-register|registration-form|data-hub="register"/.test(read(page)), page + ': old form removed');
 
 // screens built on the real list
-assert.ok(/const tuition=\(\)=>own\(\)\.flatMap\(s=>\(s\.payments/.test(recent), 'recent income lists the recorded tuition');
+assert.ok(/const tuition=\(\)=>all\(\)\.flatMap\(s=>\(s\.payments/.test(recent), 'recent income lists the recorded tuition');
+assert.ok(/const all=.*RISE_TEAM_ROSTER/.test(recent), 'leaders also see the payments of their team');
 assert.ok(/goalOwn=\(\)=>window\.RISE_GOAL_SELF_STUDENTS/.test(goals) && /RISE_MY_TARGETS\?\.revenue\|\|\[1000000,3000000,8000000\]/.test(goals), 'goal chart and rings use own enrolments and the default targets');
 assert.ok(/function goalCurrent\(key\)/.test(manager) && /currentInput\.readOnly=true/.test(manager), 'goal dialog edits the target only');
 console.log('PASS: own enrolments replace sample students, chart, rings, receipts and typed-in counts; nothing invented; empty list safe');

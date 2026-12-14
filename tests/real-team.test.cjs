@@ -29,7 +29,14 @@ for (const name of ['private.sync_channels', 'public.register_web', 'public.crm_
   assert.ok(cut(sql).length > 200 && cut(sql) === cut(schema), name + ' is the same in schema.sql and the migration');
 }
 const income = read('supabase/migrations/2026-12-13-class-income.sql').replace(/\r\n/g, '\n');
-for (const name of ['public.team_ranking', 'public.add_student']) {
+const daily = read('supabase/migrations/2026-12-14-daily-work.sql').replace(/\r\n/g, '\n');
+for (const name of ['private.leads_before_write', 'public.add_student', 'public.update_student', 'public.student_home', 'public.save_certificate', 'private.staff_file(']) {
+  const cut = t => { const a = t.indexOf('create or replace function ' + name); return t.slice(a, t.indexOf('end $$;', a)); };
+  assert.ok(cut(daily).length > 200 && cut(daily) === cut(schema), name + ' is the same in schema.sql and the daily work migration');
+}
+assert.ok(/paid_on > private\.ub_today\(\)/.test(daily) && /Төлсөн огноо/.test(read('manager-crm.js')) && /p_paid_on: f\.paid_on\.value/.test(read('manager-classes.js')), 'the paid day is asked and checked');
+assert.ok(/const markRead = cid => RISE\.sb\.rpc\('mark_read'[^;]*\.then\(/.test(read('employee-side-chat.js')), 'read marks are really sent');
+for (const name of ['public.team_ranking']) {
   const cut = t => { const a = t.indexOf('create or replace function ' + name); return t.slice(a, t.indexOf('end $$;', a)); };
   assert.ok(cut(income).length > 200 && cut(income) === cut(schema), name + ' is the same in schema.sql and the income migration');
 }

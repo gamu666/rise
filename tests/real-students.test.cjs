@@ -52,6 +52,6 @@ for (const page of ['manager.html', 'senior-manager.html', 'branch-director.html
 
 // screens built on the real list
 assert.ok(/const tuition=\(\)=>own\(\)\.flatMap\(s=>\(s\.payments/.test(recent), 'recent income lists the recorded tuition');
-assert.ok(/goalOwn=\(\)=>window\.RISE_GOAL_SELF_STUDENTS/.test(goals) && /const goalTargets=\{revenue:\[1000000,3000000,8000000\]/.test(goals), 'goal chart and rings use own enrolments and the default targets');
+assert.ok(/goalOwn=\(\)=>window\.RISE_GOAL_SELF_STUDENTS/.test(goals) && /RISE_MY_TARGETS\?\.revenue\|\|\[1000000,3000000,8000000\]/.test(goals), 'goal chart and rings use own enrolments and the default targets');
 assert.ok(/function goalCurrent\(key\)/.test(manager) && /currentInput\.readOnly=true/.test(manager), 'goal dialog edits the target only');
 console.log('PASS: own enrolments replace sample students, chart, rings, receipts and typed-in counts; nothing invented; empty list safe');

@@ -3,7 +3,7 @@
 // 8/12 and 26/40 enrolment counts are gone: everything comes from the employee's CRM enrolments (leads marked Элссэн).
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const manager = read('manager.js'), crm = read('manager-crm.js'), recent = read('manager-recent-income.js'), goals = read('manager-goals.js');
+const manager = read('manager.js'), crm = read('manager-crm.js') + read('rise-real.js'), recent = read('manager-recent-income.js'), goals = read('manager-goals.js');
 
 // no sample people or figures left in the employee's own screens
 for (const name of ['Батбаатар Ананд', 'Наранбаатар Номин', 'Даваадорж Тэмүүлэн', 'Алтангэрэл Саруул', 'Ганболд Билгүүн', 'Отгонбаяр Мишээл'])
@@ -17,10 +17,15 @@ assert.ok(!/current:8|current:26/.test(manager), 'week and month enrolments are 
 assert.ok(/sessionStorage\.getItem\('rise-real-v1'\)/.test(manager) && /c\.uid===uid/.test(manager), 'manager.js reads the cache only for the signed-in user');
 assert.ok(/rows\.filter\(r => r\.owner === me\.id\)/.test(crm) && /from\('leads'\)[^\n]*\.eq\('status', 'enrolled'\)/.test(crm) && /from\('student_payments'\)/.test(crm), 'own people only: leads marked Элссэн and class payments');
 assert.ok(/sessionStorage\.getItem\('rise-real-drawn'\) !== me\.id/.test(crm) && /!window\.RISE_REAL_STUDENTS && changed && list\.length/.test(crm), 'one redraw per tab, only when real rows exist');
+// sign-in fills the cache before the dashboard opens, so the first open draws real rows without a reload
+const staff = read('staff.js'), staffPage = read('staff.html');
+assert.ok(/await prepareReal\(p\);location\.replace/.test(staff) && /RISE_REAL\.prepare\(p\)/.test(staff) && /setTimeout\(r,8000\)/.test(staff), 'sign-in loads the rows first, waiting at most 8 s');
+assert.ok(staffPage.indexOf('class-store.js') > staffPage.indexOf('rise-sb.js') && staffPage.indexOf('rise-real.js') > staffPage.indexOf('class-store.js') && staffPage.indexOf('rise-real.js') < staffPage.indexOf('staff.js'), 'sign-in page loads the data code');
+for (const f of ['manager.html', 'senior-manager.html', 'branch-director.html', 'general-director.html']) { const h = read(f); assert.ok(h.includes('rise-real.js') && h.indexOf('rise-real.js') < h.indexOf('manager-crm.js'), f + ' loads rise-real.js before manager-crm.js'); }
 assert.ok(/selected=students\[0\]\?\.id\|\|''/.test(manager), 'an empty list does not stop the page');
 
 // mapping: nothing invented — no end date, group or register number; the one recorded payment is the history
-const src = crm.slice(crm.indexOf('  const ymd ='), crm.indexOf('  async function loadRows'));
+const real = read('rise-real.js'), src = real.slice(real.indexOf('  const ymd ='), real.indexOf('  async function loadRows'));
 const { toStudent, enrolments } = new Function(`const ZONE = 'Asia/Ulaanbaatar';\n${src}\nreturn { toStudent, enrolments };`)();
 const s = toStudent({ id: '0f8e2c1a-9b7d-4c3e-8a1f-2b3c4d5e6f70', name: 'Бат Болд', phone: '99112233', course: 'Экскаватор оператор', amount: 450000, enrolled_at: '2026-11-27T17:30:00Z' });
 assert.equal(s.id, 'CRM-0F8E2C1A9B');

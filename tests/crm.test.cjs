@@ -52,4 +52,9 @@ assert.ok(/m\.period === 'lifetime'/.test(sync), 'post metrics read the lifetime
 assert.ok(/if \(last\?\.ok && Date\.now\(\) - new Date\(last\.updated_at\)\.getTime\(\) < 3600_000\)/.test(sync), 'an open URL cannot make it call Meta more than once an hour after a success');
 // A never-expiring system user token (business portfolio) is exchanged for the page's token on every run (2026-11-22).
 assert.ok(/pageToken = TOKEN;\s*const own = await graph\(PAGE, \{ fields: 'access_token' \}\)\.catch\(\(\) => null\);/.test(sync) && /access_token: pageToken/.test(sync), 'a system user token is swapped for the page token, a page token still works');
+// thousands of leads (speed-up 2026-12-17): list and table draw one page of 100; counts and filters still use every lead
+assert.ok(/const PAGE = 100;/.test(code) && /shown\.slice\(S\.page \* PAGE, S\.page \* PAGE \+ PAGE\)/.test(code) && code.includes('${pagerHtml(total)}'), 'one page of rows is drawn');
+assert.ok(/S\.q = q\.value; S\.page = 0;/.test(code) && /S\.filter = b\.dataset\.filter; S\.page = 0;/.test(code) && /S\.view = b\.dataset\.view; S\.page = 0;/.test(code), 'search, filter and view start again at page one');
+assert.ok(/_F_today = new Intl\.DateTimeFormat/.test(code) && !/const today = \(\) => new Intl/.test(code), 'one date formatter, not one per row');
+assert.ok(/\.crm-pager\{/.test(css), 'pager styled');
 console.log('PASS: CRM list, sortable table, drag-and-drop board, analysis with validated colours and table views, leaders-only marketing with website and Facebook content research');

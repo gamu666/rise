@@ -11,80 +11,13 @@
 // ───────────── Real student list for the other dashboard screens (owner request 2026-11-28 "бодит тоо холбох").
 // Сурагчид, Зорилго, Сүүлийн орлого and the home figures read the global students list that manager.js builds before
 // they run. Here, after sign-in, the people this account is responsible for (row level security decides what is visible)
-// are mapped to that list and kept for this tab in sessionStorage, so manager.js can read them synchronously. The first
-// page of a tab is drawn before they arrive, so it is drawn again once when real rows exist; later changes (a payment in
-// Анги, a lead marked Элссэн) are put into the lists in place: RISE_REFRESH_REAL().
-// Income (owner request 2026-12-13): a person in a class counts with the payments recorded there, on their own dates;
-// everyone else with the amount typed at enrolment. Never both. The server does the same in private.income.
-// Approval (owner request 2026-12-17): only money a leader approved counts (approval / pay_approval = 'approved'); a
-// payment still waiting, or rejected, is kept aside in `waiting` and adds to no total. Rows from before the approval
-// columns existed have none and count as before.
+// are mapped to that list (rise-real.js) and kept for this tab in sessionStorage, so manager.js can read them
+// synchronously. The sign-in page fills that cache before it opens the dashboard; only a dashboard opened in a fresh tab
+// without it is drawn again once when real rows exist. Later changes (a payment in Анги, a lead marked Элссэн) are put
+// into the lists in place: RISE_REFRESH_REAL(). Income and payment-approval rules: rise-real.js (toStudent).
 (() => {
-  if (typeof students === 'undefined' || !window.RISE) return;
-  const KEY = 'rise-real-v1', ZONE = 'Asia/Ulaanbaatar';
-  const ymd = (f => iso => f.format(new Date(iso)).replaceAll('-', '.'))(new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE })); // one formatter for every call
-  const initial = name => ((String(name || '').trim().split(/\s+/).at(-1) || '?')[0] || '?').toUpperCase();
-  // Names arrive from the public registration form and other screens put them into markup, so markup characters go here.
-  const clean = v => String(v ?? '').replace(/[<>&"'`]/g, '').trim();
-  // l: the lead, if there is one; s: the registered student with their classes and payments, if there is one.
-  const toStudent = (l, s = null) => {
-    // someone entered later than they paid (an old student) joined on the day of the first payment
-    const first = (s?.payments || []).map(p => p.paid_on + 'T12:00:00+08:00').sort()[0], joined = s?.created_at, earlier = first && joined && Date.parse(first) < Date.parse(joined) ? first : joined;
-    const at = l?.enrolled_at || earlier || l?.created_at, name = clean(s?.name || l?.name) || 'Нэргүй';
-    const list = (s?.classes || []).map(c => ({ groupId: c.group_id, certificate: c.certificate || null, course: clean(c.course) || '—', registered: ymd(l?.enrolled_at || c.joined_at || at), ends: c.ends ? String(c.ends).replaceAll('-', '.') : '', group: clean(c.name) }))
-      .sort((a, b) => b.registered.localeCompare(a.registered));
-    // a payment has a date, not a time: the time it was recorded is shown when that was the same day
-    const ok = state => (state ?? 'approved') === 'approved';
-    const payments = s ? (s.payments || []).filter(p => ok(p.approval)).map(p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00' }))
-      : Number(l.amount) > 0 && ok(l.pay_approval) ? [{ amount: Number(l.amount), recordedAt: at }] : [];
-    const waiting = s ? (s.payments || []).filter(p => !ok(p.approval)).reduce((n, p) => n + Number(p.amount), 0)
-      : Number(l.amount) > 0 && !ok(l.pay_approval) ? Number(l.amount) : 0;
-    const paid = payments.reduce((n, p) => n + p.amount, 0);
-    // someone who left a class owes nothing more there
-    const total = s ? Math.max(paid, (s.classes || []).filter(c => c.status !== 'left').reduce((n, c) => n + Number(c.fee || 0), 0)) : paid;
-    return { id: l ? 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase() : String(s.login).toUpperCase(), leadId: l?.id || null, name, initial: initial(name),
-      studentId: s?.id || null, groupId: list[0]?.groupId || null, certificate: list[0]?.certificate || null, course: list[0]?.course || clean(l?.course) || '—', registered: ymd(at), enrolledAt: at, ends: list[0]?.ends || '', total, paid, status: 'Суралцаж байгаа', group: list[0]?.group || '',
-      phone: clean(s?.phone || l?.phone), rd: '', payments, waiting, ...(list.length > 1 ? { enrollments: list } : {}) };
-  };
-  // Everyone this account may see, one row per person: who is responsible, the branch and the mapped student.
-  const enrolments = ({ leads, registered, members, groups, payments, methods, certificates = [] }) => {
-    const group = new Map(groups.map(g => [g.id, g])), byLead = new Map(), of = (rows, id) => rows.filter(r => r.student_id === id);
-    const full = registered.map(s => ({ ...s, classes: of(members, s.id).map(m => ({ ...group.get(m.group_id), group_id: m.group_id, certificate: certificates.find(c => c.group_id === m.group_id && c.student_id === s.id) || null, fee: m.fee, status: m.status, joined_at: m.joined_at })),
-      payments: of(payments, s.id).map(p => ({ ...p, method: methods[p.method] || methods.other })) }));
-    full.forEach(s => { if (s.lead_id) byLead.set(s.lead_id, s); });
-    const lead = new Map(leads.map(l => [l.id, l]));
-    return [...full.map(s => ({ owner: s.manager_id, branch: s.branch_id, student: toStudent(lead.get(s.lead_id) || null, s) })),
-      ...leads.filter(l => !byLead.has(l.id)).map(l => ({ owner: l.owner_id, branch: l.branch_id, student: toStudent(l) }))]
-      .sort((a, b) => String(b.student.enrolledAt).localeCompare(String(a.student.enrolledAt)));
-  };
-  async function loadRows() {
-    const { pull, METHODS } = RISE_CLASSES, sb = RISE.sb;
-    const [leads, registered, members, groups, payments, certificates] = await Promise.all([
-      pull(() => sb.from('leads').select('*').eq('status', 'enrolled').order('enrolled_at', { ascending: false }).order('id')),
-      pull(() => sb.from('students').select('id,lead_id,login,name,phone,branch_id,manager_id,created_at').order('id')),
-      pull(() => sb.from('class_members').select('group_id,student_id,status,fee,joined_at').order('student_id').order('group_id')),
-      pull(() => sb.from('class_groups').select('id,name,course,ends').order('id')),
-      pull(() => sb.from('student_payments').select('*').order('paid_on').order('id')),
-      pull(() => sb.from('certificate_orders').select('group_id,student_id,status,fee').order('student_id').order('group_id'))]);
-    return enrolments({ leads, registered, members, groups, payments, certificates, methods: METHODS });
-  }
-  // Leaders also get their team: active lower positions of their branch (the general director: everyone) with each
-  // person's enrolments. manager-team-demo.js hands it to Манай баг, Зорилго, Сурагчид and Багийн амжилт.
-  const TEAM_KEY = 'rise-real-team-v1';
-  async function loadTeam(me, rows, targets) {
-    const [people, branches] = await Promise.all([
-      RISE.sb.from('profiles').select('id,display_name,level,branch_id,active,hidden').eq('active', true),
-      RISE.sb.from('branches').select('*').order('id')
-    ]);
-    if (people.error || branches.error) return null;
-    const names = new Map((branches.data || []).map(b => [b.id, clean(b.name)]));
-    return (people.data || []).filter(p => p.active && !p.hidden && p.level < me.level && (me.level === 4 || p.branch_id === me.branch_id))
-      .sort((a, b) => (a.branch_id || 0) - (b.branch_id || 0) || b.level - a.level || a.display_name.localeCompare(b.display_name, 'mn'))
-      .map(p => { const name = clean(p.display_name); return { id: p.id, name, initial: initial(name.replace(/^[^\s.]{1,3}\.\s*(?=\S)/, '')), rank: p.level, branch: names.get(p.branch_id) || 'Салбар ' + p.branch_id, targets: targetsOf(targets, p.id),
-        students: rows.filter(r => r.owner === p.id).map(r => r.student) }; });
-  }
-  // Targets a leader set (manager-targets.js): [today, this week, this month]; without them the pages use their defaults.
-  const targetsOf = (targets, id) => { const t = targets.find(x => x.profile_id === id); return t ? { revenue: t.revenue.map(Number), students: t.students.map(Number) } : null; };
+  if (typeof students === 'undefined' || !window.RISE || !window.RISE_REAL) return;
+  const { KEY, TEAM_KEY, loadRows, loadTeam, targetsOf } = window.RISE_REAL;
   // Puts new rows into the lists the screens already hold and lets them draw again.
   function apply(list, team) {
     if (window.RISE_ROLE_SET_REAL) window.RISE_ROLE_SET_REAL(list, team || []); else students.splice(0, students.length, ...list);
@@ -130,7 +63,7 @@
   // ───────────── helpers
   const ZONE = 'Asia/Ulaanbaatar';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date());
+  const _F_today = new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }), today = () => _F_today.format(new Date()); // one formatter: a new one per row cost seconds with thousands of leads
   const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
   const _F_dayOf130=new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }),dayOf = iso => _F_dayOf130.format(new Date(iso));
@@ -189,7 +122,7 @@
   window.RISE_NEW_LEAD_HOME = async card => { await ready; if (!S.me || S.problem || !window.RISE_HOME_DOCK?.(dialog, card)) return false; openLead(null, {}); dialog.querySelector('input, select, textarea')?.focus({ preventScroll: true }); return true; };
 
   // ───────────── state and data
-  const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', filter: sessionStorage.getItem('rise-crm-filter') || 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
+  const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', page: 0, filter: sessionStorage.getItem('rise-crm-filter') || 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
   const lvl = () => S.me?.level ?? 0;
   const leader = () => lvl() >= 2;
   // Approves payments (owner choice 2026-12-17): senior managers and branch directors for their branch, the general director for all.
@@ -262,7 +195,7 @@
     page.innerHTML = head + leftHtml() + tabs + body;
     page.querySelector('[data-act=new]').onclick = () => openLead(null);
     page.querySelector('[data-act=left]')?.addEventListener('click', openLeft);
-    page.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; render(); });
+    page.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; S.page = 0; render(); });
     if (S.view === 'insights') { wireFilters(); drawInsights(); }
     else if (S.view === 'marketing') loadMarketing();
     else if (S.view === 'approve') loadApprovals();
@@ -288,18 +221,34 @@
   const COLS = [['name', 'Нэр'], ['phone', 'Утас'], ['course', 'Сургалт'], ['source', 'Эх сурвалж'], ['status', 'Төлөв'], ['owner', 'Хариуцагч'], ['created', 'Бүртгэсэн'], ['amount', 'Төлбөр']];
   const sortValue = (l, k) => k === 'owner' ? (l.owner_id ? short(nameOf(l.owner_id)) : '') : k === 'created' ? l.created_at : k === 'amount' ? Number(l.amount || 0)
     : k === 'status' ? Object.keys(STATUS).indexOf(l.status) : k === 'source' ? (SOURCES[l.source] || l.source || '') : String(l[k] || '').toLowerCase();
+  // Thousands of leads (CRM speed-up 2026-12-17): the list and the table draw one page of PAGE rows; filters, search,
+  // sorting and the counts still use every lead. Drawing all 3,000 rows took 1–1.5 s per click or keystroke.
+  const PAGE = 100;
+  const pagerHtml = total => {
+    if (total <= PAGE) return '';
+    const last = Math.ceil(total / PAGE) - 1, from = S.page * PAGE;
+    return `<nav class="crm-pager" aria-label="Хуудас"><button type="button" data-page="${S.page - 1}" ${S.page ? '' : 'disabled'} aria-label="Өмнөх хуудас">‹ Өмнөх</button>
+      <span>${from + 1}–${Math.min(total, from + PAGE)} / ${total}</span><button type="button" data-page="${S.page + 1}" ${S.page < last ? '' : 'disabled'} aria-label="Дараагийн хуудас">Дараах ›</button></nav>`;
+  };
   function listHtml(asTable) {
     const scope = S.leads.filter(inBranch), q = S.q.trim().toLowerCase();
-    const shown = scope.filter(l => matches(l, S.filter) && (!q || searchText(l).includes(q)));
+    let shown = scope.filter(l => matches(l, S.filter) && (!q || searchText(l).includes(q)));
+    if (asTable) { // each row's sort value is worked out once, not on every comparison
+      const { key, dir } = S.sort, keyed = shown.map(l => [sortValue(l, key), l]);
+      keyed.sort((a, b) => (a[0] > b[0] ? 1 : a[0] < b[0] ? -1 : 0) * dir);
+      shown = keyed.map(x => x[1]);
+    }
+    const total = shown.length;
+    S.page = Math.max(0, Math.min(S.page, Math.ceil(total / PAGE) - 1));
+    const pageRows = shown.slice(S.page * PAGE, S.page * PAGE + PAGE);
     const empty = `<div class="library-empty"><h2>${S.leads.length ? 'Тохирох харилцагч олдсонгүй' : 'Харилцагч бүртгэгдээгүй байна'}</h2><p>${S.leads.length ? 'Шүүлт эсвэл хайлтаа өөрчилж үзээрэй.' : 'Facebook, утас, вэб сайтаар холбогдсон хүмүүсийг “Харилцагч нэмэх” товчоор оруулна. Вэб сайтаар бүртгүүлсэн хүмүүс энд автоматаар орж ирнэ.'}</p></div>`;
     let content;
     if (asTable) {
-      const { key, dir } = S.sort;
-      const rows = shown.slice().sort((a, b) => { const x = sortValue(a, key), y = sortValue(b, key); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+      const { key, dir } = S.sort, rows = pageRows;
       content = rows.length ? `<div class="crm-table-wrap crm-grid-wrap"><table class="crm-table crm-grid"><thead><tr>${COLS.map(([k, v]) => `<th scope="col" aria-sort="${key === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"${k === 'amount' ? ' class="num"' : ''}><button type="button" data-sort="${k}">${v}<span aria-hidden="true">${key === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</span></button></th>`).join('')}</tr></thead>
         <tbody>${rows.map(l => `<tr data-lead="${l.id}" tabindex="0"><td><strong>${esc(l.name)}</strong></td><td>${esc(l.phone || '—')}</td><td>${esc(l.course || '—')}</td><td>${esc(SOURCES[l.source] || l.source)}</td><td><span class="crm-status s-${l.status}">${STATUS[l.status]}</span></td><td>${l.owner_id ? esc(short(nameOf(l.owner_id))) : '<span class="crm-muted">Хариуцагчгүй</span>'}</td><td>${esc(when(l.created_at))}</td><td class="num">${l.amount ? money(l.amount) : '—'}</td></tr>`).join('')}</tbody></table></div>` : empty;
     } else {
-      content = shown.map(l => `<button type="button" class="crm-row" data-lead="${l.id}">
+      content = pageRows.map(l => `<button type="button" class="crm-row" data-lead="${l.id}">
       <span class="crm-avatar s-${l.status}" aria-hidden="true">${esc(initials(l.name))}</span>
       <span class="crm-copy"><strong>${esc(l.name)}</strong><span>${esc([l.course, SOURCES[l.source] || l.source, when(l.created_at)].filter(Boolean).join(' · '))}</span></span>
       ${l.owner_id ? `<span class="crm-owner">${esc(short(nameOf(l.owner_id)))}</span>` : '<span class="crm-owner free">Хариуцагчгүй</span>'}
@@ -308,18 +257,19 @@
     }
     const enrolled = scope.filter(l => l.status === 'enrolled');
     return toolbar() + `<div class="library-categories" role="group" aria-label="Шүүлт">${FILTERS.map(([k, label]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${label} ${scope.filter(l => matches(l, k)).length}</button>`).join('')}</div>
-      <div class="library-results crm-results" aria-live="polite">${content}</div>
+      <div class="library-results crm-results" aria-live="polite">${content}${pagerHtml(total)}</div>
       <footer class="library-footer"><span>${scope.length} харилцагч · ${enrolled.length} элссэн${enrolled.length ? ' · ' + money(enrolled.filter(l => !waitsPay(l)).reduce((n, l) => n + Number(l.amount || 0), 0)) : ''}${enrolled.some(waitsPay) ? ' · батлалт хүлээж буй ' + money(enrolled.filter(waitsPay).reduce((n, l) => n + Number(l.amount || 0), 0)) : ''}</span><span>Шинэчлэгдэх бүрд автоматаар орж ирнэ</span></footer>`;
   }
   function wireSearch() {
     const q = page.querySelector('[data-q]');
-    q.oninput = () => { S.q = q.value; const pos = q.selectionStart; render(); const n = page.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); };
-    const br = page.querySelector('[data-branch]'); if (br) br.onchange = () => { S.branch = br.value; render(); };
+    q.oninput = () => { S.q = q.value; S.page = 0; const pos = q.selectionStart; render(); const n = page.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); };
+    const br = page.querySelector('[data-branch]'); if (br) br.onchange = () => { S.branch = br.value; S.page = 0; render(); };
   }
   function wireList() {
     wireSearch();
-    page.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { S.filter = b.dataset.filter; sessionStorage.setItem('rise-crm-filter', S.filter); render(); });
-    page.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort; S.sort = { key: k, dir: S.sort.key === k ? -S.sort.dir : (k === 'created' || k === 'amount' ? -1 : 1) }; render(); });
+    page.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { S.filter = b.dataset.filter; S.page = 0; sessionStorage.setItem('rise-crm-filter', S.filter); render(); });
+    page.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort; S.sort = { key: k, dir: S.sort.key === k ? -S.sort.dir : (k === 'created' || k === 'amount' ? -1 : 1) }; S.page = 0; render(); });
+    page.querySelectorAll('[data-page]').forEach(b => b.onclick = () => { S.page = Number(b.dataset.page); render(); const box = page.querySelector('.crm-results'); if (box) box.scrollTop = 0; page.querySelector('.crm-results [data-lead]')?.focus({ preventScroll: true }); });
     page.querySelectorAll('[data-lead]').forEach(r => {
       r.onclick = () => openLead(S.leads.find(l => l.id === r.dataset.lead));
       if (r.tagName === 'TR') r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.click(); } };
@@ -476,7 +426,7 @@
       const keep = lead => {
         const i = S.leads.findIndex(x => x.id === lead.id); if (i >= 0) S.leads[i] = lead; else S.leads.unshift(lead); badge();
         // a person just added must be seen in the list, whatever filter or search was on
-        if (!editing) { S.q = ''; if (!matches(lead, S.filter)) S.filter = OPEN.includes(lead.status) ? 'open' : lead.status; sessionStorage.setItem('rise-crm-filter', S.filter); }
+        if (!editing) { S.q = ''; S.page = 0; if (!matches(lead, S.filter)) S.filter = OPEN.includes(lead.status) ? 'open' : lead.status; sessionStorage.setItem('rise-crm-filter', S.filter); }
         // last: the first enrolment of a session may reload the page, so the note is saved before this
         if (lead.status === 'enrolled' || l?.status === 'enrolled') window.RISE_REFRESH_REAL?.();
       };

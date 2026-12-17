@@ -18,13 +18,13 @@
     if (signInPage) sessionStorage.removeItem(PAGE);
     else { pageUid = sessionStorage.getItem(PAGE) || signedIn(); if (pageUid) sessionStorage.setItem(PAGE, pageUid); }
   } catch { /* storage blocked: the server still checks every request */ }
-  function stop(other) {
+  function stop(other, twoStep) {
     if (document.querySelector('#rise-account-stop') || !document.body) return;
     const box = document.createElement('dialog'); box.id = 'rise-account-stop'; box.setAttribute('aria-labelledby', 'rise-account-title');
     box.innerHTML = `<style>#rise-account-stop{width:min(440px,calc(100vw - 32px));box-sizing:border-box;margin:auto;padding:28px;border:1px solid #fff;border-radius:24px;background:#f8fafc;color:#17181c;font:400 14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 24px 70px #17181c38}#rise-account-stop::backdrop{background:#17181c59;backdrop-filter:blur(8px)}#rise-account-stop h2{margin:0 0 10px;font-size:20px;line-height:1.3;font-weight:600;color:inherit}#rise-account-stop p{margin:0 0 12px;color:#50545e}#rise-account-stop button{width:100%;min-height:44px;margin-top:8px;border:0;border-radius:12px;background:#17181c;color:#fff;font:600 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}#rise-account-stop button:focus-visible{outline:2px solid #17181c;outline-offset:3px}</style>
-      <h2 id="rise-account-title">${other ? 'Өөр данс нэвтэрсэн байна' : 'Системээс гарсан байна'}</h2>
-      <p>${other ? 'Энэ хөтөч дээр өөр ажилтан нэвтэрлээ. Буруу хүний нэрээр хадгалахгүйн тулд энэ хуудсыг зогсоолоо.' : 'Энэ хөтөч дээр нэвтрэлт дууссан байна. Үргэлжлүүлэхийн тулд дахин нэвтэрнэ үү.'}</p>
-      ${other ? '<p>Хоёр дансаар зэрэг ажиллах бол нөгөөг нь нууц цонхонд (Ctrl+Shift+N) нээнэ үү.</p>' : ''}<button type="button">${other ? 'Нэвтэрсэн дансаар үргэлжлүүлэх' : 'Нэвтрэх'}</button>`;
+      <h2 id="rise-account-title">${twoStep ? '2 алхамт баталгаажуулалт' : other ? 'Өөр данс нэвтэрсэн байна' : 'Системээс гарсан байна'}</h2>
+      <p>${twoStep ? 'Удирдлагын данс утасны апп дахь 6 оронтой кодоор баталгаажина. Нэвтрэх хуудсанд үүнийг хийгээд үргэлжлүүлнэ үү.' : other ? 'Энэ хөтөч дээр өөр ажилтан нэвтэрлээ. Буруу хүний нэрээр хадгалахгүйн тулд энэ хуудсыг зогсоолоо.' : 'Энэ хөтөч дээр нэвтрэлт дууссан байна. Үргэлжлүүлэхийн тулд дахин нэвтэрнэ үү.'}</p>
+      ${other ? '<p>Хоёр дансаар зэрэг ажиллах бол нөгөөг нь нууц цонхонд (Ctrl+Shift+N) нээнэ үү.</p>' : ''}<button type="button">${twoStep ? 'Баталгаажуулах' : other ? 'Нэвтэрсэн дансаар үргэлжлүүлэх' : 'Нэвтрэх'}</button>`;
     box.addEventListener('cancel', e => e.preventDefault());
     // The sign-in page opens the right page for whoever is signed in now.
     box.querySelector('button').onclick = () => location.assign('staff.html');
@@ -38,7 +38,10 @@
       const sender = subject(init?.headers || input?.headers);
       if (sender !== pageUid) { stop(!!sender); return new Response(JSON.stringify({ code: 'RISE_ACCOUNT', message: sender ? OTHER : OUT }), { status: 401, headers: { 'content-type': 'application/json' } }); }
     }
-    return shared(input, init, address);
+    const r = await shared(input, init, address);
+    // A leader's session that has not passed the two-step code: send them to the sign-in page to finish it.
+    if (r.status === 403 && !signInPage && /\/rest\/v1\//.test(address)) r.clone().text().then(t => { if (/TWO_STEP_REQUIRED/.test(t)) stop(false, true); }, () => {});
+    return r;
   }
   // Many parts of a dashboard ask for the same rows while it opens (the profile list alone ~20 times). Identical reads
   // that start within a few seconds share one request; any write clears the store so a save is never followed by stale rows.
@@ -78,6 +81,7 @@
     if (/network|fetch/i.test(m)) return 'Сүлжээний алдаа. Интернэт холболтоо шалгана уу.';
     if (/should be at least|weak/i.test(m)) return 'Нууц үг хэт сул байна. 8-аас дээш тэмдэгт, үсэг ба тоо холино уу.';
     if (/same.*password|different from the old/i.test(m)) return 'Шинэ нууц үг хуучнаасаа өөр байх ёстой.';
+    if (/TWO_STEP_REQUIRED/.test(m)) return 'Удирдлагын данс 2 алхамт баталгаажуулалтаар нэвтэрнэ.';
     if (/rate limit|too many/i.test(m)) return 'Хэт олон оролдлого. Түр хүлээгээд дахин оролдоно уу.';
     return m || 'Алдаа гарлаа. Дахин оролдоно уу.';
   }
@@ -99,10 +103,58 @@
     return data || null;
   }
 
-  // Opens an account from either tab of the sign-in page: {staff} or {student}.
+  // ── Two-step sign-in for leaders (general director, branch directors, senior managers).
+  // The server answers TWO_STEP_REQUIRED to a leader whose session has not passed the 6-digit code.
+  const isTwoStep = e => /TWO_STEP_REQUIRED/.test(String(e?.message || e || ''));
+  // What the session still needs before data opens: 'verify' (enter today's code), 'setup' (first time) or ''.
+  async function twoStepNeed() {
+    const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) throw new Error(message(error));
+    if (data.currentLevel === 'aal2') return '';
+    if (data.nextLevel === 'aal2') return 'verify';
+    try { await profile(); return ''; } catch (e) { if (isTwoStep(e)) return 'setup'; throw e; }
+  }
+  function codeMessage(error) {
+    const m = String(error?.message || error || '');
+    if (/invalid|expired|code/i.test(m) && !/network|fetch/i.test(m)) return 'Код буруу эсвэл хугацаа нь дууссан. Апп дахь шинэ кодыг оруулна уу.';
+    return message(error);
+  }
+  const cleanCode = code => String(code || '').replace(/\D/g, '');
+  // First time: a new authenticator entry. Returns {id, qr (image address), secret, uri}.
+  async function twoStepStart() {
+    const { data: list } = await sb.auth.mfa.listFactors();
+    for (const f of (list?.all || []).filter(f => f.factor_type === 'totp' && f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'THE RISE', friendlyName: 'THE RISE ' + new Date().toISOString().slice(0, 19) });
+    if (error) throw new Error(message(error));
+    const qr = String(data.totp.qr_code || '');
+    return { id: data.id, qr: qr.startsWith('data:') ? qr : 'data:image/svg+xml;utf-8,' + encodeURIComponent(qr), secret: data.totp.secret, uri: data.totp.uri };
+  }
+  // Checks a 6-digit code. Without factorId the person's existing authenticator is used.
+  async function twoStepVerify(code, factorId) {
+    const c = cleanCode(code);
+    if (c.length !== 6) throw new Error('6 оронтой кодыг оруулна уу.');
+    if (!factorId) {
+      const { data, error } = await sb.auth.mfa.listFactors();
+      if (error) throw new Error(message(error));
+      factorId = data?.totp?.[0]?.id;
+      if (!factorId) throw new Error('Баталгаажуулах апп тохируулаагүй байна.');
+    }
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: c });
+    if (error) throw new Error(codeMessage(error));
+  }
+  // After the two-step check: the account to open, as enter() returns it.
+  async function account() {
+    const p = await profile(), s = p ? null : await student();
+    if (!p && !s) { await sb.auth.signOut(); throw new Error('Энэ данс идэвхгүй байна. Удирдлага эсвэл менежертээ хандана уу.'); }
+    return p ? { staff: p } : { student: s };
+  }
+
+  // Opens an account from either tab of the sign-in page: {staff}, {student} or {twoStep: 'verify'|'setup'}.
   async function enter(login, password) {
     const { error } = await sb.auth.signInWithPassword({ email: toEmail(login), password });
     if (error) throw new Error(message(error));
+    const need = await twoStepNeed();
+    if (need) return { twoStep: need };
     const p = await profile(), s = p ? null : await student();
     if (!p && !s) { await sb.auth.signOut(); throw new Error('Энэ данс идэвхгүй байна. Удирдлага эсвэл менежертээ хандана уу.'); }
     return p ? { staff: p } : { student: s };
@@ -129,8 +181,11 @@
     const { data: { session } } = await sb.auth.getSession();
     if (!session) throw new Error('Нэвтрэх хугацаа дууссан. Дахин нэвтэрнэ үү.');
     if (current !== undefined) {
-      const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: current });
+      // Checked in a separate, unsaved session: signing in again here would drop the two-step level of this one.
+      const check = window.supabase.createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'rise-check' } });
+      const { error } = await check.auth.signInWithPassword({ email: session.user.email, password: current });
       if (error) throw new Error(/invalid/i.test(error.message) ? 'Одоогийн нууц үг буруу байна.' : message(error));
+      await check.auth.signOut({ scope: 'local' }).catch(() => {});
     }
     const { error } = await sb.auth.updateUser({ password: next });
     if (error) throw new Error(message(error));
@@ -143,5 +198,6 @@
     try { localStorage.removeItem('rise-auth'); } catch {}
   }
 
-  window.RISE = { sb, URL, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, student, enter, signIn, changePassword, checkStrength, signOut };
+  window.RISE = { sb, URL, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, student, enter, signIn, changePassword, checkStrength, signOut,
+    isTwoStep, twoStepNeed, twoStepStart, twoStepVerify, account };
 })();

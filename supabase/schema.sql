@@ -44,6 +44,9 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now(),
   constraint profiles_branch_required check (role = 'general_director' or branch_id is not null)
 );
+-- Own title instead of the role name: NULL shows the role name, '' shows none.
+alter table public.profiles add column if not exists position_title text
+  check (position_title is null or char_length(position_title) <= 60);
 
 create or replace function private.touch_updated_at() returns trigger
 language plpgsql set search_path = '' as $$

@@ -113,7 +113,7 @@ function header(rel, home) {
   return `<a class="skip" href="#main">Үндсэн агуулга руу</a>
 <header class="hdr" data-hdr>
  <div class="hdr-pill">
-  <a class="brand" href="${rel}index.html" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.png" alt="THE RISE" width="99" height="33"></a>
+  <a class="brand" href="${rel}index.html" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.webp" alt="THE RISE" width="99" height="33"></a>
   <nav class="nav" id="site-menu" aria-label="Үндсэн цэс">
    <a href="${h}#surgalt">Сургалтууд</a><a href="${h}#davuu">Давуу тал</a><a href="${h}#yavts">Суралцах явц</a><a href="${h}#une">Үнэ</a><a href="${h}#asuult">Асуулт</a>
    <span class="nav-login"><a href="${rel}staff.html#student">${icon('cap')}Сурагч нэвтрэх</a><a href="${rel}staff.html">${icon('brief')}Ажилтан нэвтрэх</a></span>
@@ -279,7 +279,7 @@ function footer(rel, home) {
   return `<footer class="foot" id="holboo">
  <div class="shell">
   <div class="fgrid">
-   <div class="foot-brand"><a href="${rel}index.html" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.png" alt="THE RISE" width="99" height="33"></a><p class="tagline">Таны өсөлт — бидний зорилго.</p><p>${esc(C.org.intro)}</p></div>
+   <div class="foot-brand"><a href="${rel}index.html" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.webp" alt="THE RISE" width="99" height="33"></a><p class="tagline">Таны өсөлт — бидний зорилго.</p><p>${esc(C.org.intro)}</p></div>
    <div><h4>Сургалт</h4><ul>${C.courses.map(c => `<li><a href="${rel}surgalt/${c.slug}.html">${esc(c.name)}</a></li>`).join('')}</ul></div>
    <div><h4>Холбоо барих</h4><ul><li><a href="tel:${C.org.tel}">${C.org.phone}</a></li><li><a href="${C.org.messenger}" target="_blank" rel="noopener">Messenger</a></li><li>${esc(C.org.address)}</li></ul></div>
    <div><h4>Нэвтрэх</h4><ul><li><a href="${rel}staff.html#student">Сурагч</a></li><li><a href="${rel}staff.html">Ажилтан</a></li><li><a href="${h}#burtguuleh">Бүртгүүлэх</a></li></ul></div>

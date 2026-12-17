@@ -75,3 +75,5 @@
 
 :root #overview .work-hub[data-section=ranking] #hub-ranking.team-champions{background:radial-gradient(ellipse at 93% 100%,#22788e 0%,#123d48 36%,#080d10 76%)!important}
 .team-rank-none{padding:18px 16px;border:1px solid #ffffff12;border-radius:20px;background:#ffffff0b;color:#c9d3d6;font-size:13px;line-height:1.5}
+/* 2026-12-17: the list beside the podium runs down to the podium's bottom instead of stopping at a fixed height */
+@container(min-width:851px){.team-list-section{align-self:stretch;max-height:none;min-height:0;contain:size}.team-rank-list{flex:1}}

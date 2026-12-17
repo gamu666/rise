@@ -143,7 +143,7 @@
     page.querySelector('[data-act=refresh]')?.addEventListener('click', load);
     page.querySelector('[data-act=office-add]')?.addEventListener('click', () => {
       const branch = Number(page.querySelector('[data-office-branch]')?.value || S.branches[0]?.id), name = S.branches.find(b => b.id === branch)?.name || '';
-      if (confirm(`Та яг одоо ${name}-ийн ажлын Wi-Fi-д холбогдсон уу?\n\nБүртгэсний дараа ${name}-ийн ажилтнууд зөвхөн энэ интернэтээр цагаа бүртгүүлнэ.`)) office(() => RISE.sb.rpc('save_office_network', { p_branch: branch }), name + '-ийн ажлын интернэт бүртгэгдлээ.');
+      if (confirm(`Та яг одоо ${name}-ийн ажлын интернэтэд (Wi-Fi эсвэл кабель) холбогдсон уу?\n\nБүртгэсний дараа ${name}-ийн ажилтнууд зөвхөн энэ интернэтээр цагаа бүртгүүлнэ.`)) office(() => RISE.sb.rpc('save_office_network', { p_branch: branch }), name + '-ийн ажлын интернэт бүртгэгдлээ.');
     });
     page.querySelectorAll('[data-office-remove]').forEach(b => b.onclick = () => { if (confirm('Энэ интернэтийг хасах уу?')) office(() => RISE.sb.rpc('delete_office_network', { p_id: b.dataset.officeRemove }), 'Интернэтийг хаслаа.'); });
     if (S.tab === 'leave') mountLeave(page.querySelector('.att-leave'));
@@ -160,7 +160,7 @@
     return `<section class="att-card att-today">
         <div class="att-clock"><div><span>Ирсэн цаг</span><strong>${clock(row?.check_in)}</strong></div><div><span>Явсан цаг</span><strong>${clock(row?.check_out)}</strong></div></div>
         <p class="att-status">${esc(S.note || status)}</p>
-        ${S.office?.required && (S.office.here || !S.note) ? `<p class="att-net${S.office.here ? ' on' : ''}">${S.office.here ? 'Ажлын интернэтэд холбогдсон.' : 'Ажлын интернэтэд холбогдоогүй байна. Ажлын Wi-Fi-д холбогдоод цагаа бүртгүүлнэ үү.'}</p>` : ''}
+        ${S.office?.required && (S.office.here || !S.note) ? `<p class="att-net${S.office.here ? ' on' : ''}">${S.office.here ? 'Ажлын интернэтэд холбогдсон.' : 'Ажлын интернэтэд холбогдоогүй байна. Ажлын Wi-Fi эсвэл кабельд холбогдоод цагаа бүртгүүлнэ үү.'}</p>` : ''}
         <div class="att-actions"><button type="button" class="att-btn dark" data-punch="in" ${row?.check_in || S.busy ? 'disabled' : ''}>Би ирлээ</button><button type="button" class="att-btn" data-punch="out" ${!row?.check_in || S.busy ? 'disabled' : ''}>Би явлаа</button></div>
       </section>
       <div class="att-row"><div class="att-pills" role="group" aria-label="Хугацаа">${[['day', 'Өнөөдөр'], ['week', '7 хоног'], ['month', 'Энэ сар']].map(([k, t]) => `<button type="button" data-period="${k}" aria-pressed="${S.period === k}">${t}</button>`).join('')}</div></div>
@@ -194,7 +194,7 @@
     const who = id => id === S.me.id ? 'Та' : short(S.people.find(p => p.id === id)?.display_name) || 'Удирдлага', branch = id => S.branches.find(b => b.id === id)?.name || 'Салбар ' + id;
     const open = S.branches.filter(b => !S.offices.some(o => o.branch_id === b.id)).map(b => b.name);
     return `<section class="att-card att-office" aria-label="Ажлын интернэт"><h2>Ажлын интернэт</h2>
-        <p>${open.length ? esc(open.join(', ')) + ' одоогоор хаанаас ч цагаа бүртгүүлж болно. ' : ''}Ажлын Wi-Fi-г бүртгэвэл ажилтнууд зөвхөн түүгээр цагаа бүртгүүлнэ. Интернэт солигдвол дахин бүртгэнэ.</p>
+        <p>${open.length ? esc(open.join(', ')) + ' одоогоор хаанаас ч цагаа бүртгүүлж болно. ' : ''}Ажлын интернэтийг бүртгэвэл ажилтнууд зөвхөн тэр интернэтээр (Wi-Fi болон кабель хоёулаа) цагаа бүртгүүлнэ. Интернэт солигдвол дахин бүртгэнэ.</p>
         ${S.offices.length ? `<ul>${S.offices.map(o => `<li><span>${esc(branch(o.branch_id))}<small>${esc(who(o.added_by))} бүртгэсэн · ${on(o.created_at)} · ${esc(String(o.net).replace(/\/\d+$/, ''))}</small></span><button type="button" class="att-btn small" data-office-remove="${o.id}" ${S.busy ? 'disabled' : ''}>Хасах</button></li>`).join('')}</ul>` : ''}
         <div class="att-row">${S.branches.length > 1 ? `<select data-office-branch aria-label="Аль салбарын интернэт">${S.branches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>` : ''}<button type="button" class="att-btn" data-act="office-add" ${S.busy ? 'disabled' : ''}>Энэ интернэтийг бүртгэх</button></div>
         ${S.officeNote ? `<p role="status">${esc(S.officeNote)}</p>` : ''}</section>`;

@@ -23,6 +23,8 @@
     plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m15 18-6-6 6-6"/>', send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
     channel: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+    clip: '<path d="m20.5 11.5-8.3 8.3a5.3 5.3 0 0 1-7.5-7.5l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5l7.9-7.9"/>',
+    doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
     group: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 4.5a3 3 0 0 1 0 6M18 14a4 4 0 0 1 3 4v1"/>'
   };
   const svg = (k, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICON[k]}</svg>`;
@@ -41,12 +43,14 @@
       <div class="side-chat-thread-head"><button type="button" class="side-chat-icon" data-act="back" aria-label="Яриануудын жагсаалт руу буцах">${svg('back')}</button><span class="side-chat-thread-who"></span></div>
       <div class="side-chat-msgs" role="log" aria-live="polite"></div>
       <p class="side-chat-note" role="alert" hidden></p>
-      <form class="side-chat-compose"><textarea rows="1" maxlength="4000" placeholder="Зурвас бичих…" aria-label="Зурвас"></textarea><button type="submit" class="side-chat-send" aria-label="Илгээх" disabled>${svg('send')}</button></form>
+      <p class="side-chat-progress" role="status" hidden></p>
+      <form class="side-chat-compose"><div class="side-chat-tools"><button type="button" class="side-chat-tool" data-act="attach" aria-label="Зураг, файл илгээх" title="Зураг, файл">${svg('clip')}</button><input type="file" multiple hidden></div><textarea rows="1" maxlength="4000" placeholder="Зурвас бичих…" aria-label="Зурвас"></textarea><button type="submit" class="side-chat-send" aria-label="Илгээх" disabled>${svg('send')}</button></form>
     </section>`;
   host.append(panel);
   const $ = s => panel.querySelector(s);
   const home = $('.side-chat-home'), list = $('.side-chat-list'), search = $('.side-chat-search input'), thread = $('.side-chat-thread');
-  const msgsBox = $('.side-chat-msgs'), who = $('.side-chat-thread-who'), form = $('.side-chat-compose'), input = form.querySelector('textarea'), sendBtn = form.querySelector('button'), note = $('.side-chat-note');
+  const progress = $('.side-chat-progress'), tools = $('.side-chat-tools'), picker = tools.querySelector('input[type=file]');
+  const msgsBox = $('.side-chat-msgs'), who = $('.side-chat-thread-who'), form = $('.side-chat-compose'), input = form.querySelector('textarea'), sendBtn = form.querySelector('.side-chat-send'), note = $('.side-chat-note');
 
   // ───────────── state
   const S = { me: null, people: new Map(), convs: [], msgs: new Map(), open: null, problem: '' };
@@ -54,8 +58,20 @@
   const nameOf = id => short(person(id)?.display_name) || 'Ажилтан';
   const title = c => c.kind === 'direct' ? nameOf(c.other_id) : c.kind === 'all' ? 'Бүх ажилтан' : c.kind === 'branch' ? (c.title || `Салбар ${c.branch_id}`) : (c.title || 'Бүлэг');
   const subtitle = c => c.kind === 'direct' ? (ROLE[person(c.other_id)?.role] || '') : c.kind === 'all' ? 'Байгууллагын суваг' : c.kind === 'branch' ? 'Салбарын суваг' : `${c.members || ''} гишүүн`;
+  // a person's photo (staff-avatar.js) where they set one; their initials until it loads or when they have none
+  const face = (id, cls = '') => `<span class="side-chat-av${cls}" data-face="${esc(id || '')}" aria-hidden="true">${esc(initials(person(id)?.display_name))}</span>`;
+  function faces(root) {
+    if (!window.RiseAvatar) return;
+    root.querySelectorAll('[data-face]').forEach(async el => {
+      const path = person(el.dataset.face)?.avatar_url; if (!path || el.dataset.shown === path) return;
+      el.dataset.shown = path;
+      const src = await RiseAvatar.url(path); if (!src || !el.isConnected) { delete el.dataset.shown; return; }
+      const img = new Image(); img.alt = ''; img.decoding = 'async';
+      img.onload = () => { el.querySelector('img')?.remove(); el.append(img); el.classList.add('pic'); }; img.src = src;
+    });
+  }
   const avatar = (c, small) => c.kind === 'direct'
-    ? `<span class="side-chat-av${small ? ' s' : ''}" aria-hidden="true">${esc(initials(person(c.other_id)?.display_name))}</span>`
+    ? face(c.other_id, small ? ' s' : '')
     : `<span class="side-chat-av ch${small ? ' s' : ''}" aria-hidden="true">${svg(c.kind === 'group' ? 'group' : 'channel')}</span>`;
 
   async function load() {
@@ -64,7 +80,7 @@
       S.me = await RISE.profile();
       if (!S.me) { S.problem = 'session'; return drawList(); }
       const [people, convs] = await Promise.all([
-        RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden'),
+        RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden,avatar_url'),
         RISE.sb.rpc('my_conversations')
       ]);
       if (convs.error) throw convs.error;
@@ -120,6 +136,7 @@
         ${avatar(c)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(c.last_message_preview || subtitle(c))}</small></span>
         <span class="side-chat-meta"><time>${esc(c.last_message_preview ? listTime(c.last_message_at) : '')}</time>${c.unread && c.id !== S.open ? `<span class="side-chat-badge">${c.unread > 99 ? '99+' : c.unread}</span>` : ''}</span>
       </button>`).join('') || `<div class="side-chat-empty">${q ? 'Тохирох яриа олдсонгүй.' : 'Яриа алга. + дарж эхлүүлнэ үү.'}</div>`;
+    faces(list); emojify(list.querySelectorAll('.side-chat-copy small'));
   }
   list.addEventListener('click', e => {
     const row = e.target.closest('[data-conv]'); if (row) return openThread(row.dataset.conv);
@@ -142,8 +159,11 @@
     if (m.kind === 'system') return sep + `<div class="side-chat-sys">${esc(m.body)} · ${clock(m.created_at)}</div>`;
     const mine = m.sender_id === S.me.id, c = S.convs.find(x => x.id === m.conversation_id);
     const showWho = !mine && c && c.kind !== 'direct' && (!prev || prev.sender_id !== m.sender_id || prev.kind === 'system' || sep);
+    const file = !m.deleted_at && m.attachment && m.attachment.path ? m.attachment : null;
     const body = m.deleted_at ? '<i>Устгагдсан зурвас</i>' : m.kind === 'task' ? `<b>ДААЛГАВАР</b>${esc(m.body)}` : esc(m.body);
-    return sep + `<div class="side-chat-msg${mine ? ' mine' : ''}${m.kind === 'task' ? ' task' : ''}">${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}</span>` : ''}<p>${body}</p><time>${clock(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</time></div>`;
+    const text = file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ' class="tx"' : ''}>${body}</p>`;
+    const group = !mine && c && c.kind !== 'direct';
+    return sep + `<div class="side-chat-msg${mine ? ' mine' : ''}${m.kind === 'task' ? ' task' : ''}${group ? ' grouped' : ''}">${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}</span>${face(m.sender_id, ' s side-chat-face')}` : ''}${file ? fileHtml(file) : ''}${text}<time>${clock(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</time></div>`;
   }
   function paint(cid, toBottom) {
     if (S.open !== cid) return;
@@ -151,8 +171,10 @@
     msgsBox.innerHTML = (items.length >= 60 ? '<button type="button" class="side-chat-older">Өмнөх зурвас</button>' : '')
       + (items.length ? items.map((m, i) => msgHtml(m, items[i - 1])).join('') : '<div class="side-chat-empty">Анхны зурвасаа бичээрэй.</div>');
     if (toBottom || atBottom) msgsBox.scrollTop = msgsBox.scrollHeight;
+    faces(msgsBox); emojify(msgsBox.querySelectorAll('p.tx')); photos(msgsBox, toBottom || atBottom);
   }
   msgsBox.addEventListener('click', async e => {
+    const shown = e.target.closest('[data-file]'); if (shown) return openFile(shown.dataset.file, shown.dataset.name, shown.classList.contains('side-chat-photo'));
     if (!e.target.closest('.side-chat-older')) return;
     const cid = S.open, items = S.msgs.get(cid) || [], h = msgsBox.scrollHeight;
     try { await loadMessages(cid, items[0]?.id); } catch {}
@@ -162,7 +184,7 @@
     const c = S.convs.find(x => x.id === cid); if (!c) return;
     S.open = cid; note.hidden = true;
     who.innerHTML = `${avatar(c, true)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(subtitle(c))}</small></span>`;
-    home.hidden = true; thread.hidden = false;
+    faces(who); home.hidden = true; thread.hidden = false;
     input.value = drafts.get(cid) || ''; grow(); sendBtn.disabled = !input.value.trim();
     msgsBox.innerHTML = '<div class="side-chat-empty">Ачаалж байна…</div>';
     try { if (!S.msgs.has(cid)) await loadMessages(cid); } catch (e) { msgsBox.innerHTML = '<div class="side-chat-empty">Зурвасыг ачаалж чадсангүй.</div>'; return; }
@@ -209,6 +231,93 @@
     drawTotal();
   }
 
+  // ───────────── photos, files and emoji (2026-12-17). Files sit in the private bucket «chat-files» under
+  // <conversation>/<sender>/…; only the conversation's members may open them (supabase/schema.sql, chat_file()).
+  const MAX = 25 * 1024 * 1024, signed = new Map();
+  const isPhoto = f => /^image\/(jpeg|png|webp|gif)$/.test(f.type || '');
+  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.0', '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  function fileHtml(f) {
+    if (isPhoto(f)) {
+      const ratio = f.w && f.h ? ` style="aspect-ratio:${Math.max(0.5, Math.min(2.4, f.w / f.h)).toFixed(3)}"` : '';
+      return `<button type="button" class="side-chat-photo" data-file="${esc(f.path)}" data-name="${esc(f.name)}" aria-label="Зураг томруулах"${ratio}><img alt="" data-path="${esc(f.path)}"></button>`;
+    }
+    return `<button type="button" class="side-chat-file" data-file="${esc(f.path)}" data-name="${esc(f.name)}" aria-label="Файл нээх: ${esc(f.name)}"><span class="ico">${svg('doc')}</span><span class="side-chat-copy"><strong>${esc(f.name)}</strong><small>${esc(kb(Number(f.size) || 0))}</small></span></button>`;
+  }
+  function link(path, name) {
+    const key = path + (name ? '#dl' : ''), hit = signed.get(key);
+    if (hit && hit.until > Date.now()) return Promise.resolve(hit.url);
+    return RISE.sb.storage.from('chat-files').createSignedUrl(path, 3600, name ? { download: name } : undefined)
+      .then(({ data, error }) => { if (error || !data?.signedUrl) return null; signed.set(key, { url: data.signedUrl, until: Date.now() + 3e6 }); return data.signedUrl; }, () => null);
+  }
+  function photos(root, stick) {
+    root.querySelectorAll('img[data-path]:not([src])').forEach(async img => {
+      const src = await link(img.dataset.path); if (!src || !img.isConnected) return;
+      img.onload = () => { img.parentElement.classList.add('ready'); if (stick) msgsBox.scrollTop = msgsBox.scrollHeight; };
+      img.src = src;
+    });
+  }
+  const viewer = document.createElement('dialog');
+  viewer.className = 'side-chat-viewer'; viewer.setAttribute('aria-label', 'Зураг');
+  viewer.innerHTML = '<img alt=""><div class="side-chat-viewer-bar"><a target="_blank" rel="noopener">Татах</a><button type="button" data-close>Хаах</button></div>';
+  document.body.append(viewer);
+  viewer.addEventListener('click', e => { if (e.target === viewer || e.target.closest('[data-close]')) viewer.close(); });
+  async function openFile(path, name, photo) {
+    const tab = photo ? null : window.open('', '_blank');
+    const url = await link(path, photo ? '' : name);
+    if (!url) { tab?.close(); note.textContent = 'Файлыг нээж чадсангүй. Дахин оролдоно уу.'; note.hidden = false; return; }
+    if (!photo) { if (tab) tab.location.href = url; else location.href = url; return; }
+    const img = viewer.querySelector('img'); img.src = url; img.alt = name || '';
+    viewer.querySelector('a').href = (await link(path, name || 'zurag.jpg')) || url;
+    viewer.showModal();
+  }
+  // big photos are made smaller (longest side 1920 px) so the shared space lasts
+  async function prepare(file) {
+    if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)) return { blob: file, type: file.type || 'application/octet-stream' };
+    try {
+      const bitmap = await createImageBitmap(file), scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+      const w = Math.round(bitmap.width * scale), h = Math.round(bitmap.height * scale);
+      if (scale === 1 && file.size < 1.2 * 1048576 && !/heic|heif/.test(file.type)) { bitmap.close?.(); return { blob: file, type: file.type, w, h }; }
+      const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+      const g = canvas.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bitmap, 0, 0, w, h); bitmap.close?.();
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+      return blob ? { blob, type: 'image/jpeg', w, h, rename: true } : { blob: file, type: file.type };
+    } catch { return { blob: file, type: file.type }; }
+  }
+  tools.querySelector('[data-act=attach]').addEventListener('click', () => picker.click());
+  picker.addEventListener('change', async () => {
+    const files = [...picker.files].slice(0, 10); picker.value = '';
+    for (const f of files) if (!(await sendFile(f))) break;
+  });
+  async function sendFile(file) {
+    const cid = S.open; if (!cid || !S.me) return false;
+    note.hidden = true;
+    if (file.size > MAX) { note.textContent = `«${file.name}» 25 MB-аас том байна.`; note.hidden = false; return true; }
+    progress.textContent = `Илгээж байна: ${file.name}`; progress.hidden = false;
+    const ready = await prepare(file);
+    const ext = (ready.rename ? 'jpg' : (/\.([a-z0-9]{1,8})$/i.exec(file.name)?.[1] || 'bin')).toLowerCase();
+    const name = ready.rename ? file.name.replace(/\.[^.]+$/, '') + '.jpg' : file.name;
+    const path = `${cid}/${S.me.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
+    const up = await RISE.sb.storage.from('chat-files').upload(path, ready.blob, { contentType: ready.type, upsert: false });
+    if (up.error) {
+      progress.hidden = true;
+      note.textContent = /row-level|security|policy|403/i.test(up.error.message || '') ? 'Чатын файлын зай дүүрсэн эсвэл энэ ярианд илгээх эрх алга.' : 'Файл илгээгдсэнгүй. Холболтоо шалгаад дахин оролдоно уу.';
+      note.hidden = false; return false;
+    }
+    const photo = isPhoto({ type: ready.type });
+    const attachment = { path, name, size: ready.blob.size, type: ready.type, auto: true, ...(photo && ready.w ? { w: ready.w, h: ready.h } : {}) };
+    const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body: photo ? '📷 Зураг' : '📎 ' + name.slice(0, 200), attachment }).select().single();
+    progress.hidden = true;
+    if (error) { RISE.sb.storage.from('chat-files').remove([path]).then(() => {}, () => {}); note.textContent = 'Илгээгдсэнгүй. Дахин оролдоно уу.'; note.hidden = false; return false; }
+    addMessage(data, true); return true;
+  }
+  // Apple artwork for emoji in messages (manager-chat-emoji.js); the typing box keeps the device's own emoji
+  const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+  function emojify(nodes) { if (typeof RiseEmoji === 'undefined') return; nodes.forEach(n => { if (!n.querySelector('.apple-emoji') && EMOJI.test(n.textContent)) RiseEmoji.render(n); }); }
+  if (typeof window.loadLocal !== 'function') window.loadLocal = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  if (typeof window.saveLocal !== 'function') window.saveLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  if (typeof RiseEmoji !== 'undefined') RiseEmoji.attach(tools, input);
+  window.addEventListener('rise-avatar-change', e => { const p = person(e.detail.id); if (p) { p.avatar_url = e.detail.path; faces(panel); } });
+
   // ───────────── live updates
   let live = false, joined = false;
   function subscribe() {
@@ -254,7 +363,8 @@
     const role = p => [ROLE[p.role], p.branch_id ? `Салбар ${p.branch_id}` : ''].filter(Boolean).join(' · ');
     const draw = () => {
       const s = q.value.trim().toLowerCase();
-      box.innerHTML = people.filter(p => !s || (p.display_name + ' ' + role(p)).toLowerCase().includes(s)).map(p => `<label class="side-chat-person"><input type="checkbox" value="${p.id}" ${picked.has(p.id) ? 'checked' : ''}><span class="side-chat-av s" aria-hidden="true">${esc(initials(p.display_name))}</span><span class="side-chat-copy"><strong>${esc(short(p.display_name))}</strong><small>${esc(role(p))}</small></span></label>`).join('') || '<div class="side-chat-empty">Олдсонгүй</div>';
+      box.innerHTML = people.filter(p => !s || (p.display_name + ' ' + role(p)).toLowerCase().includes(s)).map(p => `<label class="side-chat-person"><input type="checkbox" value="${p.id}" ${picked.has(p.id) ? 'checked' : ''}>${face(p.id, ' s')}<span class="side-chat-copy"><strong>${esc(short(p.display_name))}</strong><small>${esc(role(p))}</small></span></label>`).join('') || '<div class="side-chat-empty">Олдсонгүй</div>';
+      faces(box);
     };
     box.addEventListener('change', e => { const i = e.target; if (!i.matches('input[type=checkbox]')) return; i.checked ? picked.add(i.value) : picked.delete(i.value); titleWrap.hidden = picked.size < 2; go.disabled = !picked.size; go.textContent = picked.size > 1 ? 'Бүлэг үүсгэх' : 'Эхлүүлэх'; });
     q.addEventListener('input', draw); draw();

@@ -496,9 +496,10 @@ VIEWS.accounts = async () => {
   const body = $('#acc-body'); if (!body || S.route !== 'accounts') return;
   if (error) { body.innerHTML = `<div class="card empty"><strong>Ачаалсангүй</strong>${esc(errText(error))}</div>`; return; }
   S.accounts = data;
-  body.innerHTML = `<div class="card" style="padding:4px 8px"><div class="scroll-x"><table class="table"><thead><tr><th>Нэр</th><th>Нэвтрэх нэр</th><th>Албан тушаал</th><th>Салбар</th><th>Төлөв</th><th class="num">Сүүлд нэвтэрсэн</th></tr></thead><tbody>
+  body.innerHTML = `<div class="card" style="padding:4px 8px"><div class="scroll-x"><table class="table"><thead><tr><th>Нэр</th><th>Нэвтрэх нэр</th><th>Албан тушаал</th><th>Салбар</th><th>Төлөв</th><th>2 алхам</th><th class="num">Сүүлд нэвтэрсэн</th></tr></thead><tbody>
     ${data.map(a => `<tr class="click" data-acc="${a.id}"><td><strong>${esc(a.display_name)}</strong></td><td><code>${esc(a.login)}</code></td><td>${esc(ROLE_LABEL[a.role])}</td><td>${esc(branchName(a.branch_id))}</td>
-      <td>${!a.active ? '<span class="chip bad">Хаалттай</span>' : a.must_change_password ? '<span class="chip warn">Анхны нууц үгтэй</span>' : '<span class="chip ok">Идэвхтэй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div></div>`;
+      <td>${!a.active ? '<span class="chip bad">Хаалттай</span>' : a.must_change_password ? '<span class="chip warn">Анхны нууц үгтэй</span>' : '<span class="chip ok">Идэвхтэй</span>'}</td>
+      <td>${a.level < 2 ? '<span class="small muted">—</span>' : a.two_step ? '<span class="chip ok">Тохируулсан</span>' : '<span class="chip warn">Тохируулаагүй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div></div>`;
   body.querySelectorAll('[data-acc]').forEach(r => r.onclick = () => accountForm(S.accounts.find(a => a.id === r.dataset.acc)));
 };
 function roleBranchFields(a) {
@@ -519,7 +520,8 @@ function accountForm(a) {
     ${editing ? '' : '<label class="field"><span>Нэвтрэх нэр</span><input class="input" name="login" required maxlength="32" pattern="[a-z0-9][a-z0-9._-]{1,31}" placeholder="s1.menejer9" autocapitalize="off" spellcheck="false"></label>'}
     ${roleBranchFields(a)}
     ${editing ? `<label class="check"><input type="checkbox" name="active" ${a.active ? 'checked' : ''} ${a.id === S.me.id ? 'disabled' : ''}> Нэвтрэх эрх нээлттэй</label>` : ''}
-    <div class="dlg-foot">${editing && a.id !== S.me.id ? '<button class="btn danger" type="button" id="reset">Нууц үг шинэчлэх</button>' : ''}<button class="btn alt" type="button" data-close>Болих</button><button class="btn" type="submit">${editing ? 'Хадгалах' : 'Үүсгэх'}</button></div></form>`, root => {
+    ${editing && a.two_step && a.id !== S.me.id ? '<p class="small muted" style="margin:10px 0 0">Утсаа солисон, алдсан бол 2 алхамт баталгаажуулалтыг шинэчилнэ. Дараа нэвтрэхдээ шинээр тохируулна.</p>' : ''}
+    <div class="dlg-foot">${editing && a.two_step && a.id !== S.me.id ? '<button class="btn alt" type="button" id="reset-two-step">2 алхамыг шинэчлэх</button>' : ''}${editing && a.id !== S.me.id ? '<button class="btn danger" type="button" id="reset">Нууц үг шинэчлэх</button>' : ''}<button class="btn alt" type="button" data-close>Болих</button><button class="btn" type="submit">${editing ? 'Хадгалах' : 'Үүсгэх'}</button></div></form>`, root => {
     const f = root.querySelector('form');
     const syncBranch = () => { f.branch.disabled = f.role.value === 'general_director'; }; f.role.onchange = syncBranch; syncBranch();
     f.onsubmit = e => { e.preventDefault(); guard(f.querySelector('[type=submit]'), async () => {
@@ -535,6 +537,10 @@ function accountForm(a) {
         await loadPeople(); render(); showSecret('Данс нээгдлээ', login, data);
       }
     }); };
+    root.querySelector('#reset-two-step')?.addEventListener('click', async ev => {
+      if (!confirm(`${a.display_name}-ийн 2 алхамт баталгаажуулалтыг шинэчлэх үү? Одоо нэвтэрсэн төхөөрөмжөөс гаргаж, дараа нэвтрэхэд шинэ утсаараа тохируулна.`)) return;
+      await guard(ev.target, async () => { const { error } = await sb.rpc('admin_reset_two_step', { p_user: a.id }); if (error) return formError(root, errText(error)); dlg.close(); toast('2 алхамыг шинэчиллээ. Дараа нэвтрэхдээ шинээр тохируулна.'); if (S.route === 'accounts') VIEWS.accounts(); });
+    });
     root.querySelector('#reset')?.addEventListener('click', async ev => {
       if (!confirm(`${a.display_name}-ийн нууц үгийг шинэчлэх үү? Одоо нэвтэрсэн төхөөрөмжөөс гаргана.`)) return;
       await guard(ev.target, async () => { const { data, error } = await sb.rpc('admin_reset_password', { p_user: a.id }); if (error) return formError(root, errText(error)); showSecret('Шинэ түр нууц үг', a.login, data); if (S.route === 'accounts') VIEWS.accounts(); });

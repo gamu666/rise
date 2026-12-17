@@ -10,7 +10,7 @@
   const CATEGORY = [['all', 'Бүгд'], ['document', 'Баримт'], ['image', 'Зураг'], ['video', 'Видео'], ['other', 'Бусад']];
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const size = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-  const day = iso => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date(iso)).replaceAll('-', '.');
+  const _F_day13=new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }),day = iso => _F_day13.format(new Date(iso)).replaceAll('-', '.');
   const category = f => f.mime.startsWith('image/') ? 'image' : f.mime.startsWith('video/') ? 'video' : /\.(pdf|docx?|xlsx?|pptx?|txt|csv|rtf|odt)$/i.test(f.name) ? 'document' : 'other';
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6M8 14h8M8 17h5"/></svg>';
   const run = q => RISE_CLASSES.run(q);

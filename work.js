@@ -83,8 +83,13 @@ async function loadTasks() {
 async function loadConvs() { const { data, error } = await sb.rpc('my_conversations'); if (error) throw error; S.convs = data || []; }
 async function loadLeads() {
   if (lvl() < 1) { S.leads = []; return; }
-  const { data, error } = await sb.from('leads').select('*').order('created_at', { ascending: false }).limit(1000);
-  if (error) throw error; S.leads = data;
+  // every lead, 1000 at a time (the API's page size); stopping at 1000 hid older leads and skewed the counts
+  const all = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('leads').select('*').order('created_at', { ascending: false }).order('id').range(from, from + 999);
+    if (error) throw error; all.push(...data); if (data.length < 1000) break;
+  }
+  S.leads = all;
 }
 
 // ───────────────────────── badges & navigation

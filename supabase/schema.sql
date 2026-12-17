@@ -595,6 +595,15 @@ create index if not exists leads_owner_idx on public.leads (owner_id, status);
 alter table public.leads add column if not exists schedule jsonb;
 alter table public.leads drop constraint if exists leads_schedule_array;
 alter table public.leads add constraint leads_schedule_array check (schedule is null or jsonb_typeof(schedule) = 'array');
+-- Enrolment amount approval (2026-12-17, migrations/2026-12-17-payment-approval.sql): existing rows start approved.
+alter table public.leads add column if not exists pay_approval text not null default 'approved';
+alter table public.leads alter column pay_approval set default 'pending';
+alter table public.leads drop constraint if exists leads_pay_approval;
+alter table public.leads add constraint leads_pay_approval check (pay_approval in ('pending', 'approved', 'rejected'));
+alter table public.leads add column if not exists pay_approved_by uuid references public.profiles (id) on delete set null;
+alter table public.leads add column if not exists pay_approved_at timestamptz;
+alter table public.leads add column if not exists pay_reject_reason text check (pay_reject_reason is null or char_length(pay_reject_reason) <= 200);
+create index if not exists leads_pay_pending_idx on public.leads (branch_id) where status = 'enrolled' and pay_approval <> 'approved';
 
 create or replace function private.leads_before_write() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -739,7 +748,37 @@ create policy lead_events_insert on public.lead_events for insert to authenticat
 revoke all on public.lead_events from anon;
 revoke update, delete, truncate on public.lead_events from authenticated;
 
--- Public website registration form (no sign-in). Validates and rate-limits per phone number.
+-- Limits on the public registration form (2026-12-17, migrations/2026-12-17-web-signup-limits.sql): per internet address
+-- 3 in 10 minutes and 10 a day, the whole site 100 an hour. Only address and time are kept, for two days.
+create table if not exists private.web_signups (
+  net cidr,
+  at timestamptz not null default now()
+);
+create index if not exists web_signups_net_idx on private.web_signups (net, at);
+create index if not exists web_signups_at_idx on private.web_signups (at);
+revoke all on private.web_signups from public, anon, authenticated;
+
+create or replace function private.web_signup_gate() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_net cidr := private.client_net();
+begin
+  -- one caller at a time, so parallel requests cannot all slip under the limit together
+  perform pg_advisory_xact_lock(hashtext('rise.web_signup_gate'));
+  if v_net is not null and (
+       (select count(*) from private.web_signups w where w.net = v_net and w.at > now() - interval '10 minutes') >= 3
+    or (select count(*) from private.web_signups w where w.net = v_net and w.at > now() - interval '1 day') >= 10) then
+    raise exception 'Энэ интернэтээс хэт олон бүртгэл илгээгдлээ. Түр хүлээгээд дахин оролдох эсвэл утсаар холбогдоно уу.';
+  end if;
+  if (select count(*) from private.web_signups w where w.at > now() - interval '1 hour') >= 100 then
+    raise exception 'Бүртгэл түр ачаалалтай байна. Хэсэг хүлээгээд дахин оролдох эсвэл утсаар холбогдоно уу.';
+  end if;
+  insert into private.web_signups (net) values (v_net);
+  delete from private.web_signups w where w.at < now() - interval '2 days';
+end $$;
+revoke execute on function private.web_signup_gate() from public, anon, authenticated;
+
+-- Public website registration form (no sign-in). Validates, then the limits above, then per phone number.
 create or replace function public.submit_web_lead(p_name text, p_phone text, p_course text, p_time text default null)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_phone text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
@@ -747,6 +786,7 @@ begin
   if char_length(btrim(coalesce(p_name, ''))) < 2 or v_phone !~ '^[0-9]{8}$' then
     raise exception 'Нэр, 8 оронтой утасны дугаараа шалгана уу.';
   end if;
+  perform private.web_signup_gate();
   if (select count(*) from public.leads where phone = v_phone and created_at > now() - interval '1 day') >= 3 then
     return true;  -- already received; do not create duplicates
   end if;
@@ -817,6 +857,7 @@ begin
     v_plan := v_plan || jsonb_build_array(jsonb_build_object('d', d, 'from', f, 'to', t));
     v_text := v_text || (v_days[d + 1] || ' ' || f || '–' || t);
   end loop;
+  perform private.web_signup_gate();
   if (select count(*) from public.leads where phone = v_phone and created_at > now() - interval '1 day') >= 3 then
     return true;  -- already received today; do not create duplicates
   end if;
@@ -1138,7 +1179,7 @@ begin
     'totals', jsonb_build_object(
       'leads', (select count(*) from created),
       'enrolled', (select count(*) from enrolled),
-      'revenue', (select coalesce(sum(amount), 0) from enrolled),
+      'revenue', (select coalesce(sum(amount) filter (where pay_approval = 'approved'), 0) from enrolled),
       'lost', (select count(*) from created where status = 'lost'),
       'open', (select count(*) from created where status in ('new', 'contacted', 'interested')),
       'uncontacted', (select count(*) from scoped where status = 'new'),
@@ -1151,7 +1192,7 @@ begin
     'by_course', coalesce((select jsonb_agg(jsonb_build_object('course', course, 'leads', leads, 'enrolled', enr, 'revenue', rev) order by leads desc)
         from (select coalesce(course, '—') course, count(*) leads,
                      count(*) filter (where status = 'enrolled') enr,
-                     coalesce(sum(amount) filter (where status = 'enrolled'), 0) rev
+                     coalesce(sum(amount) filter (where status = 'enrolled' and pay_approval = 'approved'), 0) rev
                 from created group by 1) s), '[]'::jsonb),
     'by_day', coalesce((select jsonb_agg(jsonb_build_object('day', d, 'leads', lc, 'enrolled', ec) order by d)
         from (select g::date d,
@@ -1164,14 +1205,14 @@ begin
         from (select p.id, p.display_name, p.role, p.branch_id,
                      (select count(*) from created c where c.owner_id = p.id) leads,
                      (select count(*) from enrolled e where e.owner_id = p.id) enr,
-                     (select coalesce(sum(amount), 0) from enrolled e where e.owner_id = p.id) rev
+                     (select coalesce(sum(amount) filter (where pay_approval = 'approved'), 0) from enrolled e where e.owner_id = p.id) rev
                 from people p) s), '[]'::jsonb),
     'by_branch', case when b is null then coalesce((select jsonb_agg(jsonb_build_object('branch', id, 'name', name,
                                                               'leads', leads, 'enrolled', enr, 'revenue', rev) order by id)
         from (select br.id, br.name,
                      (select count(*) from created c where c.branch_id = br.id) leads,
                      (select count(*) from enrolled e where e.branch_id = br.id) enr,
-                     (select coalesce(sum(amount), 0) from enrolled e where e.branch_id = br.id) rev
+                     (select coalesce(sum(amount) filter (where pay_approval = 'approved'), 0) from enrolled e where e.branch_id = br.id) rev
                 from public.branches br where br.active) s), '[]'::jsonb) end,
     'facebook', jsonb_build_object(
       'connected', exists (select 1 from public.integration_status where key = 'facebook' and ok),
@@ -1330,16 +1371,27 @@ create table if not exists public.student_payments (
   foreign key (group_id, student_id) references public.class_members (group_id, student_id) on delete cascade
 );
 create index if not exists student_payments_member_idx on public.student_payments (student_id, group_id);
+-- Approval (2026-12-17): a manager's payment waits for the branch director / general director; existing rows start approved.
+alter table public.student_payments add column if not exists approval text not null default 'approved';
+alter table public.student_payments alter column approval set default 'pending';
+alter table public.student_payments drop constraint if exists student_payments_approval;
+alter table public.student_payments add constraint student_payments_approval check (approval in ('pending', 'approved', 'rejected'));
+alter table public.student_payments add column if not exists approved_by uuid references public.profiles (id) on delete set null;
+alter table public.student_payments add column if not exists approved_at timestamptz;
+alter table public.student_payments add column if not exists reject_reason text check (reject_reason is null or char_length(reject_reason) <= 200);
+create index if not exists student_payments_pending_idx on public.student_payments (approval) where approval <> 'approved';
 
--- Income, one row per payment. A person in a class counts with the payments recorded there, everyone else with the amount
+-- Income, one row per approved payment. A person in a class counts with the payments recorded there, everyone else with the amount
 -- typed when the lead was marked Элссэн, so the same money is never counted twice. Only functions read this view.
 create or replace view private.income as
   select l.owner_id, l.branch_id, l.amount, (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date as day
     from public.leads l
-   where l.status = 'enrolled' and l.amount > 0 and not exists (select 1 from public.students s where s.lead_id = l.id)
+   where l.status = 'enrolled' and l.amount > 0 and l.pay_approval = 'approved'
+     and not exists (select 1 from public.students s where s.lead_id = l.id)
   union all
   select s.manager_id, s.branch_id, p.amount, p.paid_on
-    from public.student_payments p join public.students s on s.id = p.student_id;
+    from public.student_payments p join public.students s on s.id = p.student_id
+   where p.approval = 'approved';
 revoke all on private.income from public, anon, authenticated;
 
 -- A lead handed to another manager takes its student along, so the income and the student stay with the same person.
@@ -2252,3 +2304,120 @@ create policy messages_update on public.messages for update to authenticated
   using (sender_id = (select auth.uid()) and kind = 'text')
   with check (sender_id = (select auth.uid())
               and (attachment is null or attachment->>'path' like conversation_id::text || '/' || (select auth.uid())::text || '/%'));
+
+-- ───────────────────────────────────────── payment approval (owner request 2026-12-17)
+-- A payment a manager records counts as income only after the branch director (own branch) or the general director
+-- approves it; money a leader records is approved at once. See migrations/2026-12-17-payment-approval.sql.
+-- ───────────── who approves
+create or replace function private.can_approve(b smallint) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles me where me.id = auth.uid() and me.active
+                  and (me.level = 4 or (me.level = 3 and b is not null and me.branch_id = b)))
+$$;
+grant execute on function private.can_approve(smallint) to authenticated;
+
+-- ───────────── class payments: a new row waits unless a leader of that branch recorded it, or it is the enrolment amount a
+-- leader already approved, carried into the class unchanged (add_student from an Элссэн lead). approve_payment sets
+-- 'rise.pay_ok' for its own writes.
+create or replace function private.student_payments_before_insert() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or current_setting('rise.pay_ok', true) = 'on' then return new; end if;  -- SQL editor / trusted caller
+  if private.can_approve((select s.branch_id from public.students s where s.id = new.student_id)) then
+    new.approval := 'approved'; new.approved_by := auth.uid(); new.approved_at := now();
+  elsif exists (select 1 from public.students s join public.leads l on l.id = s.lead_id
+                 where s.id = new.student_id and l.pay_approval = 'approved' and l.amount = new.amount)
+        and not exists (select 1 from public.student_payments p where p.student_id = new.student_id) then
+    -- the first class payment of someone whose enrolment amount a leader already approved, carried over unchanged
+    select 'approved', l.pay_approved_by, coalesce(l.pay_approved_at, now()) into new.approval, new.approved_by, new.approved_at
+      from public.students s join public.leads l on l.id = s.lead_id where s.id = new.student_id;
+  else
+    new.approval := 'pending'; new.approved_by := null; new.approved_at := null;
+  end if;
+  new.reject_reason := null;
+  return new;
+end $$;
+drop trigger if exists student_payments_before_insert on public.student_payments;
+create trigger student_payments_before_insert before insert on public.student_payments
+  for each row execute function private.student_payments_before_insert();
+
+-- ───────────── enrolment amount on a lead: waits again whenever the amount, the paid day or the status changes, unless a
+-- leader of the lead's branch makes the change. Staff cannot set the approval columns themselves.
+create or replace function private.leads_pay_approval() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or current_setting('rise.pay_ok', true) = 'on' then return new; end if;
+  if new.status <> 'enrolled' then
+    new.pay_approval := 'approved'; new.pay_approved_by := null; new.pay_approved_at := null; new.pay_reject_reason := null;
+  elsif tg_op = 'INSERT' or old.status is distinct from 'enrolled' or new.amount is distinct from old.amount
+        or new.enrolled_at is distinct from old.enrolled_at then
+    if private.can_approve(new.branch_id) then
+      new.pay_approval := 'approved'; new.pay_approved_by := auth.uid(); new.pay_approved_at := now();
+    else
+      new.pay_approval := 'pending'; new.pay_approved_by := null; new.pay_approved_at := null;
+    end if;
+    new.pay_reject_reason := null;
+  else
+    new.pay_approval := old.pay_approval; new.pay_approved_by := old.pay_approved_by;
+    new.pay_approved_at := old.pay_approved_at; new.pay_reject_reason := old.pay_reject_reason;
+  end if;
+  return new;
+end $$;
+-- runs after leads_before_write (trigger names fire in alphabetical order), so enrolled_at is already final
+drop trigger if exists leads_pay_approval on public.leads;
+create trigger leads_pay_approval before insert or update on public.leads
+  for each row execute function private.leads_pay_approval();
+
+-- ───────────── waiting list for the approver: everything of the branches they approve that is not approved yet
+-- (rejected rows stay listed so the decision can be changed). Enrolment amounts of people who already have a class
+-- record are left out: their class payments are what counts.
+create or replace function public.pending_payments()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare lvl smallint := private.me_level();
+begin
+  if lvl is null or lvl < 3 then raise exception 'Төлбөрийг салбарын захирал, ерөнхий захирал батална.'; end if;
+  return coalesce((select jsonb_agg(x order by x->>'state', x->>'created_at') from (
+    select jsonb_build_object('kind', 'lead', 'id', l.id, 'name', l.name, 'course', l.course, 'amount', l.amount,
+             'paid_on', (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date, 'method', null,
+             'manager', o.display_name, 'branch', b.name, 'branch_id', l.branch_id, 'created_at', l.updated_at,
+             'state', l.pay_approval, 'reason', l.pay_reject_reason) x
+      from public.leads l left join public.profiles o on o.id = l.owner_id left join public.branches b on b.id = l.branch_id
+     where l.status = 'enrolled' and l.amount > 0 and l.pay_approval <> 'approved' and private.can_approve(l.branch_id)
+       and not exists (select 1 from public.students s where s.lead_id = l.id)
+    union all
+    select jsonb_build_object('kind', 'payment', 'id', p.id, 'name', s.name, 'course', g.name, 'amount', p.amount,
+             'paid_on', p.paid_on, 'method', p.method, 'manager', coalesce(o.display_name, r.display_name),
+             'branch', b.name, 'branch_id', s.branch_id, 'created_at', p.created_at, 'state', p.approval, 'reason', p.reject_reason)
+      from public.student_payments p join public.students s on s.id = p.student_id
+      left join public.class_groups g on g.id = p.group_id left join public.profiles o on o.id = s.manager_id
+      left join public.profiles r on r.id = p.recorded_by left join public.branches b on b.id = s.branch_id
+     where p.approval <> 'approved' and private.can_approve(s.branch_id)
+    limit 500) t), '[]'::jsonb);
+end $$;
+
+-- Approve (p_ok true) or reject with a reason (p_ok false) one payment. p_kind: 'lead' (enrolment amount) or 'payment'.
+create or replace function public.approve_payment(p_kind text, p_id uuid, p_ok boolean, p_reason text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_reason text := nullif(btrim(coalesce(p_reason, '')), '');
+begin
+  if not coalesce(p_ok, false) and v_reason is null then raise exception 'Татгалзах шалтгаанаа бичнэ үү.'; end if;
+  perform set_config('rise.pay_ok', 'on', true);
+  if p_kind = 'lead' then
+    update public.leads l set pay_approval = case when p_ok then 'approved' else 'rejected' end,
+           pay_approved_by = auth.uid(), pay_approved_at = now(), pay_reject_reason = case when p_ok then null else left(v_reason, 200) end
+     where l.id = p_id and l.status = 'enrolled' and private.can_approve(l.branch_id);
+  elsif p_kind = 'payment' then
+    update public.student_payments p set approval = case when p_ok then 'approved' else 'rejected' end,
+           approved_by = auth.uid(), approved_at = now(), reject_reason = case when p_ok then null else left(v_reason, 200) end
+      from public.students s
+     where p.id = p_id and s.id = p.student_id and private.can_approve(s.branch_id);
+  end if;
+  if not found then
+    perform set_config('rise.pay_ok', 'off', true);
+    raise exception 'Төлбөр олдсонгүй эсвэл батлах эрхгүй.';
+  end if;
+  perform set_config('rise.pay_ok', 'off', true);
+end $$;
+
+revoke execute on function public.pending_payments(), public.approve_payment(text, uuid, boolean, text) from public, anon;
+grant execute on function public.pending_payments(), public.approve_payment(text, uuid, boolean, text) to authenticated;

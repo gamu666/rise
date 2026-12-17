@@ -274,3 +274,26 @@ dialog.crm-dialog{width:min(520px,calc(100vw - 32px));max-width:min(520px,calc(1
 .crm-paper[hidden],.crm-known[hidden]{display:none}
 .crm-known{margin:0;padding:8px 10px;border-radius:10px;background:#fbf3e2;color:#6b5016;font-size:12px;line-height:1.5}
 .crm-known button{padding:0;border:0;background:none;color:#18191a;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+/* Payment approval (2026-12-17): waiting / rejected enrolment amounts and the approver's list */
+.crm-status.s-enrolled.wait{background:#fff1d2;color:#6f4b00}
+.crm-pay-note{margin:0 0 6px;padding:10px 12px;border-radius:10px;background:#fff6e2;color:#6f4b00;font-size:12px;line-height:1.5}
+.crm-pay-note.rejected{background:#f5e7e7;color:#8f4040}
+.crm-approve-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.crm-approve-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;border:1px solid #ffffffda;border-radius:15px;background:#ffffffa6}
+.crm-approve-row.rejected{background:#fbf1f1a6}
+.crm-approve-row .crm-copy strong{white-space:normal}
+.crm-pay-reason{font-size:11px;color:#8f4040}
+.crm-approve-acts{display:flex;gap:8px;flex:none}
+.crm-approve-acts .library-upload{min-height:34px;padding:0 14px;font-size:12px}
+.crm-approve-no{min-height:34px;padding:0 14px;border:1px solid #e3dfe8;border-radius:10px;background:#ffffffcc;color:#4f4a58;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.crm-approve-no:hover{background:#fff}
+.crm-approve-why{display:flex;gap:8px;width:100%}
+.crm-approve-why input{flex:1;min-width:0;min-height:34px;padding:0 10px;border:1px solid #e3dfe8;border-radius:10px;font:inherit;font-size:12px;background:#fff}
+.crm-approve-row .crm-error{width:100%}
+.crm-approve-row button:disabled{opacity:.55;cursor:default}
+.crm-approve-acts button,.crm-approve-why button{height:34px;min-height:0;box-sizing:border-box;line-height:1}
+.crm-approve-why button[type=submit]{background:#fff;color:#8f4040;border-color:#ecd3d3;box-shadow:none}
+.crm-approve-why button[type=submit]:hover{background:#f5e7e7}
+.crm-approve-row .crm-copy{min-width:200px}
+.crm-approve-row .crm-copy>span{white-space:normal}
+@media (max-width:600px){.crm-approve-acts{width:100%}.crm-approve-acts button{flex:1}}

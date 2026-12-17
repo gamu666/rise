@@ -118,6 +118,10 @@ begin
   j := public.crm_stats(current_date - 7, current_date, 1::smallint);
   insert into qa values (default, 'branch-2 senior sees only branch 2', (j->>'branch')::int = 2 and (j->'totals'->>'enrolled')::int = 0, j->>'branch');
   perform public.qa_act('zahiral'); j := public.crm_stats(current_date - 7, current_date, null);
+  -- the manager's enrolment amount waits for approval: counted as enrolled, not yet as revenue (2026-12-17)
+  insert into qa values (default, 'GD stats: unapproved amount not revenue', (j->'totals'->>'enrolled')::int = 1 and (j->'totals'->>'revenue')::int = 0, j->'totals'::text);
+  perform public.approve_payment('lead', t, true);
+  j := public.crm_stats(current_date - 7, current_date, null);
   insert into qa values (default, 'GD stats include enrolment', (j->'totals'->>'enrolled')::int = 1 and (j->'totals'->>'revenue')::int = 250000, j->'totals'::text);
   insert into qa values (default, 'GD stats by_branch present', jsonb_array_length(j->'by_branch') = 3, null);
 

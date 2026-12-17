@@ -3,8 +3,10 @@
  const level=window.RISE_CONFIG?.staffLevel;if(![2,3,4].includes(level))return;
  const labels={2:'Ахлах менежер',3:'Салбарын захирал',4:'Ерөнхий захирал'},role=labels[level],all=level===4;
  document.title=role+' — THE RISE OS';
- const label=document.querySelector('.profile small');if(label)label.textContent=role;
- const account=document.querySelector('.workspace-account small');if(account)account.textContent=role;
+ // An account may carry its own title (profiles.position_title); an empty one shows no title at all.
+ let shown=role;try{const t=sessionStorage.getItem('rise-demo-title');if(t!==null)shown=t.trim()}catch(e){}
+ const label=document.querySelector('.profile small');if(label){label.textContent=shown;label.style.display=shown?'':'none'}
+ const account=document.querySelector('.workspace-account small');if(account){account.textContent=shown;account.style.display=shown?'':'none'}
  const home=document.createElement('section');home.id='hub-team';home.className='hub-view team-workspace leadership-home';home.hidden=true;home.setAttribute('role','tabpanel');home.setAttribute('aria-labelledby','team-menu-toggle');document.querySelector('.browser-stage').append(home);
  const menu=document.querySelector('.figma-menu'),teamButton=document.createElement('button');teamButton.type='button';teamButton.id='team-menu-toggle';teamButton.dataset.hub='team';teamButton.setAttribute('role','tab');teamButton.setAttribute('aria-label','Манай баг');teamButton.setAttribute('aria-controls','hub-team');teamButton.setAttribute('aria-selected','false');teamButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/></svg><span class="nav-label">Манай баг</span>';menu.querySelector('[data-hub="ranking"]').after(teamButton);
  const select=workspaceSelect;workspaceSelect=function(key){if(key!=='team')return select(key);select('profile');workspaceShow('hub-team');menu.querySelectorAll('[data-hub]').forEach(b=>b.setAttribute('aria-selected',String(b===teamButton)));};selectHub=workspaceSelect;teamButton.onclick=()=>workspaceSelect('team');

@@ -48,7 +48,7 @@
   const managersOf = branch => S.staff.filter(p => p.level >= 1 && p.level <= 3 && p.branch_id === branch && (p.id === S.me.id || p.level < lvl()));
   const managerOptions = (branch, value, empty) => `<option value="">${empty}</option>` + managersOf(branch).map(p => `<option value="${p.id}" ${p.id === value ? 'selected' : ''}>${esc(short(p.display_name))}</option>`).join('');
   const membersOf = id => S.members.filter(m => m.group_id === id);
-  const paidOf = m => S.payments.filter(p => p.group_id === m.group_id && p.student_id === m.student_id).reduce((n, p) => n + Number(p.amount), 0);
+  const paidOf = m => S.payments.filter(p => p.group_id === m.group_id && p.student_id === m.student_id && p.approval !== 'rejected').reduce((n, p) => n + Number(p.amount), 0);
   const dueOf = m => Math.max(0, Number(m.fee) - paidOf(m));
   async function load() {
     try {
@@ -216,7 +216,7 @@
         <div class="crm-two"><label>Төлөв<select name="status">${options(MEMBER, m.status)}</select></label><label>Нэвтрэх эрх<select name="active"><option value="1">Нээлттэй</option><option value="0" ${m.students.active ? '' : 'selected'}>Хаасан</option></select></label></div>
         ${leader() ? `<label>Хариуцах менежер<select name="manager">${managerOptions(g.branch_id, m.students.manager_id, managersOf(g.branch_id).some(p => p.id === m.students.manager_id) || !m.students.manager_id ? 'Сонгоогүй' : 'Хэвээр үлдээх')}</select></label>` : ''}
         ${ERROR}<button type="submit" class="save-button">Хадгалах</button></form>
-      <section class="class-block"><h3>Төлбөр · ${money(paidOf(m))} / ${money(m.fee)}</h3>${payments.length ? `<ul class="class-payments">${payments.map(p => `<li><span>${day(p.paid_on)} · ${esc(METHODS[p.method] || METHODS.other)}${p.note ? ' · ' + esc(p.note) : ''}</span><b>${money(p.amount)}</b>${leader() ? `<button type="button" data-remove="${p.id}" aria-label="${day(p.paid_on)} өдрийн ${money(p.amount)} төлбөрийг хасах">Хасах</button>` : ''}</li>`).join('')}</ul>` : '<p class="crm-dialog-meta">Төлбөр бүртгээгүй байна.</p>'}
+      <section class="class-block"><h3>Төлбөр · ${money(paidOf(m))} / ${money(m.fee)}</h3>${payments.length ? `<ul class="class-payments">${payments.map(p => `<li><span>${day(p.paid_on)} · ${esc(METHODS[p.method] || METHODS.other)}${p.note ? ' · ' + esc(p.note) : ''}${p.approval === 'pending' ? ' · Батлалт хүлээж буй' : p.approval === 'rejected' ? ' · Татгалзсан' + (p.reject_reason ? ': ' + esc(p.reject_reason) : '') : ''}</span><b>${money(p.amount)}</b>${leader() ? `<button type="button" data-remove="${p.id}" aria-label="${day(p.paid_on)} өдрийн ${money(p.amount)} төлбөрийг хасах">Хасах</button>` : ''}</li>`).join('')}</ul>` : '<p class="crm-dialog-meta">Төлбөр бүртгээгүй байна.</p>'}
         <form class="crm-form" data-pay novalidate><div class="crm-two"><label>Төлсөн дүн<input name="amount" type="number" required min="1" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="day" type="date" required max="${today()}" value="${today()}"></label></div><div class="crm-two"><label>Арга<select name="method">${options(METHODS, 'transfer')}</select></label><label>Тайлбар<input name="note" maxlength="200" placeholder="Заавал биш"></label></div>${ERROR}<button type="submit" class="crm-secondary">Төлбөр бүртгэх</button></form></section>
       ${certificateHtml(m)}
       ${others.length ? `<section class="class-block"><h3>Өөр ангид нэмэх</h3><form class="crm-form" data-join novalidate><div class="crm-two"><label>Анги<select name="group">${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></label><label>Төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label></div>${ERROR}<button type="submit" class="crm-secondary">Ангид нэмэх</button></form></section>` : ''}
@@ -226,7 +226,7 @@
     wire(form('pay'), f => {
       const amount = number(f.amount); if (amount > dueOf(m)) throw Error(dueOf(m) ? 'Үлдэгдэл ' + money(dueOf(m)) + ' байна. Дүнгээ шалгана уу.' : 'Төлбөр бүрэн төлөгдсөн байна.');
       return rpc('record_student_payment', { p_group: g.id, p_student: id, p_amount: amount, p_day: f.day.value, p_method: f.method.value, p_note: f.note.value.trim() || null });
-    }, () => again('Төлбөр бүртгэгдлээ.'));
+    }, made => again('Төлбөр бүртгэгдлээ.' + (made?.approval === 'pending' ? ' Удирдлага батласны дараа орлогод тооцогдоно.' : '')));
     if (form('certificate')) wire(form('certificate'), f => rpc('save_certificate', { p_group: g.id, p_student: id, p_status: f.status.value, p_print_name: f.print.value.trim(), p_fee: number(f.fee), p_paid_on: f.day.value, p_method: f.method.value }), () => again('Сертификатын мэдээлэл хадгалагдлаа.'));
     if (others.length) wire(form('join'), f => rpc('save_class_member', { p_group: f.group.value, p_student: id, p_fee: number(f.fee), p_due: null, p_status: 'active' }), () => again('Ангид нэмэгдлээ.'));
     wire(form('reset'), () => rpc('reset_student_password', { p_student: id }), made => credentials(m.students.name, made));

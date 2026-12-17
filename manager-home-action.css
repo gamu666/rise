@@ -17,3 +17,10 @@
 .ai-home.has-registration-card .ai-composer{bottom:36px}
 .ai-home.has-registration-card .ai-status{bottom:10px}
 .ai-home.has-registration-card .home-quick-actions{bottom:108px}
+/* 2026-12-17: forms opened from the home cards sit in the AI area, above the cards, in place of the greeting and the prompt */
+.ai-home.flow-open>.ai-welcome,.ai-home.flow-open>.ai-composer,.ai-home.flow-open>.ai-status,.ai-home.flow-open>.rise-home-face,.ai-home.flow-open>.ai-activity,.ai-home.flow-open>.ai-messages{visibility:hidden}
+.ai-home .home-flow{position:absolute;z-index:4;top:22px;left:50%;transform:translateX(-50%);width:min(546px,calc(100% - 64px));bottom:184px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.ai-home .home-flow[hidden]{display:none}
+.ai-home .home-flow>dialog.home-docked{position:static;inset:auto;display:block;width:100%;max-width:none;max-height:none;margin:0;transform:none;box-sizing:border-box;box-shadow:0 10px 30px #1c1b2414;animation:none}
+.ai-home .home-flow>dialog.home-docked:not([open]){display:none}
+@media(max-width:760px){.ai-home .home-flow{width:calc(100% - 32px);top:14px}}

@@ -179,6 +179,8 @@
 
   async function newLead(name = '') { show(); await ready; if (S.me && !S.problem) openLead(null, { name }); }
   window.RISE_NEW_LEAD = newLead;
+  // the home card «Шинэ бүртгэл үүсгэх» opens this form in the home AI area (manager-home-action.js)
+  window.RISE_NEW_LEAD_HOME = async card => { await ready; if (!S.me || S.problem || !window.RISE_HOME_DOCK?.(dialog, card)) return false; openLead(null, {}); dialog.querySelector('input, select, textarea')?.focus({ preventScroll: true }); return true; };
 
   // ───────────── state and data
   const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', filter: sessionStorage.getItem('rise-crm-filter') || 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };

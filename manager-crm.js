@@ -19,7 +19,7 @@
 (() => {
   if (typeof students === 'undefined' || !window.RISE) return;
   const KEY = 'rise-real-v1', ZONE = 'Asia/Ulaanbaatar';
-  const ymd = iso => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date(iso)).replaceAll('-', '.');
+  const ymd = (f => iso => f.format(new Date(iso)).replaceAll('-', '.'))(new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE })); // one formatter for every call
   const initial = name => ((String(name || '').trim().split(/\s+/).at(-1) || '?')[0] || '?').toUpperCase();
   // Names arrive from the public registration form and other screens put them into markup, so markup characters go here.
   const clean = v => String(v ?? '').replace(/[<>&"'`]/g, '').trim();
@@ -127,8 +127,8 @@
   const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date());
   const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
-  const dayOf = iso => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date(iso));
-  const clock = iso => new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+  const _F_dayOf130=new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }),dayOf = iso => _F_dayOf130.format(new Date(iso));
+  const _F_clock131=new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: false }),clock = iso => _F_clock131.format(new Date(iso));
   const fmtDay = d => { const t = today(); if (d === t) return 'Өнөөдөр'; if (d === addDays(t, -1)) return 'Өчигдөр'; const [y, m, dd] = d.split('-').map(Number); return `${m} сарын ${dd}` + (y !== Number(t.slice(0, 4)) ? `, ${y}` : ''); };
   const md = d => { const [, m, dd] = d.split('-').map(Number); return m + '/' + dd; };
   const when = iso => { const d = dayOf(iso); return d === today() ? 'Өнөөдөр ' + clock(iso) : fmtDay(d); };
@@ -201,7 +201,8 @@
       if (S.me.level < 1) { S.problem = 'role'; return; }
       const [people, leads, branches] = await Promise.all([
         RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden').eq('active', true),
-        RISE.sb.from('leads').select('*').order('created_at', { ascending: false }).limit(1000),
+        // every lead, 1000 at a time: with only the newest 1000 the counts and lists were wrong once there were more
+        RISE_CLASSES.pull(() => RISE.sb.from('leads').select('*').order('created_at', { ascending: false }).order('id')).then(data => ({ data }), error => ({ error })),
         RISE.sb.from('branches').select('*').order('id')
       ]);
       if (leads.error) throw leads.error;

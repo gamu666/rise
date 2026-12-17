@@ -4,7 +4,7 @@
  const labels={tasks:'Ажил',revenue:'Орлого'},sortLabels={tasks:'Ажлаар',revenue:'Орлогоор'},periodLabels={day:'Өнөөдөр',week:'Энэ 7 хоног',month:'Энэ сар'};
  let period=loadLocal('rise-team-period','month');if(!periodLabels[period])period='month';
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
- const dayKey=date=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}).format(date);
+ const _F_dayKey7=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}),dayKey=date=>_F_dayKey7.format(date);
  function range(){const end=dayKey(new Date()),d=new Date(end+'T00:00:00Z');if(period==='week')d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));if(period==='month')d.setUTCDate(1);return {start:d.toISOString().slice(0,10),end}}
  function rangeLabel(){const {start,end}=range();return period==='day'?end.replaceAll('-','.'):period==='month'?end.slice(0,4)+' · '+end.slice(5,7)+' САР':start.replaceAll('-','.')+' — '+end.replaceAll('-','.')}
  const inRange=value=>{const key=dayKey(new Date(value)),{start,end}=range();return key>=start&&key<=end;};

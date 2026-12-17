@@ -10,8 +10,8 @@
   // ───────────── helpers
   const ZONE = 'Asia/Ulaanbaatar';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const dayOf = iso => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date(iso));
-  const clock = iso => new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+  const _F_dayOf13=new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }),dayOf = iso => _F_dayOf13.format(new Date(iso));
+  const _F_clock14=new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: false }),clock = iso => _F_clock14.format(new Date(iso));
   const today = () => dayOf(new Date().toISOString());
   const yesterday = () => dayOf(new Date(Date.now() - 864e5).toISOString());
   const dayLabel = d => d === today() ? 'Өнөөдөр' : d === yesterday() ? 'Өчигдөр' : `${Number(d.slice(5, 7))} сарын ${Number(d.slice(8))}`;

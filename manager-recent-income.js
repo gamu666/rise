@@ -5,7 +5,7 @@
  const key='rise-income-receipts';let receipts=loadLocal(key,[]);if(!Array.isArray(receipts))receipts=[];
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const fmt=new Intl.DateTimeFormat('mn-MN',{timeZone:'Asia/Ulaanbaatar',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
- const dateKey=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}).format(d);
+ const _F_dateKey8=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}),dateKey=d=>_F_dateKey8.format(d);
  const card=document.createElement('section');card.className='recent-income';card.setAttribute('aria-label','Сүүлийн орлого');viewport.prepend(card);
  const dialog=document.createElement('dialog');dialog.className='recent-income-dialog';dialog.setAttribute('aria-labelledby','recent-income-title');document.body.append(dialog);
  const own=()=>window.RISE_GOAL_SELF_STUDENTS?.()||students;

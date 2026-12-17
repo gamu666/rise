@@ -270,16 +270,7 @@ dialog.crm-dialog{width:min(520px,calc(100vw - 32px));max-width:min(520px,calc(1
 .crm-kind button strong{font-size:14px;line-height:19px;color:inherit}
 .crm-kind button small{font-size:11px;line-height:15px;color:#77717f}
 .crm-kind button[aria-checked=true]{background:#fff;color:#18191a;box-shadow:0 1px 3px #1c1b2414,0 0 0 1px #e6e4ea}
-.crm-old{display:grid;gap:10px;margin-top:8px}
-.crm-old[hidden]{display:none}
-.crm-old-search{display:grid;gap:6px}
-.crm-old-list{display:grid;gap:6px;max-height:340px;overflow-y:auto;overscroll-behavior:contain}
-.crm-old-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border:1px solid #e6e4ea;border-radius:12px;background:#fff;color:#18191a;font:inherit;text-align:left;cursor:pointer}
-.crm-old-row:hover,.crm-old-row:focus-visible{border-color:#cfccd6;background:#fafafb}
-.crm-old-row span{display:grid;min-width:0}
-.crm-old-row strong{overflow:hidden;font-size:13px;line-height:18px;white-space:nowrap;text-overflow:ellipsis}
-.crm-old-row small{overflow:hidden;color:#77717f;font-size:11px;line-height:15px;white-space:nowrap;text-overflow:ellipsis}
-.crm-old-row em{flex:none;padding:3px 8px;border-radius:999px;background:#f1f1f4;color:#4f4a58;font-size:10.5px;font-style:normal;font-weight:600}
-.crm-old-empty{margin:4px 2px;color:#77717f;font-size:12px;line-height:1.5}
+.crm-paper{margin:0 0 6px;padding:8px 10px;border-radius:10px;background:#f1f1f4;color:#4f4a58;font-size:12px;line-height:1.5}
+.crm-paper[hidden],.crm-known[hidden]{display:none}
 .crm-known{margin:0;padding:8px 10px;border-radius:10px;background:#fbf3e2;color:#6b5016;font-size:12px;line-height:1.5}
 .crm-known button{padding:0;border:0;background:none;color:#18191a;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}

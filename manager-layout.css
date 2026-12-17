@@ -147,8 +147,8 @@
 }
 /* Reference composition: 1081 × 709. Coordinates scale together rather than
    allowing old widget sizes to dictate the page. */
-@font-face{font-family:RiseInter;src:url('assets/inter-400.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:RiseInter;src:url('assets/inter-500.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:RiseInter;src:url('assets/inter-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:RiseInter;src:url('assets/inter-500.woff2') format('woff2');font-weight:500;font-display:swap}
 :root{--ref-u:clamp(.85px,min(.0925vw,.141vh),1.5px)}
 :root[data-theme=light]{--layout-text:#111b25;--layout-muted:#818a98;--layout-rule:#71849b22;--layout-accent:#5648fa;--layout-selected:#f7fbfd;--layout-page:#dbe7f4}
 :root[data-theme=light] body{background:linear-gradient(125deg,#cce4ef 0%,#d8e5f4 51%,#f0e9f8 100%)!important}

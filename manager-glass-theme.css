@@ -1,5 +1,5 @@
 /* Shared photo + glass presentation. Replace only --dashboard-wallpaper to change the BG. */
-:root{--dashboard-wallpaper:url('assets/glass-dunes-bg.png');--glass-panel:rgba(255,255,255,.34);--glass-edge:rgba(255,255,255,.86);--glass-card:rgba(255,255,255,.91);--frame-gap:24px}
+:root{--dashboard-wallpaper:url('assets/glass-dunes-bg.webp');--glass-panel:rgba(255,255,255,.34);--glass-edge:rgba(255,255,255,.86);--glass-card:rgba(255,255,255,.91);--frame-gap:24px}
 html{background:#a4a4a4}
 body{background:#a4a4a4 var(--dashboard-wallpaper) center/cover fixed no-repeat!important;color:#191a1b}
 .os-shell{background:var(--glass-panel)!important;border:1px solid var(--glass-edge);border-radius:34px!important;box-shadow:0 24px 70px #00000020,inset 0 1px 0 #ffffff66;backdrop-filter:blur(22px) saturate(115%);-webkit-backdrop-filter:blur(22px) saturate(115%);overflow:hidden}

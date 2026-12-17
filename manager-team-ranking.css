@@ -18,7 +18,7 @@
 .team-member-name{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:17px 14px;text-align:left;background:transparent;color:white;border:0;scale:1!important}
 .team-avatar{display:inline-grid;place-items:center;width:46px;height:46px;flex:none;overflow:hidden;border-radius:50%;background:#e8edf0;color:#24272e;font-weight:600}
 .team-avatar img{width:100%;height:100%;object-fit:cover}
-.team-illustration{background-image:url('assets/student-avatars-2d.png');background-size:300% 200%;background-position:var(--avatar-x) var(--avatar-y);background-repeat:no-repeat}
+.team-illustration{background-image:url('assets/student-avatars-2d.webp');background-size:300% 200%;background-position:var(--avatar-x) var(--avatar-y);background-repeat:no-repeat}
 .team-member-copy{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
 .team-member-copy>strong{font-size:14px;line-height:21px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .team-role{font-size:11px;line-height:17px;color:#9cabb9;font-weight:400}

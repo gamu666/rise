@@ -1,4 +1,4 @@
-@font-face{font-family:ReferenceInter;src:url('assets/inter-600.ttf');font-weight:600;font-display:swap}
+@font-face{font-family:ReferenceInter;src:url('assets/inter-600.woff2');font-weight:600;font-display:swap}
 .teacher-page{--ink:#202124;--muted:#71757d;--accent:#151718;font-size:14px;line-height:1.5;color:var(--ink);padding:20px}
 .teacher-page button,.teacher-page input,.teacher-page select,.teacher-page textarea{font-size:13px}.teacher-page button{transition:background .16s,box-shadow .16s}.teacher-page button:hover{filter:none}.teacher-page h1,.teacher-page h2,.teacher-page h3{color:#202124;letter-spacing:-.35px}.teacher-page p,.teacher-page small{color:#70757d}.teacher-page strong{font-weight:600}.teacher-page svg{width:20px;height:20px}.teacher-page [hidden]{display:none!important}
 .teacher-shell{height:calc(100dvh - 40px);display:grid;grid-template-columns:246px minmax(0,1fr) 326px;gap:0;border:1px solid #ffffffed;border-radius:34px;background:#ffffff36;box-shadow:0 24px 70px #00000020;backdrop-filter:blur(22px) saturate(115%);-webkit-backdrop-filter:blur(22px) saturate(115%);overflow:hidden;position:relative}

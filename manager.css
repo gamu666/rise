@@ -135,10 +135,10 @@ body,[data-theme=dark] body,[data-theme=night] body{background:var(--canvas);bac
 .task-viewport .tasks-column>h2:before{backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px)}
 .task-viewport .tasks-column>h2:after{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 /* Figma task component — native 328px card / 388px viewport geometry. */
-@font-face{font-family:RiseInter;src:url('assets/inter-300.ttf');font-weight:300;font-display:swap}
-@font-face{font-family:RiseInter;src:url('assets/inter-400.ttf');font-weight:400;font-display:swap}
-@font-face{font-family:RiseInter;src:url('assets/inter-500.ttf');font-weight:500;font-display:swap}
-@font-face{font-family:RiseInter;src:url('assets/inter-600.ttf');font-weight:600;font-display:swap}
+@font-face{font-family:RiseInter;src:url('assets/inter-300.woff2');font-weight:300;font-display:swap}
+@font-face{font-family:RiseInter;src:url('assets/inter-400.woff2');font-weight:400;font-display:swap}
+@font-face{font-family:RiseInter;src:url('assets/inter-500.woff2');font-weight:500;font-display:swap}
+@font-face{font-family:RiseInter;src:url('assets/inter-600.woff2');font-weight:600;font-display:swap}
 @media(min-width:901px){.workspace{grid-template-columns:minmax(0,1fr) 404px}}
 .task-viewport{background:#ededed;border-radius:30px;font-family:RiseInter,Inter,sans-serif}
 .task-viewport .tasks-column>h2{font-family:inherit;font-size:42px;font-weight:600;line-height:1.4;letter-spacing:0;padding:24px 34px 24px;display:flex;align-items:center;gap:14px}

@@ -181,7 +181,7 @@
   window.RISE_NEW_LEAD = newLead;
 
   // ───────────── state and data
-  const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', filter: 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
+  const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', filter: sessionStorage.getItem('rise-crm-filter') || 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
   const lvl = () => S.me?.level ?? 0;
   const leader = () => lvl() >= 2;
   const nameOf = id => S.people.get(id)?.display_name || '—';
@@ -301,7 +301,7 @@
   }
   function wireList() {
     wireSearch();
-    page.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { S.filter = b.dataset.filter; render(); });
+    page.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { S.filter = b.dataset.filter; sessionStorage.setItem('rise-crm-filter', S.filter); render(); });
     page.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort; S.sort = { key: k, dir: S.sort.key === k ? -S.sort.dir : (k === 'created' || k === 'amount' ? -1 : 1) }; render(); });
     page.querySelectorAll('[data-lead]').forEach(r => {
       r.onclick = () => openLead(S.leads.find(l => l.id === r.dataset.lead));
@@ -422,9 +422,14 @@
       const q = editing ? RISE.sb.from('leads').update(row).eq('id', l.id).select().single() : RISE.sb.from('leads').insert(row).select().single();
       const { data, error: err } = await q;
       if (err) { busy(false); return fail(problemText(err)); }
-      if (data.status === 'enrolled' || l?.status === 'enrolled') window.RISE_REFRESH_REAL?.();
       opt.saved?.();
-      const keep = lead => { const i = S.leads.findIndex(x => x.id === lead.id); if (i >= 0) S.leads[i] = lead; else S.leads.unshift(lead); badge(); };
+      const keep = lead => {
+        const i = S.leads.findIndex(x => x.id === lead.id); if (i >= 0) S.leads[i] = lead; else S.leads.unshift(lead); badge();
+        // a person just added must be seen in the list, whatever filter or search was on
+        if (!editing) { S.q = ''; if (!matches(lead, S.filter)) S.filter = OPEN.includes(lead.status) ? 'open' : lead.status; sessionStorage.setItem('rise-crm-filter', S.filter); }
+        // last: the first enrolment of a session may reload the page, so the note is saved before this
+        if (lead.status === 'enrolled' || l?.status === 'enrolled') window.RISE_REFRESH_REAL?.();
+      };
       if (note) {
         const { error: nerr } = await RISE.sb.from('lead_events').insert({ lead_id: data.id, kind: 'note', body: note });
         if (nerr) {

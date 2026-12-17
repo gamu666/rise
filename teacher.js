@@ -10,7 +10,7 @@
  // `courses` keeps its identity: teacher-common.js and teacher-support.js hold a reference to the same list.
  const courses=[];let state={status:'loading',branch:'',lessons:[],assignments:[],schedule:[],attendance:[],submissions:[],progress:[],practice:[],exams:[],leaves:[],notices:[]};
  const store=()=>window.RISE_CLASSES.teacher,course=id=>courses.find(c=>c.id===id),courseLessons=id=>state.lessons.filter(l=>l.courseId===id),readyLessons=id=>courseLessons(id).filter(l=>l.status==='ready');
- const submission=(a,studentId)=>state.submissions.find(s=>s.assignmentId===a.id&&s.studentId===studentId),ungraded=a=>(course(a.courseId)?.students||[]).filter(s=>!submission(a,s.id)?.review);
+ const submission=(a,studentId)=>state.submissions.find(s=>s.assignmentId===a.id&&s.studentId===studentId),waiting=a=>a.due>=today()&&ungraded(a).length===(course(a.courseId)?.students||[]).length,ungraded=a=>(course(a.courseId)?.students||[]).filter(s=>!submission(a,s.id)?.review);
  const page=document.querySelector('#teacher-content'),dialog=document.querySelector('#teacher-dialog');let view='home',chosenCourse=null,lessonFilter='all',assignmentFilter='all',query='',studentCourse='all',thread=null,cleanup=[],loadedAt=0;
  let toastTimer;function toast(message){const n=document.querySelector('.teacher-toast');n.textContent=message;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,3200);}
  const empty=(title,description,action='')=>'<div class="teacher-empty"><strong>'+esc(title)+'</strong>'+esc(description)+(action||'')+'</div>';
@@ -80,8 +80,8 @@
  }
  function renderAssignments(){
   if(problem())return problemCard();
-  const list=state.assignments.filter(a=>assignmentFilter==='all'||ungraded(a).length).reverse();
-  const card=a=>{const c=course(a.courseId),left=ungraded(a).length;return '<article class="teacher-assignment"><header><h3>'+esc(a.title)+'</h3><span class="teacher-tag '+(left?'pending':'ready')+'">'+(left?left+' шалгах':'Шалгасан')+'</span></header><p>'+esc(a.description)+'</p><footer><span>'+esc(c.name+' · '+c.group)+'<br>Дуусах · '+esc(a.due)+' · '+(c.students.length-left)+'/'+c.students.length+' үнэлсэн</span><button class="teacher-button" data-submissions="'+esc(a.id)+'">Үнэлгээ →</button></footer></article>';};
+  const list=state.assignments.filter(a=>assignmentFilter==='all'||ungraded(a).length&&!waiting(a)).reverse();
+  const card=a=>{const c=course(a.courseId),left=ungraded(a).length;return '<article class="teacher-assignment"><header><h3>'+esc(a.title)+'</h3><span class="teacher-tag '+(left?waiting(a)?'':'pending':'ready')+'">'+(left?waiting(a)?'Хийж байна':left+' шалгах':'Шалгасан')+'</span></header><p>'+esc(a.description)+'</p><footer><span>'+esc(c.name+' · '+c.group)+'<br>Дуусах · '+esc(a.due)+' · '+(c.students.length-left)+'/'+c.students.length+' үнэлсэн</span><button class="teacher-button" data-submissions="'+esc(a.id)+'">Үнэлгээ →</button></footer></article>';};
   return '<div class="teacher-filter-bar">'+segment('Даалгаврын шүүлтүүр','assignment-filter',[['all','Бүх даалгавар'],['pending','Шалгах']],assignmentFilter)+button('+ Даалгавар өгөх','assignment','teacher-dark')+'</div><div class="teacher-assignment-list">'+(list.length?list.map(card).join(''):'<div class="teacher-empty-card">'+empty(assignmentFilter==='pending'?'Шалгах даалгавар алга':'Даалгавар өгөөгүй байна','Ангиа сонгоод заавар, дуусах хугацааг бичихэд ангийн зараар сурагчдад хүрнэ.',button('+ Даалгавар өгөх','assignment'))+'</div>')+'</div>';
  }
  // Ангийн зар: one-way messages from the teacher to everybody in the group (students read them on their own page).
@@ -122,7 +122,7 @@
    e.preventDefault();const type=f.type.value,file=type==='file'?f.upload.files[0]:null,url=f.url.value.trim(),title=f.title.value.trim(),keep=type==='file'&&existing?.type==='file'&&!!existing.filePath;
    const issue=lessonProblem({title,type,url,file,keep})||(file?window.RISE_CLASSES.fileProblem(file):'');if(issue){form.querySelector('.teacher-form-error').textContent=issue;return;}
    const courseId=existing?.courseId||f.courseId.value,stay=!file&&!url&&keep;
-   submit(form,()=>store().saveLesson({id:existing?.id,courseId,title,type,section:f.section.value.trim(),description:f.description.value.trim(),status:f.status.value,url:url?safeUrl(url):'',filePath:stay?existing.filePath:'',fileName:stay?existing.fileName:'',mime:stay?existing.mime:'',oldFile:existing?.filePath||''},file),'Хичээл хадгалагдлаа.',()=>{chosenCourse=courseId;view='courses';});
+   submit(form,()=>store().saveLesson({id:existing?.id,courseId,title,type,section:f.section.value.trim(),description:f.description.value.trim(),status:f.status.value,url:url?safeUrl(url):'',filePath:stay?existing.filePath:'',fileName:stay?existing.fileName:'',mime:stay?existing.mime:'',oldFile:existing?.filePath||''},file),f.status.value==='ready'?'Хичээл хадгалагдлаа. Сурагчдад харагдана.':'Ноорогт хадгаллаа. Сурагчдад харуулах бол «Нийтлэх» дарна уу.',()=>{chosenCourse=courseId;view='courses';});
   };
   form.querySelector('[data-delete]')?.addEventListener('click',()=>{dialog.close();confirmRemove('"'+existing.title+'" хичээлийг устгах уу? Сурагчдын үзсэн тэмдэглэгээ хамт устна.',()=>store().deleteLesson(existing),'Хичээл устгагдлаа.');});
  }

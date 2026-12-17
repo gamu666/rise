@@ -17,13 +17,13 @@
   button.setAttribute('aria-label',labels[key]);menu.append(button);
  }
  rail.querySelector('[data-hub=revenue]').hidden=true;
- const brand=rail.querySelector('.brand');brand.replaceChildren();const logo=new Image();logo.src='assets/figma/rise.png';logo.alt='THE RISE';brand.append(logo);
+ const brand=rail.querySelector('.brand');brand.replaceChildren();const logo=new Image();logo.src='assets/figma/rise.webp';logo.alt='THE RISE';brand.append(logo);
  // Source dividers (55:417 / 55:451), not extra panel borders.
  for(const name of ['top','bottom']){const line=document.createElement('span');line.className='sidebar-rule sidebar-rule-'+name;line.setAttribute('aria-hidden','true');rail.append(line)}
  const account=document.querySelector('.workspace-account');
  const profileButton=account.querySelector('.profile');
  const role=profileButton.querySelector('small');role.textContent='Сургалтын Менежер';role.parentElement.prepend(role);
- if(!loadLocal('rise-profile-photo',null))profileButton.querySelector('img').src='assets/figma/profile-avatar.png';
+ if(!loadLocal('rise-profile-photo',null))profileButton.querySelector('img').src='assets/figma/profile-avatar.webp';
  const online=document.createElement('span');online.className='profile-online';online.setAttribute('aria-hidden','true');profileButton.append(online);
  document.querySelector('.profile-menu').append(account.querySelector('.workspace-appearance'));
  const swipe=document.createElement('div');swipe.className='logout-swipe';swipe.innerHTML='<span class="logout-copy" aria-hidden="true"><small>СИСТЕМЭЭС</small><strong>ГАРАХ</strong></span><div class="logout-thumb" role="slider" tabindex="0" aria-label="Системээс гарахын тулд баруун тийш чирнэ үү" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Баруун тийш чирж гарна"><img class="logout-knob" src="assets/figma/logout-knob.svg" alt=""><span class="logout-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div>';
@@ -41,12 +41,12 @@
  thumb.addEventListener('blur',()=>{if(!dragging&&!done)resetSwipe()});
  const home=document.createElement('section');home.className='ai-home';home.innerHTML='<div class="ai-welcome"><h1>Тавтай морил!</h1><p>Өнөөдрийн ажилд тань юугаар туслах вэ?</p></div><form class="ai-composer"><label class="sr-only" for="rise-ai-prompt">Хийх ажлаа бичих</label><textarea id="rise-ai-prompt" rows="1" placeholder="Хийх ажлаа бичээрэй…" required></textarea><button type="submit" aria-label="Илгээх"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><p class="ai-status" role="status"></p>';{const greet=window.riseGreetName?riseGreetName():'';if(greet)home.querySelector('.ai-welcome h1').textContent='Тавтай морил, '+greet+'!';}
  document.querySelector('#hub-profile').append(home);
- const prompt=home.querySelector('textarea'),sendButton=home.querySelector('button[type=submit]');const syncSend=()=>{sendButton.disabled=!prompt.value.trim()};prompt.addEventListener('input',syncSend);syncSend();
+ const prompt=home.querySelector('textarea'),sendButton=home.querySelector('button[type=submit]');const syncSend=()=>{sendButton.disabled=!prompt.value.trim()};prompt.addEventListener('input',syncSend);syncSend();prompt.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!sendButton.disabled)home.querySelector('form').requestSubmit();}};
  home.querySelector('form').onsubmit=e=>{e.preventDefault();if(!prompt.value.trim())return;const text=prompt.value.trim();if(window.RISE_PLAN_NEW?.(text)){prompt.value='';syncSend();}};
  const files=document.createElement('section');files.className='file-home';files.hidden=true;files.innerHTML='<h1>Файлууд</h1><p>Файлын хэсгийг дараагийн шатанд холбоно.</p>';document.querySelector('#hub-profile').append(files);
  const select=workspaceSelect;workspaceSelect=function(key){select(key);home.hidden=false;files.hidden=true};selectHub=workspaceSelect;
  const tasks=document.querySelector('.tasks-column');tasks.querySelector('h2').childNodes.forEach(n=>{if(n.nodeType===3)n.textContent='Миний ажлууд '});
- tasks.querySelector('.task-monocle').src='assets/figma/monocle.png';
+ tasks.querySelector('.task-monocle').src='assets/figma/monocle.webp';
  const add=document.querySelector('#add-self-task');add.textContent='Шинэ ажил үүсгэх';tasks.insertBefore(add,tasks.querySelector('.task-stack'));
  const stack=document.querySelector('.task-stack');
  // The first three demo records occupy the three slots shown in the source.

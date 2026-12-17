@@ -1,7 +1,7 @@
 /* Figma 94:351. Source widths: sidebar 266, center 783, tasks 384. */
 :root{--student-blue:#4164c8;--student-blue-gradient:linear-gradient(120deg,#336bb5,#4164c8 24%,#6148ea 50%,#7d1fef 75%,#a715e4)}
 .os-shell{background:#f5f5f5!important;isolation:isolate}
-.os-shell:before{inset:0!important;background:url('assets/figma/home-bg.png') center/117.79% 100% no-repeat!important;opacity:.31!important;overflow:hidden}
+.os-shell:before{inset:0!important;background:url('assets/figma/home-bg.webp') center/117.79% 100% no-repeat!important;opacity:.31!important;overflow:hidden}
 .os-shell>.students-bg{display:none}
 .os-shell>.students-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .students-bg img{position:absolute;max-width:none;pointer-events:none}

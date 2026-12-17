@@ -53,7 +53,7 @@
   const msgsBox = $('.side-chat-msgs'), who = $('.side-chat-thread-who'), form = $('.side-chat-compose'), input = form.querySelector('textarea'), sendBtn = form.querySelector('.side-chat-send'), note = $('.side-chat-note');
 
   // ───────────── state
-  const S = { me: null, people: new Map(), convs: [], msgs: new Map(), open: null, problem: '' };
+  const S = { me: null, people: new Map(), convs: [], msgs: new Map(), reads: new Map(), open: null, problem: '' };
   const person = id => S.people.get(id);
   const nameOf = id => short(person(id)?.display_name) || 'Ажилтан';
   const title = c => c.kind === 'direct' ? nameOf(c.other_id) : c.kind === 'all' ? 'Бүх ажилтан' : c.kind === 'branch' ? (c.title || `Салбар ${c.branch_id}`) : (c.title || 'Бүлэг');
@@ -102,7 +102,9 @@
     [...S.msgs.keys()].forEach(id => { if (id !== cid) S.msgs.delete(id); });
     await reloadConvs();
     if (!cid || S.open !== cid) return;
+    await loadReads(cid); if (S.open !== cid) return;
     const items = S.msgs.get(cid) || [], last = items[items.length - 1]?.id;
+    paint(cid);
     if (!last) { try { await loadMessages(cid); } catch { return; } return paint(cid, true); }
     const { data } = await RISE.sb.from('messages').select('*').eq('conversation_id', cid).gt('id', last).order('id').limit(200);
     const fresh = (data || []).filter(m => !items.some(x => x.id === m.id));
@@ -169,7 +171,7 @@
     if (S.open !== cid) return;
     const items = S.msgs.get(cid) || [], atBottom = msgsBox.scrollHeight - msgsBox.scrollTop - msgsBox.clientHeight < 80;
     msgsBox.innerHTML = (items.length >= 60 ? '<button type="button" class="side-chat-older">Өмнөх зурвас</button>' : '')
-      + (items.length ? items.map((m, i) => msgHtml(m, items[i - 1])).join('') : '<div class="side-chat-empty">Анхны зурвасаа бичээрэй.</div>');
+      + (items.length ? items.map((m, i) => msgHtml(m, items[i - 1]) + seenHtml(cid, items, i)).join('') : '<div class="side-chat-empty">Анхны зурвасаа бичээрэй.</div>');
     if (toBottom || atBottom) msgsBox.scrollTop = msgsBox.scrollHeight;
     faces(msgsBox); emojify(msgsBox.querySelectorAll('p.tx')); photos(msgsBox, toBottom || atBottom);
   }
@@ -187,7 +189,8 @@
     faces(who); home.hidden = true; thread.hidden = false;
     input.value = drafts.get(cid) || ''; grow(); sendBtn.disabled = !input.value.trim();
     msgsBox.innerHTML = '<div class="side-chat-empty">Ачаалж байна…</div>';
-    try { if (!S.msgs.has(cid)) await loadMessages(cid); } catch (e) { msgsBox.innerHTML = '<div class="side-chat-empty">Зурвасыг ачаалж чадсангүй.</div>'; return; }
+    try { await Promise.all([S.msgs.has(cid) ? null : loadMessages(cid), loadReads(cid)]); } catch (e) { msgsBox.innerHTML = '<div class="side-chat-empty">Зурвасыг ачаалж чадсангүй.</div>'; return; }
+    if (S.open !== cid) return;
     paint(cid, true);
     if (c.unread) { c.unread = 0; markRead(cid); }
     drawTotal();
@@ -229,6 +232,23 @@
     }
     if (thread.hidden) drawList();
     drawTotal();
+  }
+
+  // ───────────── who has seen what (2026-12-17, like Messenger): each member's small photo sits under the last message
+  // they have read (conversation_members.last_read_at, set by mark_read() when they open the chat).
+  async function loadReads(cid) {
+    const { data, error } = await RISE.sb.from('conversation_members').select('user_id,last_read_at').eq('conversation_id', cid);
+    if (error) return;
+    S.reads.set(cid, new Map((data || []).filter(r => r.user_id !== S.me.id).map(r => [r.user_id, r.last_read_at])));
+  }
+  const readIndex = (items, at) => { if (!at || at === '-infinity') return -1; let k = -1; for (let i = 0; i < items.length; i++) if (items[i].kind !== 'system' && String(items[i].created_at) <= String(at)) k = i; return k; };
+  function seenHtml(cid, items, i) {
+    const reads = S.reads.get(cid), m = items[i]; if (!reads || m.kind === 'system') return '';
+    const who = [...reads].filter(([id, at]) => id !== m.sender_id && readIndex(items, at) === i).map(([id]) => id);
+    const c = S.convs.find(x => x.id === cid), mine = m.sender_id === S.me.id, last = i === items.length - 1;
+    if (!who.length) return mine && last && c?.kind === 'direct' ? '<div class="side-chat-seen mine"><span>Илгээсэн</span></div>' : '';
+    const names = who.map(nameOf).join(', ');
+    return `<div class="side-chat-seen${mine ? ' mine' : ''}" title="Харсан: ${esc(names)}" aria-label="Харсан: ${esc(names)}">${c?.kind === 'direct' && mine ? '<span>Харсан</span>' : ''}${who.slice(0, 6).map(id => face(id, ' xs')).join('')}${who.length > 6 ? `<span>+${who.length - 6}</span>` : ''}</div>`;
   }
 
   // ───────────── photos, files and emoji (2026-12-17). Files sit in the private bucket «chat-files» under
@@ -335,6 +355,10 @@
         const i = items.findIndex(x => x.id === m.id); if (i >= 0) { items[i] = m; paint(m.conversation_id); }
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_members', filter: `user_id=eq.${S.me.id}` }, reloadConvs)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members' }, ({ new: r }) => {
+        const reads = S.reads.get(r.conversation_id); if (!reads || r.user_id === S.me.id) return;
+        reads.set(r.user_id, r.last_read_at); if (S.open === r.conversation_id) paint(r.conversation_id);
+      })
       .subscribe(state => { if (state === 'SUBSCRIBED' && joined) catchUp(); if (state === 'SUBSCRIBED') joined = true; });
     // also without a live line: a quiet look every 30 seconds while the page is in front
     setInterval(() => { if (document.visibilityState === 'visible') catchUp(); }, 30000);

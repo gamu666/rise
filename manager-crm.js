@@ -381,6 +381,8 @@
     const status = opt.status || l?.status || 'new';
     dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="Хаах">×</button>
       <h2 id="crm-dialog-title">${editing ? esc(l.name) : 'Харилцагч нэмэх'}</h2><p class="crm-dialog-meta">${esc(meta)}</p>
+      ${editing ? '' : `<div class="crm-kind" role="radiogroup" aria-label="Шинэ эсвэл хуучин"><button type="button" role="radio" aria-checked="true" data-kind="new"><strong>Шинэ</strong><small>Анх удаа ирж байгаа</small></button><button type="button" role="radio" aria-checked="false" data-kind="old"><strong>Хуучин</strong><small>Өмнө бүртгэлтэй</small></button></div>
+      <div class="crm-old" hidden><label class="crm-old-search">Нэр эсвэл утсаар хайх<input type="search" autocomplete="off" placeholder="Нэр эсвэл утасны дугаар"></label><div class="crm-old-list" role="list"></div></div>`}
       <form class="crm-form" novalidate>
         <div class="crm-two"><label>Овог, нэр<input name="name" required maxlength="120" value="${esc(l?.name ?? opt.name)}" autocomplete="off"></label>
         <label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(l?.phone ?? opt.phone)}" placeholder="8 оронтой"></label></div>
@@ -399,6 +401,35 @@
     const form = dialog.querySelector('form'), error = dialog.querySelector('.crm-error');
     const fail = text => { error.textContent = text; error.hidden = false; };
     dialog.querySelector('.dialog-close').onclick = () => dialog.close();
+    // 2026-12-17 (owner): a new form first asks «Шинэ» or «Хуучин». «Хуучин» finds the person already on the list and opens
+    // their card, so returning students are not registered twice. The phone box also warns when the number is known.
+    const kind = dialog.querySelector('.crm-kind'), old = dialog.querySelector('.crm-old');
+    if (kind) {
+      const q = old.querySelector('input'), found = old.querySelector('.crm-old-list');
+      const digits = v => String(v || '').replace(/\D/g, '');
+      const draw = () => {
+        const s = q.value.trim().toLowerCase(), d = digits(s);
+        const hits = S.leads.filter(x => !s || String(x.name).toLowerCase().includes(s) || (d.length >= 3 && digits(x.phone).includes(d))).slice(0, 30);
+        found.innerHTML = hits.map(x => `<button type="button" role="listitem" class="crm-old-row" data-id="${esc(x.id)}"><span><strong>${esc(x.name)}</strong><small>${esc([x.phone, x.course].filter(Boolean).join(' · '))}</small></span><em>${esc(STATUS[x.status] || '')}</em></button>`).join('')
+          || `<p class="crm-old-empty">${s ? 'Олдсонгүй. «Шинэ» гэж сонгоод бүртгэнэ үү.' : 'Бүртгэлтэй хүн алга.'}</p>`;
+      };
+      const pick = which => {
+        kind.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.kind === which)));
+        form.hidden = which === 'old'; old.hidden = which !== 'old';
+        if (which === 'old') { if (!q.value && form.name.value.trim()) q.value = form.name.value.trim(); draw(); q.focus({ preventScroll: true }); } else form.name.focus({ preventScroll: true });
+      };
+      kind.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) pick(b.dataset.kind); });
+      kind.addEventListener('keydown', e => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const next = kind.querySelector('[aria-checked=false]'); pick(next.dataset.kind); next.focus(); } });
+      q.addEventListener('input', draw);
+      found.addEventListener('click', e => { const row = e.target.closest('[data-id]'); const lead = row && S.leads.find(x => String(x.id) === row.dataset.id); if (lead) openLead(lead); });
+      const known = document.createElement('p'); known.className = 'crm-known'; known.hidden = true; form.phone.closest('.crm-two').after(known);
+      form.phone.addEventListener('input', () => {
+        const d = digits(form.phone.value), twin = d.length >= 8 ? S.leads.find(x => digits(x.phone).endsWith(d.slice(-8))) : null;
+        known.hidden = !twin; if (!twin) return;
+        known.innerHTML = `Энэ утастай хүн бүртгэлтэй байна: <strong>${esc(twin.name)}</strong>. <button type="button">Түүний картыг нээх</button>`;
+        known.querySelector('button').onclick = () => openLead(twin);
+      });
+    }
     form.status.onchange = () => { form.querySelector('[data-paid]').hidden = form.status.value !== 'enrolled'; };
     const busy = on => form.querySelectorAll('button').forEach(b => { b.disabled = on; });
     async function save(extra = {}) {

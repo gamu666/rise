@@ -38,7 +38,24 @@
       const sender = subject(init?.headers || input?.headers);
       if (sender !== pageUid) { stop(!!sender); return new Response(JSON.stringify({ code: 'RISE_ACCOUNT', message: sender ? OTHER : OUT }), { status: 401, headers: { 'content-type': 'application/json' } }); }
     }
-    return fetch(input, init);
+    return shared(input, init, address);
+  }
+  // Many parts of a dashboard ask for the same rows while it opens (the profile list alone ~20 times). Identical reads
+  // that start within a few seconds share one request; any write clears the store so a save is never followed by stale rows.
+  const READS = new Map(), SHARE_MS = 3000;
+  function shared(input, init, address) {
+    const method = String(init?.method || input?.method || 'GET').toUpperCase();
+    if (!/\/rest\/v1\//.test(address)) return fetch(input, init);
+    if (method !== 'GET' && method !== 'HEAD') { READS.clear(); return fetch(input, init); }
+    const h = new Headers(init?.headers || input?.headers);
+    const key = [address, h.get('authorization'), h.get('accept'), h.get('prefer'), h.get('range')].join('\n');
+    const hit = READS.get(key);
+    if (hit && (!hit.done || Date.now() - hit.done < SHARE_MS)) return hit.p.then(r => r.clone());
+    const entry = { done: 0, p: null };
+    entry.p = fetch(input, init).then(r => { entry.done = Date.now(); if (!r.ok) READS.delete(key); return r; }, e => { READS.delete(key); throw e; });
+    READS.set(key, entry);
+    if (READS.size > 200) READS.delete(READS.keys().next().value);
+    return entry.p.then(r => r.clone());
   }
   addEventListener('storage', e => { if (e.key === 'rise-auth' || e.key === null) check(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });

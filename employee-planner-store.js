@@ -5,7 +5,7 @@
  const key='rise-employee-tasks-v1',zone='Asia/Ulaanbaatar';
  // Server mode: on once a real session and the staff directory are loaded (see start() below).
  const sv={on:false,uid:null,people:new Map(),pending:new Map(),held:new Set(),told:new Set(),timer:null,busy:null};
- const day=value=>new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(value===undefined?new Date():new Date(value));
+ const _F_day8=new Intl.DateTimeFormat('sv-SE',{timeZone:zone}),day=value=>_F_day8.format(value===undefined?new Date():new Date(value));
  function validDay(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const date=new Date(value+'T12:00:00Z');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;}
  const validTime=value=>value===''||typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
  const addDays=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};

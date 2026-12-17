@@ -15,7 +15,7 @@
   let outgoing=[];try{outgoing=JSON.parse(sessionStorage.getItem('rise-demo-outgoing-lvl'+level)||'[]');}catch{}if(!Array.isArray(outgoing))outgoing=[];
   return [...incoming,...(level>1?outgoing.map(t=>({...t,id:'out:'+t.id,sender:selfName(),direction:'Илгээсэн',state:t.state==='done'||t.completedAt?'done':t.state==='cancel'?'cancel':'active'})):[])];
  }
- const dayKey=value=>{if(!value||!Number.isFinite(new Date(value).getTime()))return null;return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}).format(new Date(value));};
+ const dayKey=(f=>value=>{if(!value||!Number.isFinite(new Date(value).getTime()))return null;return f.format(new Date(value));})(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}));
  function range(){const end=dayKey(Date.now()),start=new Date(end+'T00:00:00Z');if(period==='week')start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);if(period==='month')start.setUTCDate(1);return {start:start.toISOString().slice(0,10),end};}
  function render(){
   states.replaceChildren();(level===1?[['done','Дуусгасан task-ууд']]:[['done','Дуусгасан task-ууд'],['active','Идэвхтэй task-ууд']]).forEach(([key,text])=>{const b=el('button','',text);b.type='button';b.setAttribute('aria-pressed',String(state===key));b.onclick=()=>{state=key;render();};states.append(b);});

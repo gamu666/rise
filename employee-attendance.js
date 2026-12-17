@@ -15,7 +15,7 @@
   const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date());
   const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const weekday = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
-  const clock = iso => iso ? new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) : '— : —';
+  const _F_clock18=new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hour12: false }),clock = iso => iso ? _F_clock18.format(new Date(iso)) : '— : —';
   const DAYS = ['Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба', 'Ням'];
   const dayTitle = d => { const [y, m, dd] = d.split('-').map(Number); return `${y} оны ${m} сарын ${dd}, ${DAYS[weekday(d)]}`; };
   const shortDay = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))} ${DAYS[weekday(d)].slice(0, 2)}`;
@@ -190,7 +190,7 @@
 
   function officeHtml() {
     if (!S.office || !S.branches.length) return '';
-    const on = iso => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format(new Date(iso)).replaceAll('-', '.');
+    const _F_on193=new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }),on = iso => _F_on193.format(new Date(iso)).replaceAll('-', '.');
     const who = id => id === S.me.id ? 'Та' : short(S.people.find(p => p.id === id)?.display_name) || 'Удирдлага', branch = id => S.branches.find(b => b.id === id)?.name || 'Салбар ' + id;
     const open = S.branches.filter(b => !S.offices.some(o => o.branch_id === b.id)).map(b => b.name);
     return `<section class="att-card att-office" aria-label="Ажлын интернэт"><h2>Ажлын интернэт</h2>

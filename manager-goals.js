@@ -30,7 +30,7 @@
  // Finished tasks of past days are not stored, so only today's come from the task cards (dailyStats).
  const goalMonthKey=goalY+'.'+goalPad(goalM)+'.',goalOwn=()=>window.RISE_GOAL_SELF_STUDENTS?.()||(typeof students!=='undefined'?students:[]);
  // Income belongs to the day a payment was made, a new student to the day they registered.
- const goalPayDay=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}).format(new Date(at)).replaceAll('-','.');
+ const _F_goalPayDay33=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}),goalPayDay=at=>_F_goalPayDay33.format(new Date(at)).replaceAll('-','.');
  const goalInDays=(ymd,days)=>String(ymd||'').startsWith(goalMonthKey)&&days.has(Number(ymd.slice(-2)));
  const goalPayments=(list,days)=>list.flatMap(s=>(s.payments||[]).filter(p=>goalInDays(goalPayDay(p.recordedAt),days)).map(p=>({student:s,amount:Number(p.amount)||0,method:p.method||'—',date:goalPayDay(p.recordedAt)})));
  // Default personal targets for today, this week and this month — the same ones the leaders' views add up per manager.

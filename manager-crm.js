@@ -192,8 +192,8 @@
   const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', filter: sessionStorage.getItem('rise-crm-filter') || 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
   const lvl = () => S.me?.level ?? 0;
   const leader = () => lvl() >= 2;
-  // Approves payments (owner request 2026-12-17): the branch director for their branch, the general director for all.
-  const approver = () => lvl() >= 3;
+  // Approves payments (owner choice 2026-12-17): senior managers and branch directors for their branch, the general director for all.
+  const approver = () => lvl() >= 2;
   // An enrolment amount that a leader has not approved yet (or rejected) adds to no income total.
   const waitsPay = l => l.status === 'enrolled' && Number(l.amount) > 0 && (l.pay_approval ?? 'approved') !== 'approved';
   const payMark = l => waitsPay(l) ? (l.pay_approval === 'rejected' ? ' · Татгалзсан' : ' · Батлалт хүлээж буй') : '';
@@ -787,8 +787,8 @@
   const weekdayOf = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const num = v => new Intl.NumberFormat('en-US').format(Math.round(Number(v) || 0));
   // ───────────── Төлбөр батлах (owner request 2026-12-17)
-  // Payments a manager recorded — the amount at Элссэн and class payments — wait here for the branch director (own branch)
-  // or the general director. The list and the decision come from the server (pending_payments, approve_payment), which
+  // Payments a manager recorded — the amount at Элссэн and class payments — wait here for the senior manager or branch
+  // director of that branch, or the general director. The list and the decision come from the server (pending_payments, approve_payment), which
   // checks the right again; until approved the money adds to no income, goal or leaderboard. Rejecting needs a reason,
   // which the manager sees on the lead.
   const METHOD = { transfer: 'Шилжүүлэг', cash: 'Бэлэн', card: 'Карт', qpay: 'QPay', loan: 'Зээл', other: 'Бусад' };

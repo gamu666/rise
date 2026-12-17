@@ -2306,13 +2306,13 @@ create policy messages_update on public.messages for update to authenticated
               and (attachment is null or attachment->>'path' like conversation_id::text || '/' || (select auth.uid())::text || '/%'));
 
 -- ───────────────────────────────────────── payment approval (owner request 2026-12-17)
--- A payment a manager records counts as income only after the branch director (own branch) or the general director
--- approves it; money a leader records is approved at once. See migrations/2026-12-17-payment-approval.sql.
+-- A payment a manager records counts as income only after a senior manager or branch director (own branch) or the general
+-- director approves it; money a leader records is approved at once. See migrations/2026-12-17-payment-approval.sql.
 -- ───────────── who approves
 create or replace function private.can_approve(b smallint) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles me where me.id = auth.uid() and me.active
-                  and (me.level = 4 or (me.level = 3 and b is not null and me.branch_id = b)))
+                  and (me.level = 4 or (me.level >= 2 and b is not null and me.branch_id = b)))
 $$;
 grant execute on function private.can_approve(smallint) to authenticated;
 
@@ -2375,7 +2375,7 @@ create or replace function public.pending_payments()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare lvl smallint := private.me_level();
 begin
-  if lvl is null or lvl < 3 then raise exception 'Төлбөрийг салбарын захирал, ерөнхий захирал батална.'; end if;
+  if lvl is null or lvl < 2 then raise exception 'Төлбөрийг ахлах менежер, салбарын захирал, ерөнхий захирал батална.'; end if;
   return coalesce((select jsonb_agg(x order by x->>'state', x->>'created_at') from (
     select jsonb_build_object('kind', 'lead', 'id', l.id, 'name', l.name, 'course', l.course, 'amount', l.amount,
              'paid_on', (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date, 'method', null,

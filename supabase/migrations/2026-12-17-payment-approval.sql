@@ -2,8 +2,8 @@
 -- A payment counts as income (Зорилго, Багийн амжилт, Сүүлийн орлого, CRM figures) only once it is approved:
 --   · the amount typed when a lead is marked Элссэн (leads.amount, pay_* columns);
 --   · a class payment (student_payments, approval columns).
--- Who approves: private.can_approve(branch) — the branch director for their own branch, the general director for every
--- branch. Money a leader records themselves is approved at once. A rejected payment keeps its reason and counts nowhere;
+-- Who approves (owner choice 2026-12-17): private.can_approve(branch) — the senior manager and the branch director for
+-- their own branch, the general director for every branch. Money a leader records themselves is approved at once. A rejected payment keeps its reason and counts nowhere;
 -- the manager corrects the amount or date (back to waiting) or a leader deletes the wrong entry.
 -- Everything recorded before this migration stays approved (the new columns start as 'approved' for existing rows).
 -- Re-runnable. Run after 2026-12-13-class-income.sql. The same text lives in schema.sql.
@@ -31,7 +31,7 @@ create index if not exists leads_pay_pending_idx on public.leads (branch_id) whe
 create or replace function private.can_approve(b smallint) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles me where me.id = auth.uid() and me.active
-                  and (me.level = 4 or (me.level = 3 and b is not null and me.branch_id = b)))
+                  and (me.level = 4 or (me.level >= 2 and b is not null and me.branch_id = b)))
 $$;
 grant execute on function private.can_approve(smallint) to authenticated;
 
@@ -201,7 +201,7 @@ create or replace function public.pending_payments()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare lvl smallint := private.me_level();
 begin
-  if lvl is null or lvl < 3 then raise exception 'Төлбөрийг салбарын захирал, ерөнхий захирал батална.'; end if;
+  if lvl is null or lvl < 2 then raise exception 'Төлбөрийг ахлах менежер, салбарын захирал, ерөнхий захирал батална.'; end if;
   return coalesce((select jsonb_agg(x order by x->>'state', x->>'created_at') from (
     select jsonb_build_object('kind', 'lead', 'id', l.id, 'name', l.name, 'course', l.course, 'amount', l.amount,
              'paid_on', (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date, 'method', null,

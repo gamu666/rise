@@ -297,3 +297,10 @@ dialog.crm-dialog{width:min(520px,calc(100vw - 32px));max-width:min(520px,calc(1
 .crm-approve-row .crm-copy{min-width:200px}
 .crm-approve-row .crm-copy>span{white-space:normal}
 @media (max-width:600px){.crm-approve-acts{width:100%}.crm-approve-acts button{flex:1}}
+/* Page switch under the list and the table (CRM speed-up 2026-12-17): same chips as the filter row. */
+.crm-pager{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 0 2px;font-size:11px;color:#77717f}
+.crm-pager button{border:1px solid #ffffff80;border-radius:10px;padding:8px 12px;background:#ffffff40;color:#5f5a68;font:inherit;font-size:11px;cursor:pointer}
+.crm-pager button:hover:not(:disabled){background:#ffffffa6}
+.crm-pager button:disabled{opacity:.45;cursor:default}
+.crm-pager button:focus-visible{outline:2px solid #aaa0bd;outline-offset:3px}
+.crm-pager span{font-variant-numeric:tabular-nums}

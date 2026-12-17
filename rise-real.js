@@ -1,0 +1,87 @@
+// The signed-in employee's students and team, mapped for the dashboard screens (moved out of manager-crm.js so the sign-in
+// page can load them too). Sign-in (staff.js) fills the tab's cache before it opens the dashboard, so the dashboard draws
+// real rows straight away; before, the first open of a tab was drawn empty and then reloaded once (CRM speed-up 2026-12-17).
+// manager-crm.js reads the same functions to refresh the lists in place later.
+// Income (owner request 2026-12-13): a person in a class counts with the payments recorded there, on their own dates;
+// everyone else with the amount typed at enrolment. Never both. The server does the same in private.income.
+// Approval (owner request 2026-12-17): only money a leader approved counts (approval / pay_approval = 'approved'); a
+// payment still waiting, or rejected, is kept aside in `waiting` and adds to no total. Rows from before the approval
+// columns existed have none and count as before.
+(() => {
+  if (!window.RISE) return;
+  const KEY = 'rise-real-v1', ZONE = 'Asia/Ulaanbaatar';
+  const ymd = (f => iso => f.format(new Date(iso)).replaceAll('-', '.'))(new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE })); // one formatter for every call
+  const initial = name => ((String(name || '').trim().split(/\s+/).at(-1) || '?')[0] || '?').toUpperCase();
+  // Names arrive from the public registration form and other screens put them into markup, so markup characters go here.
+  const clean = v => String(v ?? '').replace(/[<>&"'`]/g, '').trim();
+  // l: the lead, if there is one; s: the registered student with their classes and payments, if there is one.
+  const toStudent = (l, s = null) => {
+    // someone entered later than they paid (an old student) joined on the day of the first payment
+    const first = (s?.payments || []).map(p => p.paid_on + 'T12:00:00+08:00').sort()[0], joined = s?.created_at, earlier = first && joined && Date.parse(first) < Date.parse(joined) ? first : joined;
+    const at = l?.enrolled_at || earlier || l?.created_at, name = clean(s?.name || l?.name) || 'Нэргүй';
+    const list = (s?.classes || []).map(c => ({ groupId: c.group_id, certificate: c.certificate || null, course: clean(c.course) || '—', registered: ymd(l?.enrolled_at || c.joined_at || at), ends: c.ends ? String(c.ends).replaceAll('-', '.') : '', group: clean(c.name) }))
+      .sort((a, b) => b.registered.localeCompare(a.registered));
+    // a payment has a date, not a time: the time it was recorded is shown when that was the same day
+    const ok = state => (state ?? 'approved') === 'approved';
+    const payments = s ? (s.payments || []).filter(p => ok(p.approval)).map(p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00' }))
+      : Number(l.amount) > 0 && ok(l.pay_approval) ? [{ amount: Number(l.amount), recordedAt: at }] : [];
+    const waiting = s ? (s.payments || []).filter(p => !ok(p.approval)).reduce((n, p) => n + Number(p.amount), 0)
+      : Number(l.amount) > 0 && !ok(l.pay_approval) ? Number(l.amount) : 0;
+    const paid = payments.reduce((n, p) => n + p.amount, 0);
+    // someone who left a class owes nothing more there
+    const total = s ? Math.max(paid, (s.classes || []).filter(c => c.status !== 'left').reduce((n, c) => n + Number(c.fee || 0), 0)) : paid;
+    return { id: l ? 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase() : String(s.login).toUpperCase(), leadId: l?.id || null, name, initial: initial(name),
+      studentId: s?.id || null, groupId: list[0]?.groupId || null, certificate: list[0]?.certificate || null, course: list[0]?.course || clean(l?.course) || '—', registered: ymd(at), enrolledAt: at, ends: list[0]?.ends || '', total, paid, status: 'Суралцаж байгаа', group: list[0]?.group || '',
+      phone: clean(s?.phone || l?.phone), rd: '', payments, waiting, ...(list.length > 1 ? { enrollments: list } : {}) };
+  };
+  // Everyone this account may see, one row per person: who is responsible, the branch and the mapped student.
+  const enrolments = ({ leads, registered, members, groups, payments, methods, certificates = [] }) => {
+    const group = new Map(groups.map(g => [g.id, g])), byLead = new Map(), of = (rows, id) => rows.filter(r => r.student_id === id);
+    const full = registered.map(s => ({ ...s, classes: of(members, s.id).map(m => ({ ...group.get(m.group_id), group_id: m.group_id, certificate: certificates.find(c => c.group_id === m.group_id && c.student_id === s.id) || null, fee: m.fee, status: m.status, joined_at: m.joined_at })),
+      payments: of(payments, s.id).map(p => ({ ...p, method: methods[p.method] || methods.other })) }));
+    full.forEach(s => { if (s.lead_id) byLead.set(s.lead_id, s); });
+    const lead = new Map(leads.map(l => [l.id, l]));
+    return [...full.map(s => ({ owner: s.manager_id, branch: s.branch_id, student: toStudent(lead.get(s.lead_id) || null, s) })),
+      ...leads.filter(l => !byLead.has(l.id)).map(l => ({ owner: l.owner_id, branch: l.branch_id, student: toStudent(l) }))]
+      .sort((a, b) => String(b.student.enrolledAt).localeCompare(String(a.student.enrolledAt)));
+  };
+  async function loadRows() {
+    const { pull, METHODS } = RISE_CLASSES, sb = RISE.sb;
+    const [leads, registered, members, groups, payments, certificates] = await Promise.all([
+      pull(() => sb.from('leads').select('*').eq('status', 'enrolled').order('enrolled_at', { ascending: false }).order('id')),
+      pull(() => sb.from('students').select('id,lead_id,login,name,phone,branch_id,manager_id,created_at').order('id')),
+      pull(() => sb.from('class_members').select('group_id,student_id,status,fee,joined_at').order('student_id').order('group_id')),
+      pull(() => sb.from('class_groups').select('id,name,course,ends').order('id')),
+      pull(() => sb.from('student_payments').select('*').order('paid_on').order('id')),
+      pull(() => sb.from('certificate_orders').select('group_id,student_id,status,fee').order('student_id').order('group_id'))]);
+    return enrolments({ leads, registered, members, groups, payments, certificates, methods: METHODS });
+  }
+  // Leaders also get their team: active lower positions of their branch (the general director: everyone) with each
+  // person's enrolments. manager-team-demo.js hands it to Манай баг, Зорилго, Сурагчид and Багийн амжилт.
+  const TEAM_KEY = 'rise-real-team-v1';
+  async function loadTeam(me, rows, targets) {
+    const [people, branches] = await Promise.all([
+      RISE.sb.from('profiles').select('id,display_name,level,branch_id,active,hidden').eq('active', true),
+      RISE.sb.from('branches').select('*').order('id')
+    ]);
+    if (people.error || branches.error) return null;
+    const names = new Map((branches.data || []).map(b => [b.id, clean(b.name)]));
+    return (people.data || []).filter(p => p.active && !p.hidden && p.level < me.level && (me.level === 4 || p.branch_id === me.branch_id))
+      .sort((a, b) => (a.branch_id || 0) - (b.branch_id || 0) || b.level - a.level || a.display_name.localeCompare(b.display_name, 'mn'))
+      .map(p => { const name = clean(p.display_name); return { id: p.id, name, initial: initial(name.replace(/^[^\s.]{1,3}\.\s*(?=\S)/, '')), rank: p.level, branch: names.get(p.branch_id) || 'Салбар ' + p.branch_id, targets: targetsOf(targets, p.id),
+        students: rows.filter(r => r.owner === p.id).map(r => r.student) }; });
+  }
+  // Targets a leader set (manager-targets.js): [today, this week, this month]; without them the pages use their defaults.
+  const targetsOf = (targets, id) => { const t = targets.find(x => x.profile_id === id); return t ? { revenue: t.revenue.map(Number), students: t.students.map(Number) } : null; };
+  // Loads everything the dashboard reads at start and keeps it for this tab (sessionStorage), exactly as manager-crm.js does
+  // after a refresh. The keys belong to the signed-in account only; another account's cache is ignored by the readers.
+  async function prepare(me) {
+    if (!me || me.level < 1 || !window.RISE_CLASSES) return false;
+    const [rows, targets] = await Promise.all([loadRows(), RISE_CLASSES.run(RISE.sb.from('staff_targets').select('profile_id,revenue,students'))]);
+    const list = rows.filter(r => r.owner === me.id).map(r => r.student), team = me.level >= 2 ? await loadTeam(me, rows, targets) : null;
+    sessionStorage.setItem(KEY, JSON.stringify({ uid: me.id, students: list }));
+    if (team) sessionStorage.setItem(TEAM_KEY, JSON.stringify({ uid: me.id, team }));
+    return true;
+  }
+  window.RISE_REAL = { KEY, TEAM_KEY, toStudent, enrolments, loadRows, loadTeam, targetsOf, prepare };
+})();

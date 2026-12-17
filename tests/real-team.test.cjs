@@ -15,7 +15,7 @@ assert.equal(run({ uid: 'someone', team: [{ id: 'a' }] }).RISE_TEAM_ROSTER.lengt
 assert.equal(run(null).RISE_TEAM_ROSTER.length, 0);
 
 // markup in a registration name does not survive the mapping
-const crm = read('manager-crm.js'), src = crm.slice(crm.indexOf('  const ymd ='), crm.indexOf('  async function loadRows'));
+const crm = read('rise-real.js'), src = crm.slice(crm.indexOf('  const ymd ='), crm.indexOf('  async function loadRows'));
 const toStudent = new Function(`const ZONE = 'Asia/Ulaanbaatar';\n${src}\nreturn toStudent;`)();
 const s = toStudent({ id: 'x', name: '<img src=x onerror="alert(1)">Бат', course: '<b>Дамп</b>', phone: '99112233', enrolled_at: '2026-12-01T01:00:00Z' });
 assert.ok(!/[<>"'`&]/.test(s.name + s.course + s.phone + s.initial), 'no markup characters in names');

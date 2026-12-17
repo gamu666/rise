@@ -264,3 +264,13 @@ dialog.crm-dialog{width:min(520px,calc(100vw - 32px));max-width:min(520px,calc(1
 @media(max-width:520px){.crm-left{flex-direction:column;align-items:stretch}}
 /* phones: the status goes under the name, which was cut to one letter beside it */
 @media (max-width:760px){.crm-row{flex-wrap:wrap;row-gap:6px}.crm-row .crm-copy{flex:1 1 calc(100% - 60px);min-width:0}.crm-row .crm-status{margin-left:48px}}
+/* 2026-12-17: «Шинэ» or «Хуучин» at the top of a new registration */
+.crm-kind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:10px 0 4px;padding:4px;border-radius:14px;background:#f1f1f4}
+.crm-kind button{display:grid;gap:1px;padding:9px 12px;border:0;border-radius:11px;background:transparent;color:#4f4a58;font:inherit;text-align:left;cursor:pointer}
+.crm-kind button strong{font-size:14px;line-height:19px;color:inherit}
+.crm-kind button small{font-size:11px;line-height:15px;color:#77717f}
+.crm-kind button[aria-checked=true]{background:#fff;color:#18191a;box-shadow:0 1px 3px #1c1b2414,0 0 0 1px #e6e4ea}
+.crm-paper{margin:0 0 6px;padding:8px 10px;border-radius:10px;background:#f1f1f4;color:#4f4a58;font-size:12px;line-height:1.5}
+.crm-paper[hidden],.crm-known[hidden]{display:none}
+.crm-known{margin:0;padding:8px 10px;border-radius:10px;background:#fbf3e2;color:#6b5016;font-size:12px;line-height:1.5}
+.crm-known button{padding:0;border:0;background:none;color:#18191a;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}

@@ -381,14 +381,15 @@
     const status = opt.status || l?.status || 'new';
     dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="Хаах">×</button>
       <h2 id="crm-dialog-title">${editing ? esc(l.name) : 'Харилцагч нэмэх'}</h2><p class="crm-dialog-meta">${esc(meta)}</p>
+      ${editing ? '' : `<div class="crm-kind" role="radiogroup" aria-label="Шинэ эсвэл хуучин"><button type="button" role="radio" aria-checked="true" data-kind="new"><strong>Шинэ</strong><small>Анх удаа ирж байгаа</small></button><button type="button" role="radio" aria-checked="false" data-kind="old"><strong>Хуучин</strong><small>Цаасан дээр бүртгэгдсэн</small></button></div>`}
       <form class="crm-form" novalidate>
         <div class="crm-two"><label>Овог, нэр<input name="name" required maxlength="120" value="${esc(l?.name ?? opt.name)}" autocomplete="off"></label>
         <label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(l?.phone ?? opt.phone)}" placeholder="8 оронтой"></label></div>
         <div class="crm-two"><label>Сургалт<select name="course"><option value="">Сонгоогүй</option>${COURSES.concat(l?.course && !COURSES.includes(l.course) ? [l.course] : []).map(c => `<option ${(l?.course ?? opt.course) === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
         <label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
         <div class="crm-two"><label>Төлөв<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-        <label>Төлбөр (элссэн бол)<input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label></div>
-        <label data-paid ${status === 'enrolled' ? '' : 'hidden'}>Төлсөн огноо<input name="paid_on" type="date" max="${today()}" value="${l?.enrolled_at ? dayOf(l.enrolled_at) : today()}"></label>
+        <label><span>Төлбөр (элссэн бол)</span><input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label></div>
+        <label data-paid ${status === 'enrolled' ? '' : 'hidden'}><span>Төлсөн огноо</span><input name="paid_on" type="date" max="${today()}" value="${l?.enrolled_at ? dayOf(l.enrolled_at) : today()}"></label>
         ${isLeader ? `<label>Хариуцагч<select name="owner"><option value="">Хариуцагчгүй</option>${people.map(p => `<option value="${p.id}" ${l?.owner_id === p.id ? 'selected' : ''}>${esc(short(p.display_name))} — ${ROLE[p.role] || ''}${lvl() === 4 && p.branch_id ? ' · ' + branchName(p.branch_id) : ''}</option>`).join('')}</select></label>` : ''}
         <label>${editing ? 'Шинэ тэмдэглэл' : 'Тэмдэглэл'}<textarea name="note" rows="3" maxlength="2000" placeholder="Юу ярилцсан, дараагийн алхам…">${esc(opt.note)}</textarea></label>
         ${editing ? '<section class="crm-history" aria-label="Түүх"><h3>Түүх</h3><ol class="crm-history-list"><li class="crm-history-empty">Ачаалж байна…</li></ol></section>' : ''}
@@ -399,16 +400,47 @@
     const form = dialog.querySelector('form'), error = dialog.querySelector('.crm-error');
     const fail = text => { error.textContent = text; error.hidden = false; };
     dialog.querySelector('.dialog-close').onclick = () => dialog.close();
+    // 2026-12-17 (owner): a new form first asks «Шинэ» or «Хуучин». «Хуучин» is a student who enrolled earlier and is on
+    // paper only: they come in as Элссэн with the day they paid written on paper, so their money is counted on that day,
+    // not today, and the history says where they came from. The phone box warns when the number is already on the list.
+    let paper = false;
+    const kind = dialog.querySelector('.crm-kind');
+    if (kind) {
+      const digits = v => String(v || '').replace(/\D/g, ''), paid = form.querySelector('[data-paid]');
+      const hint = document.createElement('p'); hint.className = 'crm-paper'; hint.hidden = true;
+      hint.textContent = 'Цаасан дээрх элссэн, төлсөн огноог оруулна уу. Орлого тэр өдөрт тооцогдоно, өнөөдрийнх болохгүй.';
+      kind.after(hint);
+      const pick = which => {
+        paper = which === 'old';
+        kind.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.kind === which)));
+        hint.hidden = !paper;
+        form.status.value = paper ? 'enrolled' : status; form.status.disabled = paper; form.status.onchange();
+        paid.querySelector('span').textContent = paper ? 'Элссэн, төлсөн огноо (цаасан дээрх)' : 'Төлсөн огноо';
+        form.amount.closest('label').querySelector('span').textContent = paper ? 'Төлсөн дүн' : 'Төлбөр (элссэн бол)';
+        form.paid_on.value = paper ? '' : today(); form.paid_on.required = paper;
+        form.name.focus({ preventScroll: true });
+      };
+      kind.addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) pick(b.dataset.kind); });
+      kind.addEventListener('keydown', e => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const next = kind.querySelector('[aria-checked=false]'); pick(next.dataset.kind); next.focus(); } });
+      const known = document.createElement('p'); known.className = 'crm-known'; known.hidden = true; form.phone.closest('.crm-two').after(known);
+      form.phone.addEventListener('input', () => {
+        const d = digits(form.phone.value), twin = d.length >= 8 ? S.leads.find(x => digits(x.phone).endsWith(d.slice(-8))) : null;
+        known.hidden = !twin; if (!twin) return;
+        known.innerHTML = `Энэ утастай хүн бүртгэлтэй байна: <strong>${esc(twin.name)}</strong>. <button type="button">Түүний картыг нээх</button>`;
+        known.querySelector('button').onclick = () => openLead(twin);
+      });
+    }
     form.status.onchange = () => { form.querySelector('[data-paid]').hidden = form.status.value !== 'enrolled'; };
     const busy = on => form.querySelectorAll('button').forEach(b => { b.disabled = on; });
     async function save(extra = {}) {
       error.hidden = true;
       // The note is not a lead column any more: it becomes a new history entry, so earlier notes stay.
-      const note = form.note.value.trim();
+      const typed = form.note.value.trim(), note = paper ? ['Цаасан бүртгэлээс оруулсан.', typed].filter(Boolean).join('\n') : typed;
       const row = { name: form.name.value.trim(), phone: form.phone.value.replace(/[^\d+ ]/g, '').trim() || null, course: form.course.value || null, source: form.source.value, status: form.status.value, amount: form.amount.value === '' ? null : Number(form.amount.value), ...extra };
       if (!row.name) return fail('Нэрээ бичнэ үү.');
       if (row.phone && !/^[0-9+ ]{6,20}$/.test(row.phone)) return fail('Утасны дугаараа шалгана уу.');
       if (row.status === 'enrolled' && !row.amount) return fail('Элссэн бол төлбөрийн дүнг оруулна уу.');
+      if (paper && !form.paid_on.value) { form.paid_on.focus(); return fail('Цаасан дээрх элссэн, төлсөн огноог оруулна уу.'); }
       // the day the money was paid decides which day, week and month the income belongs to
       if (row.status === 'enrolled') {
         const paidOn = form.paid_on.value;

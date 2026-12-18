@@ -1,0 +1,57 @@
+// Сарын урамшуулал (owner rule 2026-12-18): a manager who brings in 11,000,000₮ of income in one calendar month
+// (Ulaanbaatar time) gets a 600,000₮ bonus. Senior managers and leaders are not part of it, so only level-1 managers count.
+// The amounts live per branch on the server (public.branches.bonus_threshold/bonus_amount,
+// supabase/migrations/2026-12-18-monthly-bonus.sql); until that runs the rule's defaults are used.
+// Drawn on Зорилго at the top of the details, under the chart: a manager sees their own progress, a leader sees the selected manager's,
+// or for a whole team/branch who has reached it. Income = the same approved payments Зорилго counts.
+(() => {
+  if (!window.RISE) return;
+  const DEFAULT = { threshold: 11000000, amount: 600000 }, level = Number(window.RISE_CONFIG?.staffLevel || 1);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = n => Math.round(n).toLocaleString('en-US') + '₮';
+  const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date()).slice(0, 7);
+  const dayOf = (f => at => f.format(new Date(at)).slice(0, 7))(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }));
+  const income = list => (list || []).reduce((n, s) => n + (s.payments || []).filter(p => dayOf(p.recordedAt) === month).reduce((m, p) => m + (Number(p.amount) || 0), 0), 0);
+  let rules = null, myBranch = null;
+  const load = async () => {
+    const [branches, me] = await Promise.all([RISE.sb.from('branches').select('*'), RISE.profile().catch(() => null)]);
+    rules = new Map((branches.data || []).map(b => [b.name, { id: b.id, threshold: Number(b.bonus_threshold) || DEFAULT.threshold, amount: Number(b.bonus_amount ?? DEFAULT.amount) }]));
+    myBranch = [...rules.entries()].find(([, r]) => r.id === me?.branch_id)?.[0] || null;
+    draw();
+  };
+  const ruleOf = branch => rules?.get(branch) || DEFAULT;
+  // the team cache (rise-real.js) knows each person's level for a leader looking at one person
+  const rankOf = name => { try { return JSON.parse(sessionStorage.getItem(window.RISE_REAL?.TEAM_KEY) || 'null')?.team?.find(m => m.name === name)?.rank; } catch { return undefined; } };
+  const person = (name, branch, list) => {
+    const r = ruleOf(branch), got = income(list), pct = Math.min(100, Math.round(got / r.threshold * 100)), done = got >= r.threshold;
+    return `<div class="bonus-head"><span>САРЫН УРАМШУУЛАЛ</span><strong>${done ? '🎉 ' + money(r.amount) + ' урамшуулал авлаа' : money(r.amount) + ' авахад ' + money(r.threshold - got) + ' дутуу'}</strong></div>
+      <div class="bonus-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(name)} урамшуулалд хүрэх явц"><span style="width:${pct}%"></span></div>
+      <small>${esc(name)} · энэ сар ${money(got)} / ${money(r.threshold)} (${pct}%)</small>`;
+  };
+  const team = rows => {
+    const list = rows.filter(m => m.rank === 1).map(m => ({ m, r: ruleOf(m.branch), got: income(m.students) })).sort((a, b) => b.got - a.got);
+    if (!list.length) return '';
+    const reached = list.filter(x => x.got >= x.r.threshold), r = list[0].r;
+    return `<div class="bonus-head"><span>САРЫН УРАМШУУЛАЛ · ${money(r.threshold)} → ${money(r.amount)}</span><strong>${reached.length} / ${list.length} менежер хүрсэн</strong></div>
+      <div class="bonus-people">${list.map(x => { const pct = Math.min(100, Math.round(x.got / x.r.threshold * 100)); return `<span class="${x.got >= x.r.threshold ? 'done' : ''}" title="${esc(x.m.name)}: ${money(x.got)}">${esc(x.m.name)} <b>${x.got >= x.r.threshold ? '🎉' : pct + '%'}</b></span>`; }).join('')}</div>
+      <small>Ахлах менежер, удирдлага хамаарахгүй.</small>`;
+  };
+  function draw() {
+    const view = document.querySelector('#hub-goals-design');
+    if (!view || view.hidden || !rules) return;
+    view.querySelector('.goal-bonus')?.remove();
+    const ctx = window.RISE_GOAL_OWNER_CONTEXT?.();
+    let html = '';
+    if (!ctx) { if (level === 1) html = person('Та', myBranch, window.RISE_GOAL_SELF_STUDENTS?.() || (typeof students !== 'undefined' ? students : [])); }
+    else if (ctx.selectedManager) { if (ctx.selectedManager.rank === 1) html = person(ctx.selectedManager.name, ctx.selectedManager.branch, ctx.selectedManager.students); }
+    else if (ctx.managerRows) html = team(ctx.managerRows);
+    else if (ctx.teamMember && rankOf(ctx.teamMember.name) === 1) html = person(ctx.teamMember.name, ctx.teamMember.branch, ctx.students);
+    if (!html) return;
+    const box = document.createElement('section');
+    box.className = 'goal-bonus'; box.innerHTML = html;
+    view.querySelector('.goal-details')?.prepend(box);
+  }
+  addEventListener('rise-goal-rendered', draw);
+  addEventListener('rise-data-change', () => setTimeout(draw));
+  load().catch(() => { rules = new Map(); draw(); });
+})();

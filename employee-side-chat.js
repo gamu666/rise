@@ -78,7 +78,8 @@
   const title = c => c.kind === 'direct' ? nameOf(c.other_id) : c.kind === 'all' ? 'Бүх ажилтан' : c.kind === 'branch' ? (c.title || `Салбар ${c.branch_id}`) : (c.title || 'Бүлэг');
   const subtitle = c => c.kind === 'direct' ? (ROLE[person(c.other_id)?.role] || '') : c.kind === 'all' ? 'Байгууллагын суваг' : c.kind === 'branch' ? 'Салбарын суваг' : `${c.members || ''} гишүүн`;
   // a person's photo (staff-avatar.js) where they set one; their initials until it loads or when they have none
-  const face = (id, cls = '') => `<span class="side-chat-av${cls}" data-face="${esc(id || '')}" aria-hidden="true">${esc(initials(person(id)?.display_name))}</span>`;
+  const hue = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+  const face = (id, cls = '') => `<span class="side-chat-av${cls}" data-face="${esc(id || '')}" style="--h:${hue(id)}" aria-hidden="true">${esc(initials(person(id)?.display_name))}</span>`;
   function faces(root) {
     if (!window.RiseAvatar) return;
     root.querySelectorAll('[data-face]').forEach(async el => {
@@ -350,13 +351,17 @@
     S.reads.set(cid, new Map((data || []).filter(r => r.user_id !== S.me.id).map(r => [r.user_id, r.last_read_at])));
   }
   const readIndex = (items, at) => { if (!at || at === '-infinity') return -1; let k = -1; for (let i = 0; i < items.length; i++) if (items[i].kind !== 'system' && String(items[i].created_at) <= String(at)) k = i; return k; };
+  // 2026-12-18 (owner): only the newest message carries the seen marks, showing who has read up to it, as small round
+  // photos overlapping one another; people who stopped earlier are not shown further up.
   function seenHtml(cid, items, i) {
     const reads = S.reads.get(cid), m = items[i]; if (!reads || m.kind === 'system') return '';
-    const who = [...reads].filter(([id, at]) => id !== m.sender_id && readIndex(items, at) === i).map(([id]) => id);
-    const c = S.convs.find(x => x.id === cid), mine = m.sender_id === S.me.id, last = i === items.length - 1;
-    if (!who.length) return mine && last && c?.kind === 'direct' ? '<div class="side-chat-seen mine"><span>Илгээсэн</span></div>' : '';
+    let lastIdx = items.length - 1; while (lastIdx >= 0 && items[lastIdx].kind === 'system') lastIdx--;
+    if (i !== lastIdx) return '';
+    const who = [...reads].filter(([id, at]) => id !== m.sender_id && readIndex(items, at) >= i).map(([id]) => id);
+    const c = S.convs.find(x => x.id === cid), mine = m.sender_id === S.me.id;
+    if (!who.length) return mine && c?.kind === 'direct' ? '<div class="side-chat-seen mine"><span>Илгээсэн</span></div>' : '';
     const names = who.map(nameOf).join(', ');
-    return `<div class="side-chat-seen${mine ? ' mine' : ''}" title="Харсан: ${esc(names)}" aria-label="Харсан: ${esc(names)}">${c?.kind === 'direct' && mine ? '<span>Харсан</span>' : ''}${who.slice(0, 6).map(id => face(id, ' xs')).join('')}${who.length > 6 ? `<span>+${who.length - 6}</span>` : ''}</div>`;
+    return `<div class="side-chat-seen${mine ? ' mine' : ''}" title="Харсан: ${esc(names)}" aria-label="Харсан: ${esc(names)}">${c?.kind === 'direct' && mine ? '<span>Харсан</span>' : ''}<span class="side-chat-heads">${who.slice(0, 8).map(id => face(id, ' xs')).join('')}</span>${who.length > 8 ? `<span>+${who.length - 8}</span>` : ''}</div>`;
   }
 
   // ───────────── people search (2026-12-18): typing a name in the list's search also shows colleagues one has not

@@ -237,6 +237,8 @@
   }
   function msgHtml(m, prev, next) {
     const sep = !prev || dayOf(prev.created_at) !== dayOf(m.created_at) ? `<div class="side-chat-day">${esc(dayLabel(dayOf(m.created_at)))}</div>` : '';
+    // 2026-12-18 (like Instagram): one to three emoji alone are shown large without a bubble
+    const onlyEmoji = t => { const x = String(t || '').replace(/\s+/g, ''); if (!x || x.length > 40 || /[\p{L}\p{N}\p{P}]/u.test(x.replace(/[#*0-9]\uFE0F?\u20E3/g, ''))) return false; const n = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(x)].length; return n <= 3 && /\p{Extended_Pictographic}/u.test(x); };
     if (m.kind === 'system') return sep + `<div class="side-chat-sys">${esc(m.body)} · ${clock(m.created_at)}</div>`;
     const mine = m.sender_id === S.me.id, c = S.convs.find(x => x.id === m.conversation_id);
     const first = !sameRun(prev, m) || !!sep, last = !sameRun(m, next);
@@ -246,7 +248,7 @@
     const body = m.deleted_at ? '<i>Устгагдсан зурвас</i>' : m.kind === 'task' ? `<b>ДААЛГАВАР</b>${esc(m.body)}` : richText(m.body);
     const gif = !m.deleted_at && m.kind === 'text' && !file ? gifOf(m.body) : null;
     const text = gif ? `<span class="side-chat-photo side-chat-gif ready"${gif.w && gif.h ? ` style="aspect-ratio:${Math.max(0.5, Math.min(2.4, gif.w / gif.h)).toFixed(3)}"` : ''}><img alt="GIF" loading="lazy" referrerpolicy="no-referrer" src="${esc(gif.url)}"></span>`
-      : file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ' class="tx"' : ''}>${body}</p>`;
+      : file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ` class="tx${onlyEmoji(m.body) ? ' big' : ''}"` : ''}>${body}</p>`;
     const can = canReact(m), canReply = m.id != null && !m.deleted_at;
     const acts = can || canReply ? `<span class="side-chat-acts">${canReply ? `<button type="button" class="side-chat-act" data-act="reply" aria-label="Хариулах" title="Хариулах">${svg('reply')}</button>` : ''}${can ? `<button type="button" class="side-chat-act side-chat-react-btn" data-act="react" aria-label="Reaction дарах" title="Reaction" aria-haspopup="true" aria-expanded="false">${svg('smile')}</button>` : ''}</span>` : '';
     const cls = `side-chat-msg${mine ? ' mine' : ''}${m.kind === 'task' ? ' task' : ''}${group ? ' grouped' : ''}${first ? ' run-first' : ''}${last ? ' run-last' : ''}${!mine && mentionsMe(m.body) ? ' to-me' : ''}`;

@@ -87,3 +87,5 @@
 #two-step-secret{display:block;margin-top:4px;font-size:12px;letter-spacing:.04em;word-break:break-all;user-select:all}
 #two-step-code,#two-step-new-code{letter-spacing:.3em;font-variant-numeric:tabular-nums}
 .login-back{display:block;margin:12px auto 0;border:0;background:none;color:#6c6a75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.login-error.is-ok{color:#067647;background:#ecfdf3;border-color:#abefc6}
+#forgot label,#lost-phone label{margin-top:16px}

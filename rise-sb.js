@@ -198,6 +198,57 @@
     try { localStorage.removeItem('rise-auth'); } catch {}
   }
 
+  // ── E-mail codes (Edge Function account-email): confirm an address, forgotten password, lost authenticator phone.
+  async function emailCall(body) {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(URL + '/functions/v1/account-email', { method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: KEY, ...(session ? { authorization: 'Bearer ' + session.access_token } : {}) },
+      body: JSON.stringify(body) }).catch(() => null);
+    if (!r) throw new Error('Сүлжээний алдаа. Интернэт холболтоо шалгана уу.');
+    const j = await r.json().catch(() => ({}));
+    if (j.error || !r.ok) throw new Error(j.error || 'Алдаа гарлаа. Дахин оролдоно уу.');
+    return j;
+  }
+  async function myEmail() { const { data, error } = await sb.rpc('my_email'); if (error) throw error; return data; }
+  const emailSend = email => emailCall({ action: 'verify_send', email: String(email || '').trim() });
+  async function emailConfirm(code) {
+    const { data, error } = await sb.rpc('confirm_my_email', { p_code: String(code || '').replace(/\D/g, '') });
+    if (error) throw new Error(/Код буруу/.test(error.message) ? 'Код буруу эсвэл хугацаа нь дууссан байна.' : message(error));
+    return data;
+  }
+  const resetSend = login => emailCall({ action: 'reset_send', login });
+  const resetFinish = (login, code, password) => { const weak = checkStrength(password); if (weak) return Promise.reject(new Error(weak)); return emailCall({ action: 'reset_finish', login, code, password }); };
+  const phoneSend = () => emailCall({ action: 'phone_send' });
+  const phoneFinish = code => emailCall({ action: 'phone_finish', code });
+
+  // Every signed-in person keeps a verified e-mail (owner request 2026-12-18). Until it is verified, the pages show
+  // a window that cannot be closed; only signing out leaves it.
+  async function emailGate() {
+    if (signInPage || document.querySelector('#rise-email-gate, #rise-account-stop') || !document.body) return;
+    let state; try { const { data: { session } } = await sb.auth.getSession(); if (!session) return; state = await myEmail(); } catch { return; }
+    if (!state || state.verified) return;
+    const box = document.createElement('dialog'); box.id = 'rise-email-gate'; box.setAttribute('aria-labelledby', 'rise-email-title');
+    box.innerHTML = `<style>#rise-email-gate{width:min(440px,calc(100vw - 32px));box-sizing:border-box;margin:auto;padding:28px;border:1px solid #fff;border-radius:24px;background:#f8fafc;color:#17181c;font:400 14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 24px 70px #17181c38}#rise-email-gate::backdrop{background:#17181c59;backdrop-filter:blur(8px)}#rise-email-gate h2{margin:0 0 8px;font-size:20px;line-height:1.3;font-weight:600;color:inherit}#rise-email-gate p{margin:0 0 14px;color:#50545e}#rise-email-gate label{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:#30333b}#rise-email-gate input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:0 0 12px;padding:10px 14px;border:1px solid #d6d9e0;border-radius:12px;background:#fff;color:#17181c;font:inherit;font-size:15px}#rise-email-gate input:focus{outline:2px solid #17181c;outline-offset:1px}#rise-email-gate input[name=code]{letter-spacing:.3em}#rise-email-gate .go{width:100%;min-height:44px;border:0;border-radius:12px;background:#17181c!important;color:#fff!important;box-shadow:none!important;font:600 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}#rise-email-gate .go:disabled{opacity:.6;cursor:default}#rise-email-gate .link{display:inline;margin:12px 8px 0 0;padding:0;border:0;background:none;color:#50545e;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}#rise-email-gate .err{margin:10px 0 0;color:#b42318;font-size:13px}#rise-email-gate .go:focus-visible,#rise-email-gate .link:focus-visible{outline:2px solid #17181c;outline-offset:3px}</style>
+      <h2 id="rise-email-title">Имэйл хаягаа баталгаажуулна уу</h2>
+      <p data-step="email">Нууц үгээ мартах эсвэл утсаа алдах үед имэйлээр код авч дансаа сэргээнэ. Үргэлжлүүлэхийн тулд өөрийн имэйлийг оруулаад баталгаажуулна уу.</p>
+      <p data-step="code" hidden>Код илгээлээ: <strong data-to></strong>. Имэйлдээ ирсэн 6 оронтой кодыг оруулна уу (Spam хавтсыг ч шалгаарай).</p>
+      <form data-step="email"><label for="rise-email-input">Имэйл хаяг</label><input id="rise-email-input" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="name@gmail.com"><button class="go" type="submit">Код илгээх</button></form>
+      <form data-step="code" hidden><label for="rise-email-code">Баталгаажуулах код</label><input id="rise-email-code" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="123456"><button class="go" type="submit">Баталгаажуулах</button><button class="link" type="button" data-again>Өөр хаяг оруулах</button></form>
+      <p class="err" role="alert" hidden></p><button class="link" type="button" data-out>Системээс гарах</button>`;
+    const err = box.querySelector('.err'), [mailForm, codeForm] = box.querySelectorAll('form');
+    const say = t => { err.textContent = t || ''; err.hidden = !t; };
+    const step = name => { box.querySelectorAll('[data-step]').forEach(n => n.hidden = n.dataset.step !== name); say(''); (name === 'code' ? codeForm : mailForm).querySelector('input').focus(); };
+    const busy = async (form, fn) => { const b = form.querySelector('.go'); b.disabled = true; try { await fn(); } catch (e) { say(e.message); } finally { b.disabled = false; } };
+    if (state.email) mailForm.email.value = state.email;
+    mailForm.onsubmit = e => { e.preventDefault(); busy(mailForm, async () => { await emailSend(mailForm.email.value); box.querySelector('[data-to]').textContent = mailForm.email.value.trim().toLowerCase(); codeForm.code.value = ''; step('code'); }); };
+    codeForm.onsubmit = e => { e.preventDefault(); busy(codeForm, async () => { await emailConfirm(codeForm.code.value); box.close(); box.remove(); }); };
+    box.querySelector('[data-again]').onclick = () => step('email');
+    box.querySelector('[data-out]').onclick = async () => { await signOut(); location.assign('staff.html' + (location.pathname.endsWith('student.html') ? '#student' : '')); };
+    box.addEventListener('cancel', e => e.preventDefault());
+    document.body.append(box); box.showModal(); mailForm.email.focus();
+  }
+  addEventListener('load', () => setTimeout(emailGate, 1200));
+
   window.RISE = { sb, URL, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, student, enter, signIn, changePassword, checkStrength, signOut,
-    isTwoStep, twoStepNeed, twoStepStart, twoStepVerify, account };
+    isTwoStep, twoStepNeed, twoStepStart, twoStepVerify, account, myEmail, emailSend, emailConfirm, resetSend, resetFinish, phoneSend, phoneFinish };
 })();

@@ -498,10 +498,15 @@ VIEWS.accounts = async () => {
   const body = $('#acc-body'); if (!body || S.route !== 'accounts') return;
   if (error) { body.innerHTML = `<div class="card empty"><strong>Ачаалсангүй</strong>${esc(errText(error))}</div>`; return; }
   S.accounts = data;
+  // Closed accounts (unused placeholders, people who left) stay hidden until asked for (2026-12-18, owner: the list was crowded).
+  const closed = data.filter(a => !a.active).length;
+  const rows = S.showClosedAccounts ? data : data.filter(a => a.active);
   body.innerHTML = `<div class="card" style="padding:4px 8px"><div class="scroll-x"><table class="table"><thead><tr><th>Нэр</th><th>Нэвтрэх нэр</th><th>Албан тушаал</th><th>Салбар</th><th>Төлөв</th><th>2 алхам</th><th class="num">Сүүлд нэвтэрсэн</th></tr></thead><tbody>
-    ${data.map(a => `<tr class="click" data-acc="${a.id}"><td><strong>${esc(a.display_name)}</strong></td><td><code>${esc(a.login)}</code></td><td>${esc(ROLE_LABEL[a.role])}</td><td>${esc(branchName(a.branch_id))}</td>
+    ${rows.map(a => `<tr class="click" data-acc="${a.id}"><td><strong>${esc(a.display_name)}</strong></td><td><code>${esc(a.login)}</code></td><td>${esc(ROLE_LABEL[a.role])}</td><td>${esc(branchName(a.branch_id))}</td>
       <td>${!a.active ? '<span class="chip bad">Хаалттай</span>' : a.must_change_password ? '<span class="chip warn">Анхны нууц үгтэй</span>' : '<span class="chip ok">Идэвхтэй</span>'}</td>
-      <td>${a.level < 2 ? '<span class="small muted">—</span>' : a.two_step ? '<span class="chip ok">Тохируулсан</span>' : '<span class="chip warn">Тохируулаагүй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div></div>`;
+      <td>${a.level < 2 ? '<span class="small muted">—</span>' : a.two_step ? '<span class="chip ok">Тохируулсан</span>' : '<span class="chip warn">Тохируулаагүй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div>
+    ${closed ? `<p style="margin:8px 6px 10px"><button type="button" class="btn sm alt" id="acc-closed">${S.showClosedAccounts ? 'Хаалттай дансуудыг нуух' : `Хаалттай ${closed} дансыг харуулах`}</button></p>` : ''}</div>`;
+  const toggle = $('#acc-closed'); if (toggle) toggle.onclick = () => { S.showClosedAccounts = !S.showClosedAccounts; VIEWS.accounts(); };
   body.querySelectorAll('[data-acc]').forEach(r => r.onclick = () => accountForm(S.accounts.find(a => a.id === r.dataset.acc)));
 };
 function roleBranchFields(a) {

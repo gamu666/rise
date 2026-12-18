@@ -599,3 +599,10 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 .side-chat-welcome time{color:#8b8794;font-size:10.5px}
 .side-chat-welcome .apple-emoji{zoom:.66;vertical-align:-.28em}
 .side-chat-welcome .side-chat-mention,.side-chat-welcome .side-chat-mention.me{padding:0;background:none;color:#d6336c;font-weight:700}
+
+/* 2026-12-18 chat delete / leave menu */
+.side-chat-more-btn[hidden]{display:none}
+.side-chat-chatmenu .side-chat-row{width:100%;align-items:flex-start}
+.side-chat-chatmenu .side-chat-copy small{white-space:normal}
+.side-chat-chatmenu .side-chat-row.sure strong,.side-chat-chatmenu .side-chat-row.danger strong{color:#e0245e}
+.side-chat-chatmenu .side-chat-row.sure{background:#fff0f3}

@@ -33,6 +33,9 @@
     sticker: '<path d="M20.5 12.5V7.5a4 4 0 0 0-4-4h-9a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h5z"/><path d="M12.5 20.5c0-4.4 3.6-8 8-8"/><path d="M8.5 14.5a4.5 4.5 0 0 0 3.5 1.5M9 9.5h.01M15 9.5h.01"/>',
     plane: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
     camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    dots: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    leave: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
     media: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
     channel: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
     clip: '<path d="m20.5 11.5-8.3 8.3a5.3 5.3 0 0 1-7.5-7.5l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5l7.9-7.9"/>',
@@ -56,7 +59,7 @@
       <div class="side-chat-list" role="list"><div class="side-chat-empty">Ачаалж байна…</div></div>
     </div>
     <section class="side-chat-thread" hidden aria-label="Яриа">
-      <div class="side-chat-thread-head"><button type="button" class="side-chat-icon" data-act="back" aria-label="Яриануудын жагсаалт руу буцах">${svg('back')}</button><span class="side-chat-thread-who"></span><button type="button" class="side-chat-icon side-chat-members-btn" data-act="members" aria-label="Гишүүд" title="Гишүүд" hidden>${svg('group')}</button><button type="button" class="side-chat-icon" data-act="media" aria-label="Илгээсэн зураг, файл" title="Зураг, файл">${svg('media')}</button></div>
+      <div class="side-chat-thread-head"><button type="button" class="side-chat-icon" data-act="back" aria-label="Яриануудын жагсаалт руу буцах">${svg('back')}</button><span class="side-chat-thread-who"></span><button type="button" class="side-chat-icon side-chat-members-btn" data-act="members" aria-label="Гишүүд" title="Гишүүд" hidden>${svg('group')}</button><button type="button" class="side-chat-icon" data-act="media" aria-label="Илгээсэн зураг, файл" title="Зураг, файл">${svg('media')}</button><button type="button" class="side-chat-icon side-chat-more-btn" data-act="chatmenu" aria-label="Чатын тохиргоо" title="Устгах, гарах" hidden>${svg('dots')}</button></div>
       <div class="side-chat-msgs" role="log" aria-live="polite"></div>
       <p class="side-chat-note" role="alert" hidden></p>
       <p class="side-chat-progress" role="status" hidden></p>
@@ -76,7 +79,7 @@
   const msgsBox = $('.side-chat-msgs'), who = $('.side-chat-thread-who'), form = $('.side-chat-compose'), input = form.querySelector('textarea'), sendBtn = form.querySelector('.side-chat-send'), note = $('.side-chat-note');
 
   // ───────────── state
-  const S = { me: null, people: new Map(), convs: [], msgs: new Map(), reads: new Map(), reacts: new Map(), reactsOff: false, gphoto: new Map(), parents: new Map(), replyTo: null, open: null, problem: '' };
+  const S = { me: null, people: new Map(), convs: [], msgs: new Map(), reads: new Map(), reacts: new Map(), reactsOff: false, gphoto: new Map(), parents: new Map(), cleared: new Map(), gowner: new Map(), replyTo: null, open: null, problem: '' };
   const person = id => S.people.get(id);
   const nameOf = id => short(person(id)?.display_name) || 'Ажилтан';
   const title = c => c.kind === 'direct' ? nameOf(c.other_id) : c.kind === 'all' ? 'Бүх ажилтан' : c.kind === 'branch' ? (c.title || `Салбар ${c.branch_id}`) : (c.title || 'Бүлэг');
@@ -108,8 +111,10 @@
   }
   async function loadGroupPhotos() {
     const ids = S.convs.filter(c => c.kind === 'group').map(c => c.id); if (!ids.length) return;
-    const { data, error } = await RISE.sb.from('conversations').select('id,photo').in('id', ids);
+    let { data, error } = await RISE.sb.from('conversations').select('id,photo,created_by').in('id', ids);
+    if (error) ({ data, error } = await RISE.sb.from('conversations').select('id,photo').in('id', ids));
     if (error) return;
+    (data || []).forEach(r => S.gowner.set(r.id, r.created_by || null));
     (data || []).forEach(r => { if (r.photo) S.gphoto.set(r.id, r.photo); else S.gphoto.delete(r.id); });
   }
 
@@ -126,7 +131,7 @@
       S.people = new Map((people.data || []).map(p => [p.id, p])); mentionNames = null;
       S.convs = (convs.data || []).slice().sort((a, b) => String(b.last_message_at).localeCompare(String(a.last_message_at)));
       S.problem = '';
-      await loadGroupPhotos();
+      await Promise.all([loadGroupPhotos(), loadCleared()]);
       subscribe();
     } catch (e) { console.error(e); S.problem = 'offline'; }
     drawList(); drawTotal();
@@ -158,7 +163,8 @@
     const opened = S.open;
     S.convs = (data || []).slice().sort((a, b) => String(b.last_message_at).localeCompare(String(a.last_message_at)));
     if (opened) { const c = S.convs.find(x => x.id === opened); if (c) c.unread = 0; }
-    await loadGroupPhotos();
+    await Promise.all([loadGroupPhotos(), loadCleared()]);
+    if (opened && S.open === opened && !S.convs.some(x => x.id === opened)) closeThread();
     drawList(); drawTotal();
   }
 
@@ -176,7 +182,7 @@
     }
     const q = search.value.trim().toLowerCase();
     // 2026-12-18 (owner): a direct chat shows in the list only once someone has written in it (or while it is open)
-    const shown = S.convs.filter(c => (c.kind !== 'direct' || c.last_message_preview || c.id === S.open) && (!q || (title(c) + ' ' + subtitle(c)).toLowerCase().includes(q)));
+    const shown = S.convs.filter(c => (c.kind !== 'direct' || c.last_message_preview || c.id === S.open) && (c.id === S.open || !isCleared(c)) && (!q || (title(c) + ' ' + subtitle(c)).toLowerCase().includes(q)));
     list.innerHTML = shown.map(c => `<button type="button" role="listitem" class="side-chat-row${c.id === S.open ? ' on' : ''}${c.unread && c.id !== S.open ? ' unread' : ''}" data-conv="${c.id}">
         ${avatar(c)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(plain(c.last_message_preview) || subtitle(c))}</small></span>
         <span class="side-chat-meta"><time>${esc(c.last_message_preview ? listTime(c.last_message_at) : '')}</time>${c.unread && c.id !== S.open ? `<span class="side-chat-badge">${c.unread > 99 ? '99+' : c.unread}</span>` : ''}</span>
@@ -197,6 +203,7 @@
   async function loadMessages(cid, before) {
     let q = RISE.sb.from('messages').select('*').eq('conversation_id', cid).order('id', { ascending: false }).limit(60);
     if (before) q = q.lt('id', before);
+    if (S.cleared.has(cid)) q = q.gt('created_at', S.cleared.get(cid));
     const { data, error } = await q; if (error) throw error;
     const got = (data || []).slice().reverse(), cur = S.msgs.get(cid) || [];
     S.msgs.set(cid, before ? got.concat(cur) : got);
@@ -303,6 +310,7 @@
     who.innerHTML = `${avatar(c, true)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(subtitle(c))}</small></span>`;
     if (c.kind === 'group') who.insertAdjacentHTML('beforeend', `<button type="button" class="side-chat-icon side-chat-gphoto" data-act="gphoto" aria-label="Бүлгийн зураг солих" title="Бүлгийн зураг солих">${svg('camera')}</button>`);
     panel.querySelector('.side-chat-members-btn').hidden = c.kind === 'direct';
+    panel.querySelector('.side-chat-more-btn').hidden = c.kind !== 'direct' && c.kind !== 'group';
     faces(who); groupFaces(who); home.hidden = !wide; thread.hidden = false; blank.hidden = true; closeMedia();
     if (wide) drawList();
     input.value = drafts.get(cid) || ''; grow(); typed();
@@ -321,6 +329,7 @@
     if (e.target.closest('[data-act=wide]')) setWide(!wideWanted, true);
     if (e.target.closest('[data-act=media]')) openMedia();
     if (e.target.closest('[data-act=members]')) openMembers();
+    if (e.target.closest('[data-act=chatmenu]')) openChatMenu();
     if (e.target.closest('[data-act=gphoto]')) gPicker.click();
   });
   panel.addEventListener('keydown', e => { if (e.key === 'Escape' && reactPicker) { e.preventDefault(); closeReactPicker(); return; } if (e.key === 'Escape' && !thread.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); closeThread(); } });
@@ -473,6 +482,39 @@
       const f = e.target.closest('[data-file]'); if (f) openFile(f.dataset.file, f.dataset.name, f.classList.contains('side-chat-photo'));
     };
     draw();
+  }
+
+  // ───────────── deleting a chat (2026-12-18, owner, like Messenger): a direct chat or group can be deleted for me (it comes
+  // back with the next message, without the old ones); a group can be left; its creator or the general director can
+  // delete it for everyone. The three channels cannot be deleted.
+  const isCleared = c => { const at = S.cleared.get(c.id); return !!at && String(c.last_message_at) <= String(at); };
+  async function loadCleared() {
+    if (!S.me) return;
+    let data, error; try { ({ data, error } = await RISE.sb.from('conversation_members').select('conversation_id,cleared_at').eq('user_id', S.me.id).not('cleared_at', 'is', null)); } catch { return; }
+    if (error) return;
+    S.cleared = new Map((data || []).map(r => [r.conversation_id, r.cleared_at]));
+  }
+  function openChatMenu() {
+    const cid = S.open, c = S.convs.find(x => x.id === cid); if (!c || (c.kind !== 'direct' && c.kind !== 'group')) return;
+    const owner = c.kind === 'group' && (S.gowner.get(cid) === S.me.id || S.me.role === 'general_director');
+    const opts = [['clear', 'trash', 'Чатыг устгах', c.kind === 'direct' ? 'Зөвхөн танд устна. Шинэ зурвас ирвэл чат дахин гарна.' : 'Хуучин зурвасууд зөвхөн танд устна. Бүлэгт үлдэнэ.']];
+    if (c.kind === 'group') opts.push(['leave', 'leave', 'Бүлгээс гарах', 'Бүлгийн зурвас танд ирэхээ болино. Бусад нь «гарлаа» гэж харна.']);
+    if (owner) opts.push(['delete', 'trash', 'Бүлгийг бүгдэд устгах', 'Бүлэг болон бүх зурвас бүх гишүүнд устна. Буцаах боломжгүй.']);
+    media.hidden = false;
+    media.innerHTML = `<header><button type="button" class="side-chat-icon" data-act="media-close" aria-label="Буцах">${svg('back')}</button><strong>${esc(title(c))}</strong></header><div class="side-chat-media-list file side-chat-chatmenu">${opts.map(([act, icon, label, help]) => `<button type="button" class="side-chat-row${act === 'delete' ? ' danger' : ''}" data-do="${act}"><span class="side-chat-av s ch" aria-hidden="true">${svg(icon)}</span><span class="side-chat-copy"><strong>${label}</strong><small>${help}</small></span></button>`).join('')}</div>`;
+    media.onclick = async e => {
+      if (e.target.closest('[data-act=media-close]')) return closeMedia();
+      const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
+      if (!b.classList.contains('sure')) { media.querySelectorAll('.sure').forEach(x => { x.classList.remove('sure'); x.querySelector('strong').textContent = x.dataset.label; }); b.dataset.label = b.querySelector('strong').textContent; b.classList.add('sure'); b.querySelector('strong').textContent = 'Дахин дарж баталгаажуулна уу'; return; }
+      b.disabled = true;
+      const act = b.dataset.do, fn = { clear: 'clear_chat', leave: 'leave_group', delete: 'delete_group' }[act];
+      const { error } = await RISE.sb.rpc(fn, { p_conversation: cid });
+      if (error) { b.disabled = false; notify(error.message && /[А-Яа-яӨөҮү]/.test(error.message) ? error.message : 'Амжилтгүй боллоо. Дахин оролдоно уу.'); return; }
+      closeMedia();
+      if (act === 'clear') { S.cleared.set(cid, new Date().toISOString()); S.msgs.delete(cid); c.unread = 0; }
+      else { S.convs = S.convs.filter(x => x.id !== cid); S.msgs.delete(cid); }
+      closeThread(); drawTotal();
+    };
   }
 
   // ───────────── members (2026-12-18, owner): who is in a group or channel; tap someone to write to them directly
@@ -885,6 +927,7 @@
         drawList(); if (S.open === c.id) { const av = who.querySelector('.side-chat-av'); if (av && c.photo) { av.dataset.gphoto = c.photo; delete av.dataset.shown; groupFaces(who); } }
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_members', filter: `user_id=eq.${S.me.id}` }, reloadConvs)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'conversations' }, ({ old: c }) => { if (c?.id && S.convs.some(x => x.id === c.id)) reloadConvs(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members' }, ({ new: r }) => {
         const reads = S.reads.get(r.conversation_id); if (!reads || r.user_id === S.me.id) return;
         reads.set(r.user_id, r.last_read_at); if (S.open === r.conversation_id) paint(r.conversation_id);

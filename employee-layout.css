@@ -559,3 +559,8 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 .side-chat-msg p.tx .apple-emoji{zoom:.66;vertical-align:-.28em}
 .side-chat-msg p.tx.big{padding:0 2px;background:none!important;line-height:1.1}
 .side-chat-msg p.tx.big .apple-emoji{zoom:1.35;vertical-align:0}
+
+/* 2026-12-18 chat members list */
+.side-chat-members .side-chat-row{width:100%}
+.side-chat-members .side-chat-row[disabled]{opacity:1;cursor:default}
+.side-chat-members-btn[hidden]{display:none}

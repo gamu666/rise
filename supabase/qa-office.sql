@@ -44,6 +44,17 @@ begin
   begin perform public.punch('out'); insert into qa (check_name, ok) values ('departure from outside refused', false); exception when others then insert into qa (check_name, ok) values ('departure from outside refused', true); end;
   perform public.qa_at('s1.menejer2', '203.0.113.10'); perform public.punch('out'); insert into qa (check_name, ok) values ('departure from the office works', true);
 
+  perform public.qa_at('s1.menejer2', '172.225.79.219'); j := public.office_status();
+  insert into qa (check_name, ok, info) values ('relay is recognised', (j ->> 'relay')::boolean, j::text);
+  begin perform public.punch('in'); insert into qa (check_name, ok) values ('relay arrival refused with help', false);
+  exception when others then insert into qa (check_name, ok, info) values ('relay arrival refused with help', sqlerrm like '%Private Relay%', sqlerrm); end;
+  perform public.qa_at('s1.ahlah', '172.225.79.219');
+  begin perform public.save_office_network(1::smallint); insert into qa (check_name, ok) values ('relay address not registered', false);
+  exception when others then insert into qa (check_name, ok, info) values ('relay address not registered', sqlerrm like '%Private Relay%', sqlerrm); end;
+  perform public.qa_at('s1.ahlah', '2a02:26f7:b3c0:4000::1');
+  begin perform public.save_office_network(1::smallint); insert into qa (check_name, ok) values ('IPv6 relay not registered', false);
+  exception when others then insert into qa (check_name, ok) values ('IPv6 relay not registered', true); end;
+
   perform public.qa_at('s2.menejer1', '198.51.100.7'); perform public.punch('in'); insert into qa (check_name, ok) values ('branch without an office is not bound', true);
   perform public.qa_at('s1.bagsh1', '198.51.100.7'); insert into qa (check_name, ok) values ('teacher free until both branches register', not (public.office_status() ->> 'required')::boolean);
   perform public.qa_at('s2.ahlah', '2001:db8:1:2:aaaa::1'); perform public.save_office_network(2::smallint);

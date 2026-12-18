@@ -949,10 +949,18 @@ create or replace function private.at_office() returns boolean language sql stab
   select exists (select 1 from public.office_networks o where o.net = private.client_net())
 $$;
 
+-- Apple's published relay exits (mask-api.icloud.com/egress-ip-ranges.csv, December 2026) all fall in these blocks,
+-- which belong to the relay partners (Akamai, Cloudflare, Fastly). An office line never comes from them.
+create or replace function private.relay_net(p cidr) returns boolean language sql immutable set search_path = '' as $$
+  select p is not null and p <<= any ('{104.28.0.0/16,140.248.0.0/16,146.75.0.0/16,172.224.0.0/15,172.226.0.0/16,2606:54c0::/32,2606:54c3::/32,2a02:26f7::/32,2a04:4e41::/32,2a09:bac2::/31}'::cidr[])
+$$;
+revoke execute on function private.relay_net(cidr) from public, anon, authenticated;
+
 create or replace function public.office_status() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if private.me_level() is null then return null; end if;
-  return jsonb_build_object('required', private.office_required(), 'here', private.at_office(), 'known', private.client_net() is not null);
+  return jsonb_build_object('required', private.office_required(), 'here', private.at_office(), 'known', private.client_net() is not null,
+    'relay', private.relay_net(private.client_net()));
 end $$;
 
 create or replace function public.save_office_network(p_branch smallint) returns public.office_networks
@@ -961,6 +969,9 @@ declare v cidr := private.client_net(); r public.office_networks;
 begin
   if coalesce(private.me_level(), 0) < 2 or not private.can_see_branch(p_branch) then raise exception 'Зөвхөн салбарын удирдлага ажлын интернэтийг бүртгэнэ.'; end if;
   if v is null then raise exception 'Интернэтийн хаягийг тодорхойлж чадсангүй. Дахин оролдоно уу.'; end if;
+  if private.relay_net(v) then
+    raise exception 'Энэ төхөөрөмж iCloud Private Relay (эсвэл VPN)-ээр орж байгаа тул ажлын интернэтийн жинхэнэ хаяг харагдахгүй байна. Settings → Wi-Fi → ажлын сүлжээний (i) → «Limit IP Address Tracking»-ийг унтраагаад дахин бүртгэнэ үү, эсвэл компьютерээс бүртгэнэ үү.';
+  end if;
   insert into public.office_networks (branch_id, net, added_by) values (p_branch, v, auth.uid())
     on conflict (branch_id, net) do update set added_by = excluded.added_by, created_at = now() returning * into r;
   return r;
@@ -983,6 +994,9 @@ begin
   if me is null or lvl is null then raise exception 'Нэвтрээгүй байна.'; end if;
   if lvl >= 4 then raise exception 'Ерөнхий захирал цаг бүртгүүлэхгүй, бусдын ирцийг хянана.'; end if;
   if private.office_required() and not private.at_office() then
+    if private.relay_net(private.client_net()) then
+      raise exception 'Утас тань iCloud Private Relay (эсвэл VPN)-ээр орж байна. Settings → Wi-Fi → ажлын сүлжээний (i) → «Limit IP Address Tracking»-ийг унтраагаад дахин дарна уу.';
+    end if;
     raise exception 'Ажлын интернэтэд холбогдоогүй байна. Ажлын Wi-Fi-д холбогдоод дахин дарна уу.';
   end if;
   if p_kind = 'in' then

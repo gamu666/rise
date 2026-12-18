@@ -24,6 +24,10 @@
   const short = name => String(name || '').replace(/^Салбар\s*\d+\s*·\s*/, '').trim();
   const initials = name => short(name).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
   const ROLE = { general_director: 'Ерөнхий захирал', branch_director: 'Салбарын захирал', senior_manager: 'Ахлах менежер', manager: 'Менежер', teacher: 'Багш' };
+  // iCloud Private Relay / VPN exits (same blocks as private.relay_net in supabase/schema.sql): never an office line
+  const RELAY = ['104.28.', '140.248.', '146.75.', '172.224.', '172.225.', '172.226.', '2606:54c0:', '2606:54c3:', '2a02:26f7:', '2a04:4e41:', '2a09:bac2:', '2a09:bac3:'];
+  const isRelay = net => RELAY.some(p => String(net).toLowerCase().startsWith(p));
+  const RELAY_HELP = 'Утас тань iCloud Private Relay (эсвэл VPN)-ээр орж байна. Settings → Wi-Fi → ажлын сүлжээний (i) → «Limit IP Address Tracking»-ийг унтраагаад цагаа бүртгүүлнэ үү.';
   const range = p => { const t = today(); return p === 'day' ? [t, t] : p === 'week' ? [addDays(t, -weekday(t)), t] : [t.slice(0, 8) + '01', t]; };
 
   // ───────────── page
@@ -160,7 +164,7 @@
     return `<section class="att-card att-today">
         <div class="att-clock"><div><span>Ирсэн цаг</span><strong>${clock(row?.check_in)}</strong></div><div><span>Явсан цаг</span><strong>${clock(row?.check_out)}</strong></div></div>
         <p class="att-status">${esc(S.note || status)}</p>
-        ${S.office?.required && (S.office.here || !S.note) ? `<p class="att-net${S.office.here ? ' on' : ''}">${S.office.here ? 'Ажлын интернэтэд холбогдсон.' : 'Ажлын интернэтэд холбогдоогүй байна. Ажлын Wi-Fi эсвэл кабельд холбогдоод цагаа бүртгүүлнэ үү.'}</p>` : ''}
+        ${S.office?.required && (S.office.here || !S.note) ? `<p class="att-net${S.office.here ? ' on' : ''}">${S.office.here ? 'Ажлын интернэтэд холбогдсон.' : S.office.relay ? RELAY_HELP : 'Ажлын интернэтэд холбогдоогүй байна. Ажлын Wi-Fi эсвэл кабельд холбогдоод цагаа бүртгүүлнэ үү.'}</p>` : ''}
         <div class="att-actions"><button type="button" class="att-btn dark" data-punch="in" ${row?.check_in || S.busy ? 'disabled' : ''}>Би ирлээ</button><button type="button" class="att-btn" data-punch="out" ${!row?.check_in || S.busy ? 'disabled' : ''}>Би явлаа</button></div>
       </section>
       <div class="att-row"><div class="att-pills" role="group" aria-label="Хугацаа">${[['day', 'Өнөөдөр'], ['week', '7 хоног'], ['month', 'Энэ сар']].map(([k, t]) => `<button type="button" data-period="${k}" aria-pressed="${S.period === k}">${t}</button>`).join('')}</div></div>
@@ -195,8 +199,9 @@
     const open = S.branches.filter(b => !S.offices.some(o => o.branch_id === b.id)).map(b => b.name);
     return `<section class="att-card att-office" aria-label="Ажлын интернэт"><h2>Ажлын интернэт</h2>
         <p>${open.length ? esc(open.join(', ')) + ' одоогоор хаанаас ч цагаа бүртгүүлж болно. ' : ''}Ажлын интернэтийг бүртгэвэл ажилтнууд зөвхөн тэр интернэтээр (Wi-Fi болон кабель хоёулаа) цагаа бүртгүүлнэ. Интернэт солигдвол дахин бүртгэнэ.</p>
-        ${S.offices.length ? `<ul>${S.offices.map(o => `<li><span>${esc(branch(o.branch_id))}<small>${esc(who(o.added_by))} бүртгэсэн · ${on(o.created_at)} · ${esc(String(o.net).replace(/\/\d+$/, ''))}</small></span><button type="button" class="att-btn small" data-office-remove="${o.id}" ${S.busy ? 'disabled' : ''}>Хасах</button></li>`).join('')}</ul>` : ''}
+        ${S.offices.length ? `<ul>${S.offices.map(o => `<li><span>${esc(branch(o.branch_id))}<small>${esc(who(o.added_by))} бүртгэсэн · ${on(o.created_at)} · ${esc(String(o.net).replace(/\/\d+$/, ''))}${isRelay(o.net) ? ' · iCloud Private Relay-ийн хаяг, хасна уу' : ''}</small></span><button type="button" class="att-btn small" data-office-remove="${o.id}" ${S.busy ? 'disabled' : ''}>Хасах</button></li>`).join('')}</ul>` : ''}
         <div class="att-row">${S.branches.length > 1 ? `<select data-office-branch aria-label="Аль салбарын интернэт">${S.branches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>` : ''}<button type="button" class="att-btn" data-act="office-add" ${S.busy ? 'disabled' : ''}>Энэ интернэтийг бүртгэх</button></div>
+        ${S.office.relay ? `<p role="status">${esc(RELAY_HELP.replace('цагаа бүртгүүлнэ үү', 'бүртгэнэ үү, эсвэл компьютерээс бүртгэнэ үү'))}</p>` : ''}
         ${S.officeNote ? `<p role="status">${esc(S.officeNote)}</p>` : ''}</section>`;
   }
 

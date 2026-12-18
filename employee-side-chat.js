@@ -56,7 +56,7 @@
       <div class="side-chat-list" role="list"><div class="side-chat-empty">Ачаалж байна…</div></div>
     </div>
     <section class="side-chat-thread" hidden aria-label="Яриа">
-      <div class="side-chat-thread-head"><button type="button" class="side-chat-icon" data-act="back" aria-label="Яриануудын жагсаалт руу буцах">${svg('back')}</button><span class="side-chat-thread-who"></span><button type="button" class="side-chat-icon" data-act="media" aria-label="Илгээсэн зураг, файл" title="Зураг, файл">${svg('media')}</button></div>
+      <div class="side-chat-thread-head"><button type="button" class="side-chat-icon" data-act="back" aria-label="Яриануудын жагсаалт руу буцах">${svg('back')}</button><span class="side-chat-thread-who"></span><button type="button" class="side-chat-icon side-chat-members-btn" data-act="members" aria-label="Гишүүд" title="Гишүүд" hidden>${svg('group')}</button><button type="button" class="side-chat-icon" data-act="media" aria-label="Илгээсэн зураг, файл" title="Зураг, файл">${svg('media')}</button></div>
       <div class="side-chat-msgs" role="log" aria-live="polite"></div>
       <p class="side-chat-note" role="alert" hidden></p>
       <p class="side-chat-progress" role="status" hidden></p>
@@ -296,6 +296,7 @@
     S.open = cid; note.hidden = true;
     who.innerHTML = `${avatar(c, true)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(subtitle(c))}</small></span>`;
     if (c.kind === 'group') who.insertAdjacentHTML('beforeend', `<button type="button" class="side-chat-icon side-chat-gphoto" data-act="gphoto" aria-label="Бүлгийн зураг солих" title="Бүлгийн зураг солих">${svg('camera')}</button>`);
+    panel.querySelector('.side-chat-members-btn').hidden = c.kind === 'direct';
     faces(who); groupFaces(who); home.hidden = !wide; thread.hidden = false; blank.hidden = true; closeMedia();
     if (wide) drawList();
     input.value = drafts.get(cid) || ''; grow(); typed();
@@ -313,6 +314,7 @@
     if (e.target.closest('[data-act=new]')) newChat();
     if (e.target.closest('[data-act=wide]')) setWide(!wideWanted, true);
     if (e.target.closest('[data-act=media]')) openMedia();
+    if (e.target.closest('[data-act=members]')) openMembers();
     if (e.target.closest('[data-act=gphoto]')) gPicker.click();
   });
   panel.addEventListener('keydown', e => { if (e.key === 'Escape' && reactPicker) { e.preventDefault(); closeReactPicker(); return; } if (e.key === 'Escape' && !thread.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); closeThread(); } });
@@ -465,6 +467,25 @@
       const f = e.target.closest('[data-file]'); if (f) openFile(f.dataset.file, f.dataset.name, f.classList.contains('side-chat-photo'));
     };
     draw();
+  }
+
+  // ───────────── members (2026-12-18, owner): who is in a group or channel; tap someone to write to them directly
+  async function openMembers() {
+    const cid = S.open; if (!cid) return;
+    media.hidden = false;
+    media.innerHTML = `<header><button type="button" class="side-chat-icon" data-act="media-close" aria-label="Буцах">${svg('back')}</button><strong>Гишүүд</strong></header><div class="side-chat-media-list file side-chat-members"><div class="side-chat-empty">Ачаалж байна…</div></div>`;
+    if (!S.reads.has(cid)) await loadReads(cid);
+    if (S.open !== cid || media.hidden) return;
+    const ids = [S.me.id, ...(S.reads.get(cid)?.keys() || [])];
+    const sorted = ids.map(id => ({ id, p: person(id) })).sort((a, b) => (a.id === S.me.id ? -1 : b.id === S.me.id ? 1 : short(a.p?.display_name || '').localeCompare(short(b.p?.display_name || ''), 'mn')));
+    media.querySelector('strong').textContent = `Гишүүд · ${ids.length}`;
+    const box = media.querySelector('.side-chat-members');
+    box.innerHTML = sorted.map(({ id, p }) => `<button type="button" class="side-chat-row"${id === S.me.id ? ' disabled' : ` data-person="${esc(id)}"`}>${face(id)}<span class="side-chat-copy"><strong>${esc(short(p?.display_name) || 'Ажилтан')}${id === S.me.id ? ' (Та)' : ''}</strong><small>${esc([ROLE[p?.role], p?.branch_id ? `Салбар ${p.branch_id}` : ''].filter(Boolean).join(' · '))}</small></span></button>`).join('');
+    faces(box);
+    media.onclick = e => {
+      if (e.target.closest('[data-act=media-close]')) return closeMedia();
+      const r = e.target.closest('[data-person]'); if (r) { closeMedia(); chatWith(r.dataset.person, r); }
+    };
   }
 
   // ───────────── replying (2026-12-18): «Хариулах» beside a message (or in the held-finger menu on phones) puts a quote

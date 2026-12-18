@@ -16,6 +16,10 @@
   const yesterday = () => dayOf(new Date(Date.now() - 864e5).toISOString());
   const dayLabel = d => d === today() ? 'Өнөөдөр' : d === yesterday() ? 'Өчигдөр' : `${Number(d.slice(5, 7))} сарын ${Number(d.slice(8))}`;
   const listTime = iso => { if (!iso) return ''; const d = dayOf(iso); return d === today() ? clock(iso) : d === yesterday() ? 'Өчигдөр' : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; };
+  // GIFs picked from KLIPY travel as the text «🎞️ GIF <address>#<width>x<height>»; only KLIPY's own image host is shown
+  const GIF_RE = /^🎞️ GIF (https:\/\/static\.klipy\.com\/[^\s#"'<>]+)(?:#(\d{1,4})x(\d{1,4}))?$/u;
+  const gifOf = body => { const m = GIF_RE.exec(String(body || '')); return m ? { url: m[1], w: +m[2] || 0, h: +m[3] || 0 } : null; };
+  const plain = body => String(body || '').replace(/🎞️ GIF https:\/\/static\.klipy\.com\/\S+/gu, '🎞️ GIF');
   const short = name => String(name || '').replace(/^Салбар\s*\d+\s*·\s*/, '').trim();
   const initials = name => short(name).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
   const ROLE = { general_director: 'Ерөнхий захирал', branch_director: 'Салбарын захирал', senior_manager: 'Ахлах менежер', manager: 'Менежер', teacher: 'Багш' };
@@ -173,7 +177,7 @@
     const q = search.value.trim().toLowerCase();
     const shown = S.convs.filter(c => !q || (title(c) + ' ' + subtitle(c)).toLowerCase().includes(q));
     list.innerHTML = shown.map(c => `<button type="button" role="listitem" class="side-chat-row${c.id === S.open ? ' on' : ''}${c.unread && c.id !== S.open ? ' unread' : ''}" data-conv="${c.id}">
-        ${avatar(c)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(c.last_message_preview || subtitle(c))}</small></span>
+        ${avatar(c)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(plain(c.last_message_preview) || subtitle(c))}</small></span>
         <span class="side-chat-meta"><time>${esc(c.last_message_preview ? listTime(c.last_message_at) : '')}</time>${c.unread && c.id !== S.open ? `<span class="side-chat-badge">${c.unread > 99 ? '99+' : c.unread}</span>` : ''}</span>
       </button>`).join('') || `<div class="side-chat-empty">${q ? 'Тохирох яриа олдсонгүй.' : 'Яриа алга. + дарж эхлүүлнэ үү.'}</div>`;
     const extra = q ? peopleHtml(q, shown) : '';
@@ -223,7 +227,7 @@
     }
     return out + (at < text.length ? `<span class="t">${esc(text.slice(at))}</span>` : '');
   }
-  const snippet = m => !m ? 'Зурвас' : m.deleted_at ? 'Устгагдсан зурвас' : (m.attachment?.auto ? m.body : String(m.body || '')).slice(0, 90);
+  const snippet = m => !m ? 'Зурвас' : m.deleted_at ? 'Устгагдсан зурвас' : plain(m.attachment?.auto ? m.body : String(m.body || '')).slice(0, 90);
   function quoteHtml(m, mine) {
     if (!m.reply_to) return '';
     const items = S.msgs.get(m.conversation_id) || [], parent = items.find(x => x.id === m.reply_to) || S.parents.get(m.reply_to);
@@ -240,7 +244,9 @@
     const showWho = group && (first || m.reply_to);
     const file = !m.deleted_at && m.attachment && m.attachment.path ? m.attachment : null;
     const body = m.deleted_at ? '<i>Устгагдсан зурвас</i>' : m.kind === 'task' ? `<b>ДААЛГАВАР</b>${esc(m.body)}` : richText(m.body);
-    const text = file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ' class="tx"' : ''}>${body}</p>`;
+    const gif = !m.deleted_at && m.kind === 'text' && !file ? gifOf(m.body) : null;
+    const text = gif ? `<span class="side-chat-photo side-chat-gif ready"${gif.w && gif.h ? ` style="aspect-ratio:${Math.max(0.5, Math.min(2.4, gif.w / gif.h)).toFixed(3)}"` : ''}><img alt="GIF" loading="lazy" referrerpolicy="no-referrer" src="${esc(gif.url)}"></span>`
+      : file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ' class="tx"' : ''}>${body}</p>`;
     const can = canReact(m), canReply = m.id != null && !m.deleted_at;
     const acts = can || canReply ? `<span class="side-chat-acts">${canReply ? `<button type="button" class="side-chat-act" data-act="reply" aria-label="Хариулах" title="Хариулах">${svg('reply')}</button>` : ''}${can ? `<button type="button" class="side-chat-act side-chat-react-btn" data-act="react" aria-label="Reaction дарах" title="Reaction" aria-haspopup="true" aria-expanded="false">${svg('smile')}</button>` : ''}</span>` : '';
     const cls = `side-chat-msg${mine ? ' mine' : ''}${m.kind === 'task' ? ' task' : ''}${group ? ' grouped' : ''}${first ? ' run-first' : ''}${last ? ' run-last' : ''}${!mine && mentionsMe(m.body) ? ' to-me' : ''}`;
@@ -693,7 +699,7 @@
     } catch { return { blob: file, type: file.type }; }
   }
   form.querySelector('[data-act=attach]').addEventListener('click', () => picker.click());
-  form.querySelector('[data-act=gif]').addEventListener('click', () => gifPicker.click());
+  form.querySelector('[data-act=gif]').addEventListener('click', () => KLIPY_KEY ? openGifs() : gifPicker.click());
   gifPicker.addEventListener('change', async () => { const f = gifPicker.files?.[0]; gifPicker.value = ''; if (f) await sendFile(f); });
   picker.addEventListener('change', async () => {
     const files = [...picker.files].slice(0, 10); picker.value = '';
@@ -725,6 +731,61 @@
     if (reply) setReply(null);
     addMessage(data, true); return true;
   }
+  // ───────────── GIF search (2026-12-18, owner request: «like Messenger / Instagram DMs»). KLIPY's free GIF library
+  // (Tenor closed its API in 2026): trending first, a search box, and a tap sends the GIF. The key below is KLIPY's app
+  // key for this site; KLIPY keys are meant to be used from the page. Without a key the button picks a GIF file instead.
+  const KLIPY_KEY = '';
+  const gifBox = document.createElement('section');
+  gifBox.className = 'side-chat-gifs'; gifBox.hidden = true; gifBox.setAttribute('role', 'dialog'); gifBox.setAttribute('aria-label', 'GIF хайх');
+  gifBox.innerHTML = `<header><input type="search" placeholder="GIF хайх…" aria-label="GIF хайх" maxlength="60"><button type="button" class="side-chat-icon" data-act="gif-close" aria-label="Хаах">${svg('close')}</button></header>
+    <div class="side-chat-gif-grid" role="list"></div><footer><button type="button" data-act="gif-file">Компьютерээс GIF сонгох</button><span>Powered by KLIPY</span></footer>`;
+  form.append(gifBox);
+  const gifGrid = gifBox.querySelector('.side-chat-gif-grid'), gifSearch = gifBox.querySelector('input');
+  let gifState = { q: '', page: 0, more: true, busy: false, token: 0 };
+  const customer = () => { let h = 7; for (const ch of String(S.me?.id || 'x')) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return 'rise-' + h.toString(36); };
+  async function gifPage(reset) {
+    if (reset) { gifState = { q: gifSearch.value.trim(), page: 0, more: true, busy: false, token: gifState.token + 1 }; gifGrid.innerHTML = '<div class="side-chat-empty">Ачаалж байна…</div>'; }
+    if (gifState.busy || !gifState.more) return;
+    gifState.busy = true; const token = gifState.token, page = gifState.page + 1;
+    const params = new URLSearchParams({ page, per_page: 24, customer_id: customer(), locale: 'mn', content_filter: 'medium', format_filter: 'webp,gif' });
+    if (gifState.q) params.set('q', gifState.q);
+    let items = [], ok = true;
+    try {
+      const r = await fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(KLIPY_KEY)}/gifs/${gifState.q ? 'search' : 'trending'}?${params}`);
+      const j = await r.json(); ok = r.ok && j.result !== false; items = j?.data?.data || []; gifState.more = !!j?.data?.has_next;
+    } catch { ok = false; }
+    if (token !== gifState.token) return;
+    gifState.busy = false; gifState.page = page;
+    if (reset || page === 1) gifGrid.innerHTML = '';
+    if (!ok) { gifGrid.innerHTML = '<div class="side-chat-empty">GIF ачаалж чадсангүй. Түр хүлээгээд дахин оролдоно уу.</div>'; gifState.more = false; return; }
+    if (!items.length && page === 1) { gifGrid.innerHTML = '<div class="side-chat-empty">GIF олдсонгүй.</div>'; return; }
+    gifGrid.insertAdjacentHTML('beforeend', items.map(g => {
+      const show = g.file?.sm?.webp || g.file?.sm?.gif, send = g.file?.md?.webp || g.file?.md?.gif || g.file?.hd?.webp || g.file?.hd?.gif;
+      if (!show?.url || !send?.url || !/^https:\/\/static\.klipy\.com\//.test(send.url)) return '';
+      return `<button type="button" role="listitem" class="side-chat-gif-item" data-send="${esc(send.url)}" data-w="${send.width || 0}" data-h="${send.height || 0}" aria-label="${esc(g.title || 'GIF')}" style="aspect-ratio:${(show.width || 1) / (show.height || 1)}"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="${esc(show.url)}"></button>`;
+    }).join(''));
+  }
+  function openGifs() { if (!S.open) return; gifBox.hidden = false; gifSearch.value = ''; gifSearch.focus(); gifPage(true); }
+  function closeGifs() { gifBox.hidden = true; gifGrid.innerHTML = ''; gifState.token++; }
+  let gifTimer;
+  gifSearch.addEventListener('input', () => { clearTimeout(gifTimer); gifTimer = setTimeout(() => gifPage(true), 400); });
+  gifSearch.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(gifTimer); gifPage(true); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeGifs(); input.focus(); } });
+  gifGrid.addEventListener('scroll', () => { if (gifGrid.scrollTop + gifGrid.clientHeight > gifGrid.scrollHeight - 200) gifPage(); });
+  gifBox.addEventListener('click', async e => {
+    if (e.target.closest('[data-act=gif-close]')) { closeGifs(); return input.focus(); }
+    if (e.target.closest('[data-act=gif-file]')) { closeGifs(); return gifPicker.click(); }
+    const g = e.target.closest('[data-send]'); if (!g) return;
+    const cid = S.open; if (!cid) return;
+    closeGifs();
+    const reply = S.replyTo?.cid === cid ? S.replyTo.id : null;
+    const body = `🎞️ GIF ${g.dataset.send}${+g.dataset.w && +g.dataset.h ? `#${g.dataset.w}x${g.dataset.h}` : ''}`;
+    const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body, ...(reply ? { reply_to: reply } : {}) }).select().single();
+    if (error) { note.textContent = 'GIF илгээгдсэнгүй. Дахин оролдоно уу.'; note.hidden = false; return; }
+    if (reply) setReply(null);
+    addMessage(data, true);
+  });
+  document.addEventListener('pointerdown', e => { if (!gifBox.hidden && !e.target.closest('.side-chat-gifs,[data-act=gif]')) closeGifs(); });
+
   // ───────────── voice messages (2026-12-18): the microphone records up to two minutes; × throws it away, the arrow
   // sends it as a file of the conversation (bucket chat-files), played back right in the chat.
   const recBar = form.querySelector('.side-chat-rec'), recTime = recBar.querySelector('.side-chat-rec-time'), pill = form.querySelector('.side-chat-pill');
@@ -778,8 +839,8 @@
         if (!c) return reloadConvs();
         const seen = S.open === m.conversation_id && document.visibilityState === 'visible';
         if (!seen && m.sender_id !== S.me.id) c.unread = (Number(c.unread) || 0) + 1;
-        if (m.sender_id !== S.me.id && m.kind === 'text' && mentionsMe(m.body)) notify(`${nameOf(m.sender_id)} таныг дурдлаа: ${String(m.body).slice(0, 70)}`);
-        else if (!seen && m.sender_id !== S.me.id && m.kind !== 'system') notify(`${title(c) === nameOf(m.sender_id) ? '' : title(c) + ' · '}${nameOf(m.sender_id)}: ${String(m.body).slice(0, 70)}`);
+        if (m.sender_id !== S.me.id && m.kind === 'text' && mentionsMe(m.body)) notify(`${nameOf(m.sender_id)} таныг дурдлаа: ${plain(m.body).slice(0, 70)}`);
+        else if (!seen && m.sender_id !== S.me.id && m.kind !== 'system') notify(`${title(c) === nameOf(m.sender_id) ? '' : title(c) + ' · '}${nameOf(m.sender_id)}: ${plain(m.body).slice(0, 70)}`);
         addMessage(m);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => {

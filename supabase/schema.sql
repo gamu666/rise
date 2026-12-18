@@ -949,10 +949,18 @@ create or replace function private.at_office() returns boolean language sql stab
   select exists (select 1 from public.office_networks o where o.net = private.client_net())
 $$;
 
+-- Apple's published relay exits (mask-api.icloud.com/egress-ip-ranges.csv, December 2026) all fall in these blocks,
+-- which belong to the relay partners (Akamai, Cloudflare, Fastly). An office line never comes from them.
+create or replace function private.relay_net(p cidr) returns boolean language sql immutable set search_path = '' as $$
+  select p is not null and p <<= any ('{104.28.0.0/16,140.248.0.0/16,146.75.0.0/16,172.224.0.0/15,172.226.0.0/16,2606:54c0::/32,2606:54c3::/32,2a02:26f7::/32,2a04:4e41::/32,2a09:bac2::/31}'::cidr[])
+$$;
+revoke execute on function private.relay_net(cidr) from public, anon, authenticated;
+
 create or replace function public.office_status() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if private.me_level() is null then return null; end if;
-  return jsonb_build_object('required', private.office_required(), 'here', private.at_office(), 'known', private.client_net() is not null);
+  return jsonb_build_object('required', private.office_required(), 'here', private.at_office(), 'known', private.client_net() is not null,
+    'relay', private.relay_net(private.client_net()));
 end $$;
 
 create or replace function public.save_office_network(p_branch smallint) returns public.office_networks
@@ -961,6 +969,9 @@ declare v cidr := private.client_net(); r public.office_networks;
 begin
   if coalesce(private.me_level(), 0) < 2 or not private.can_see_branch(p_branch) then raise exception 'Зөвхөн салбарын удирдлага ажлын интернэтийг бүртгэнэ.'; end if;
   if v is null then raise exception 'Интернэтийн хаягийг тодорхойлж чадсангүй. Дахин оролдоно уу.'; end if;
+  if private.relay_net(v) then
+    raise exception 'Энэ төхөөрөмж iCloud Private Relay (эсвэл VPN)-ээр орж байгаа тул ажлын интернэтийн жинхэнэ хаяг харагдахгүй байна. Settings → Wi-Fi → ажлын сүлжээний (i) → «Limit IP Address Tracking»-ийг унтраагаад дахин бүртгэнэ үү, эсвэл компьютерээс бүртгэнэ үү.';
+  end if;
   insert into public.office_networks (branch_id, net, added_by) values (p_branch, v, auth.uid())
     on conflict (branch_id, net) do update set added_by = excluded.added_by, created_at = now() returning * into r;
   return r;
@@ -971,6 +982,28 @@ begin
   delete from public.office_networks where id = p_id and coalesce(private.me_level(), 0) >= 2 and private.can_see_branch(branch_id);
   if not found then raise exception 'Ажлын интернэт олдсонгүй.'; end if;
 end $$;
+
+-- ───────────────────────────────────────── branch work hours (Ажлын цаг)
+-- When a branch's working day starts and ends, so the attendance report can count late arrivals and early departures
+-- (owner request 2026-12-18: leaders see each person's days, times and lateness for the monthly salary).
+-- Branch directors set their own branch, the general director every branch; everyone reads them.
+alter table public.branches add column if not exists work_start time not null default '09:00';
+alter table public.branches add column if not exists work_end time not null default '18:00';
+
+create or replace function public.set_branch_hours(p_branch smallint, p_start time, p_end time) returns public.branches
+language plpgsql security definer set search_path = '' as $$
+declare r public.branches;
+begin
+  if coalesce(private.me_level(), 0) < 3 or not private.can_see_branch(p_branch) then
+    raise exception 'Ажлын цагийг зөвхөн салбарын захирал эсвэл ерөнхий захирал өөрчилнө.';
+  end if;
+  if p_start is null or p_end is null or p_end <= p_start then raise exception 'Тарах цаг эхлэх цагаас хойш байх ёстой.'; end if;
+  update public.branches set work_start = p_start, work_end = p_end where id = p_branch returning * into r;
+  if not found then raise exception 'Салбар олдсонгүй.'; end if;
+  return r;
+end $$;
+revoke execute on function public.set_branch_hours(smallint, time, time) from public, anon;
+grant execute on function public.set_branch_hours(smallint, time, time) to authenticated;
 
 create or replace function public.punch(p_kind text) returns public.attendance
 language plpgsql security definer set search_path = '' as $$
@@ -983,6 +1016,9 @@ begin
   if me is null or lvl is null then raise exception 'Нэвтрээгүй байна.'; end if;
   if lvl >= 4 then raise exception 'Ерөнхий захирал цаг бүртгүүлэхгүй, бусдын ирцийг хянана.'; end if;
   if private.office_required() and not private.at_office() then
+    if private.relay_net(private.client_net()) then
+      raise exception 'Утас тань iCloud Private Relay (эсвэл VPN)-ээр орж байна. Settings → Wi-Fi → ажлын сүлжээний (i) → «Limit IP Address Tracking»-ийг унтраагаад дахин дарна уу.';
+    end if;
     raise exception 'Ажлын интернэтэд холбогдоогүй байна. Ажлын Wi-Fi-д холбогдоод дахин дарна уу.';
   end if;
   if p_kind = 'in' then

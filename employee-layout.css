@@ -606,3 +606,6 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 .side-chat-chatmenu .side-chat-copy small{white-space:normal}
 .side-chat-chatmenu .side-chat-row.sure strong,.side-chat-chatmenu .side-chat-row.danger strong{color:#e0245e}
 .side-chat-chatmenu .side-chat-row.sure{background:#fff0f3}
+
+/* Clickable things show the normal hand cursor. */
+button:not(:disabled),a[href],summary,[role=button],[role=tab],[role=option]{cursor:pointer}

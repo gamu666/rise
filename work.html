@@ -7,14 +7,19 @@
 <meta name="robots" content="noindex">
 <title>THE RISE — Ажлын систем</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="work.css?v=work1">
+<link rel="stylesheet" href="work.css?v=chat1">
+<link rel="stylesheet" href="manager-chat-emoji.css?v=fast9">
+<link rel="stylesheet" href="side-chat.css?v=split1">
 <script>
   // No saved session on this device: go to sign-in before anything renders.
   try { if (!localStorage.getItem('rise-auth')) location.replace('staff.html'); } catch (e) { location.replace('staff.html'); }
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script defer src="rise-sb.js?v=email1"></script>
-<script defer src="work.js?v=title2"></script>
+<script defer src="work.js?v=chat1"></script>
+<script defer src="manager-chat-emoji.js?v=emoji164"></script>
+<script defer src="staff-avatar.js?v=pick1"></script>
+<script defer src="employee-side-chat.js?v=split1"></script>
 </head>
 <body>
 <div class="boot" id="boot" role="status" aria-label="Ачаалж байна"><div class="spinner"></div></div>
@@ -26,7 +31,7 @@
       <a class="me" href="#/profile" id="me-link"><span class="av s" id="me-av"></span><span><strong id="me-name"></strong><small id="me-role"></small></span></a>
     </div>
   </aside>
-  <main class="main" id="main" tabindex="-1"><div class="center" id="view"></div></main>
+  <main class="main" id="main" tabindex="-1"><div class="center" id="view"></div><div class="work-chat-host" id="work-chat-host" hidden></div></main>
   <aside class="rail" id="rail" aria-label="Миний даалгавар"></aside>
 </div>
 <dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>

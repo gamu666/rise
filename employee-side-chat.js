@@ -87,9 +87,9 @@
   function faces(root) {
     if (!window.RiseAvatar) return;
     root.querySelectorAll('[data-face]').forEach(async el => {
-      const path = person(el.dataset.face)?.avatar_url; if (!path || el.dataset.shown === path) return;
+      const path = person(el.dataset.face)?.avatar_url || (el.dataset.face && RiseAvatar.fallback ? 'preset' : ''); if (!path || el.dataset.shown === path) return;
       el.dataset.shown = path;
-      const src = await RiseAvatar.url(path); if (!src || !el.isConnected) { delete el.dataset.shown; return; }
+      const src = path === 'preset' ? RiseAvatar.fallback(el.dataset.face) : await RiseAvatar.url(path); if (!src || !el.isConnected) { delete el.dataset.shown; return; }
       const img = new Image(); img.alt = ''; img.decoding = 'async';
       img.onload = () => { el.querySelector('img')?.remove(); el.append(img); el.classList.add('pic'); }; img.src = src;
     });

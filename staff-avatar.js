@@ -13,6 +13,11 @@ window.RiseAvatar = (() => {
       .then(({ data, error }) => { if (error || !data?.signedUrl) { memo.delete(path); return null; } keep(path, data.signedUrl); return data.signedUrl; }, () => { memo.delete(path); return null; }));
     return memo.get(path);
   }
+  // 2026-12-18 (owner request): nobody's picture is empty. A person without a photo gets one of the ten cartoon
+  // pictures in assets/avatars, picked from their id so everyone sees the same one; they can choose another or upload.
+  const PRESETS = 10;
+  const preset = n => `assets/avatars/${n}.jpg`;
+  const fallback = id => { let h = 7; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return preset(1 + h % PRESETS); };
   const heads = () => document.querySelectorAll('.profile-avatar img, .teacher-profile-toggle img');
   const show = src => heads().forEach(img => { img.src = src; });
 
@@ -56,7 +61,7 @@ window.RiseAvatar = (() => {
     if (!window.RISE) return;
     const me = await RISE.profile().catch(() => null);
     if (!me) return;
-    if (!me.avatar_url) return offerLocal(me);
+    if (!me.avatar_url) { if (!offerLocal(me)) show(fallback(me.id)); return; }
     const src = await url(me.avatar_url); if (src) show(src);
   })();
   // 2026-12-18: photos picked before the server copy existed stayed in one browser, so colleagues saw only initials in
@@ -68,7 +73,7 @@ window.RiseAvatar = (() => {
       try { const v = JSON.parse(localStorage.getItem(k)); if (typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v)) { photo = v; break; } } catch {}
     }
     const asked = 'rise-avatar-offer-' + me.id;
-    try { if (!photo || localStorage.getItem(asked)) return; } catch { return; }
+    try { if (!photo || localStorage.getItem(asked)) return false; } catch { return false; }
     const box = document.createElement('div');
     box.className = 'avatar-offer'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Профайлын зураг');
     box.innerHTML = '<img alt=""><p><strong>Таны зургийг бусад хүн харахгүй байна</strong>Энэ зураг зөвхөн энэ компьютер дээр хадгалагдсан. Хамт ажиллагсад чатад харахын тулд хадгалах уу?</p><div><button type="button" data-yes>Хадгалах</button><button type="button" data-no>Миний зураг биш</button></div>';
@@ -83,6 +88,42 @@ window.RiseAvatar = (() => {
       catch { say('Зураг хадгалагдсангүй. «Зураг солих»-оор дахин сонгоно уу.'); }
     };
     document.head.append(st); document.body.append(box);
+    return true;
   }
-  return { url };
+
+  // «Зураг солих» opens a chooser: the ten pictures, or the person's own photo through the page's file input.
+  let passThrough = false;
+  document.addEventListener('click', e => {
+    const input = e.target;
+    if (!input.matches?.('#profile-photo, .teacher-profile-menu input[type=file]') || !window.RISE) return;
+    if (passThrough) { passThrough = false; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    choose(input);
+  }, true);
+  async function choose(input) {
+    if (document.querySelector('.avatar-choose')) return;
+    const me = await RISE.profile().catch(() => null); if (!me) return say('Дахин нэвтэрнэ үү.');
+    const wrap = document.createElement('div'); wrap.className = 'avatar-choose';
+    wrap.innerHTML = `<div class="avatar-choose-box" role="dialog" aria-modal="true" aria-label="Профайлын зураг сонгох"><header><strong>Профайлын зураг</strong><button type="button" data-x aria-label="Хаах">×</button></header><div class="avatar-choose-grid">${Array.from({ length: PRESETS }, (_, i) => `<button type="button" data-n="${i + 1}" aria-label="Зураг ${i + 1}"><img src="${preset(i + 1)}" alt=""></button>`).join('')}</div><button type="button" class="avatar-choose-own" data-own>Өөрийн зураг оруулах</button></div>`;
+    const st = document.createElement('style');
+    st.textContent = '.avatar-choose{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:#18191a66}.avatar-choose-box{width:min(420px,100%);padding:16px;border-radius:22px;background:#fff;color:#18191a;box-shadow:0 24px 60px #18191a40;font:13px/1.4 inherit}.avatar-choose header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.avatar-choose header strong{font-size:15px}.avatar-choose [data-x]{width:32px;height:32px;border:0;border-radius:50%;background:#f1f0f4;color:#18191a;font:20px/1 inherit;cursor:pointer}.avatar-choose-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.avatar-choose-grid button{aspect-ratio:1;padding:0;border:3px solid transparent;border-radius:50%;background:none;cursor:pointer;overflow:hidden;transition:transform .12s}.avatar-choose-grid button:hover{transform:scale(1.06)}.avatar-choose-grid button.on{border-color:#18191a}.avatar-choose-grid img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}.avatar-choose-own{width:100%;margin-top:14px;padding:11px;border:0;border-radius:999px;background:#18191a;color:#fff;font:600 13px/1.2 inherit;cursor:pointer}.avatar-choose-box.busy{opacity:.6;pointer-events:none}';
+    if (!me.avatar_url) wrap.querySelector(`[data-n="${fallback(me.id).match(/(\d+)\.jpg$/)[1]}"]`)?.classList.add('on');
+    const close = () => { wrap.remove(); st.remove(); document.removeEventListener('keydown', esc); };
+    const esc = e => { if (e.key === 'Escape') close(); };
+    wrap.onclick = async e => {
+      if (e.target === wrap || e.target.closest('[data-x]')) return close();
+      if (e.target.closest('[data-own]')) { close(); passThrough = true; input.click(); return; }
+      const b = e.target.closest('[data-n]'); if (!b) return;
+      wrap.querySelector('.avatar-choose-box').classList.add('busy');
+      try {
+        const blob = await (await fetch(preset(b.dataset.n))).blob();
+        await upload(new File([blob], 'avatar.jpg', { type: 'image/jpeg' }));
+      } catch { say('Зураг хадгалагдсангүй. Дахин оролдоно уу.'); }
+      close();
+    };
+    document.addEventListener('keydown', esc);
+    document.head.append(st); document.body.append(wrap);
+    wrap.querySelector('[data-n]').focus();
+  }
+  return { url, fallback };
 })();

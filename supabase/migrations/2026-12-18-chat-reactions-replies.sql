@@ -68,3 +68,24 @@ end $$;
 drop trigger if exists messages_reply_check on public.messages;
 create trigger messages_reply_check before insert or update of reply_to on public.messages
   for each row execute function private.messages_reply_check();
+
+-- 2026-12-18: a group's photo (owner request). Any member of the group may change it; the picture sits in the
+-- conversation's own folder of «chat-files», so exactly the members can see it.
+alter table public.conversations add column if not exists photo text;
+create or replace function public.set_group_photo(p_conversation uuid, p_path text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.conversations where id = p_conversation and kind = 'group') or not private.is_member(p_conversation) then
+    raise exception 'Бүлэг олдсонгүй.';
+  end if;
+  if p_path is not null and (split_part(p_path, '/', 1) <> p_conversation::text or split_part(p_path, '/', 2) <> auth.uid()::text
+     or not exists (select 1 from storage.objects o where o.bucket_id = 'chat-files' and o.name = p_path)) then
+    raise exception 'Зураг олдсонгүй.';
+  end if;
+  update public.conversations set photo = p_path where id = p_conversation;
+  insert into public.messages (conversation_id, sender_id, kind, body)
+  values (p_conversation, auth.uid(), 'system',
+          coalesce((select display_name from public.profiles where id = auth.uid()), 'Гишүүн') || case when p_path is null then ' бүлгийн зургийг авлаа' else ' бүлгийн зургийг солилоо' end);
+end $$;
+revoke all on function public.set_group_photo(uuid, text) from public, anon;
+grant execute on function public.set_group_photo(uuid, text) to authenticated;

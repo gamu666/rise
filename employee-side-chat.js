@@ -24,6 +24,10 @@
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
     wide: '<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>',
     narrow: '<path d="M10 4v6H4M14 20v-6h6M10 10 4 4M14 14l6 6"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    image: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="m4 17 4.5-4.5a1.5 1.5 0 0 1 2.1 0L16 18m-2.5-2.5 1.9-1.9a1.5 1.5 0 0 1 2.1 0L20 16"/>',
+    sticker: '<path d="M20.5 12.5V7.5a4 4 0 0 0-4-4h-9a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h5z"/><path d="M12.5 20.5c0-4.4 3.6-8 8-8"/><path d="M8.5 14.5a4.5 4.5 0 0 0 3.5 1.5M9 9.5h.01M15 9.5h.01"/>',
+    plane: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
     camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     media: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
     channel: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
@@ -52,7 +56,10 @@
       <div class="side-chat-msgs" role="log" aria-live="polite"></div>
       <p class="side-chat-note" role="alert" hidden></p>
       <p class="side-chat-progress" role="status" hidden></p>
-      <form class="side-chat-compose"><div class="side-chat-tools"><button type="button" class="side-chat-tool" data-act="attach" aria-label="Зураг, файл илгээх" title="Зураг, файл">${svg('clip')}</button><input type="file" multiple hidden></div><textarea rows="1" maxlength="4000" placeholder="Зурвас бичих…" aria-label="Зурвас"></textarea><button type="submit" class="side-chat-send" aria-label="Илгээх" disabled>${svg('send')}</button></form>
+      <form class="side-chat-compose"><div class="side-chat-pill"><div class="side-chat-tools"></div><textarea rows="1" maxlength="4000" placeholder="Зурвас бичих…" aria-label="Зурвас"></textarea>
+        <div class="side-chat-extras"><button type="button" class="side-chat-tool" data-act="voice" aria-label="Дуут зурвас бичих" title="Дуут зурвас">${svg('mic')}</button><button type="button" class="side-chat-tool" data-act="attach" aria-label="Зураг, файл илгээх" title="Зураг, файл">${svg('image')}</button><button type="button" class="side-chat-tool" data-act="gif" aria-label="GIF, стикер илгээх" title="GIF, стикер">${svg('sticker')}</button><input type="file" class="side-chat-pick" multiple hidden><input type="file" class="side-chat-pick-gif" accept="image/gif,image/webp,image/png" hidden></div>
+        <button type="submit" class="side-chat-send" aria-label="Илгээх" disabled>${svg('plane')}</button></div>
+        <div class="side-chat-rec" hidden><button type="button" class="side-chat-tool" data-act="rec-cancel" aria-label="Дуут зурвасыг цуцлах" title="Цуцлах">${svg('close')}</button><span class="side-chat-rec-dot" aria-hidden="true"></span><span class="side-chat-rec-time" role="timer">0:00</span><span class="side-chat-rec-hint">Бичиж байна…</span><button type="button" class="side-chat-send" data-act="rec-send" aria-label="Дуут зурвас илгээх">${svg('plane')}</button></div></form>
     </section>`;
   host.append(panel);
   const $ = s => panel.querySelector(s);
@@ -61,7 +68,7 @@
   const blank = document.createElement('div'); blank.className = 'side-chat-blank'; blank.textContent = 'Зүүн талаас яриа сонгоно уу.';
   paneBox.append(blank); panel.append(paneBox);
   const home = $('.side-chat-home'), list = $('.side-chat-list'), search = $('.side-chat-search input'), thread = $('.side-chat-thread');
-  const progress = $('.side-chat-progress'), tools = $('.side-chat-tools'), picker = tools.querySelector('input[type=file]');
+  const progress = $('.side-chat-progress'), tools = $('.side-chat-tools'), picker = $('.side-chat-pick'), gifPicker = $('.side-chat-pick-gif');
   const msgsBox = $('.side-chat-msgs'), who = $('.side-chat-thread-who'), form = $('.side-chat-compose'), input = form.querySelector('textarea'), sendBtn = form.querySelector('.side-chat-send'), note = $('.side-chat-note');
 
   // ───────────── state
@@ -282,7 +289,7 @@
     if (c.kind === 'group') who.insertAdjacentHTML('beforeend', `<button type="button" class="side-chat-icon side-chat-gphoto" data-act="gphoto" aria-label="Бүлгийн зураг солих" title="Бүлгийн зураг солих">${svg('camera')}</button>`);
     faces(who); groupFaces(who); home.hidden = !wide; thread.hidden = false; blank.hidden = true; closeMedia();
     if (wide) drawList();
-    input.value = drafts.get(cid) || ''; grow(); sendBtn.disabled = !input.value.trim();
+    input.value = drafts.get(cid) || ''; grow(); typed();
     msgsBox.innerHTML = '<div class="side-chat-empty">Ачаалж байна…</div>';
     try { await Promise.all([S.msgs.has(cid) ? null : loadMessages(cid), loadReads(cid)]); await Promise.all([loadReacts(cid), loadParents(cid)]); } catch (e) { msgsBox.innerHTML = '<div class="side-chat-empty">Зурвасыг ачаалж чадсангүй.</div>'; return; }
     if (S.open !== cid) return;
@@ -291,7 +298,7 @@
     drawTotal();
     if (!quiet) input.focus({ preventScroll: true });
   }
-  function closeThread() { if (S.open) drafts.set(S.open, input.value); setReply(null); closeMentions(); S.open = null; thread.hidden = true; home.hidden = false; blank.hidden = !wide; closeMedia(); drawList(); drawTotal(); }
+  function closeThread() { stopVoice(false); if (S.open) drafts.set(S.open, input.value); setReply(null); closeMentions(); S.open = null; thread.hidden = true; home.hidden = false; blank.hidden = !wide; closeMedia(); drawList(); drawTotal(); }
   panel.addEventListener('click', e => {
     if (e.target.closest('[data-act=back]')) closeThread();
     if (e.target.closest('[data-act=new]')) newChat();
@@ -304,7 +311,8 @@
   // ───────────── composer
   const drafts = new Map();
   const grow = () => { input.style.height = '38px'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; };
-  input.addEventListener('input', () => { grow(); sendBtn.disabled = !input.value.trim(); if (S.open) drafts.set(S.open, input.value); });
+  const typed = () => { const has = !!input.value.trim(); sendBtn.disabled = !has; form.classList.toggle('typing', has); };
+  input.addEventListener('input', () => { grow(); typed(); if (S.open) drafts.set(S.open, input.value); });
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!sendBtn.disabled) form.requestSubmit(); } });
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -313,7 +321,7 @@
     const reply = S.replyTo?.cid === cid ? S.replyTo.id : null;
     const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body, ...(reply ? { reply_to: reply } : {}) }).select().single();
     if (error) { note.textContent = /security|permission/i.test(error.message || '') ? 'Энэ ярианд бичих эрх алга.' : 'Илгээгдсэнгүй. Холболтоо шалгаад дахин оролдоно уу.'; note.hidden = false; sendBtn.disabled = false; return; }
-    input.value = ''; drafts.delete(cid); grow(); setReply(null); closeMentions();
+    input.value = ''; drafts.delete(cid); grow(); typed(); setReply(null); closeMentions();
     addMessage(data, true);
   });
 
@@ -605,6 +613,7 @@
   const isPhoto = f => /^image\/(jpeg|png|webp|gif)$/.test(f.type || '');
   const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.0', '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   function fileHtml(f) {
+    if (/^audio\//.test(f.type || '')) return `<div class="side-chat-voice"><span class="ico">${svg('mic')}</span><audio controls preload="none" data-apath="${esc(f.path)}"></audio></div>`;
     if (isPhoto(f)) {
       const ratio = f.w && f.h ? ` style="aspect-ratio:${Math.max(0.5, Math.min(2.4, f.w / f.h)).toFixed(3)}"` : '';
       return `<button type="button" class="side-chat-photo" data-file="${esc(f.path)}" data-name="${esc(f.name)}" aria-label="Зураг томруулах"${ratio}><img alt="" data-path="${esc(f.path)}"></button>`;
@@ -618,6 +627,7 @@
       .then(({ data, error }) => { if (error || !data?.signedUrl) return null; signed.set(key, { url: data.signedUrl, until: Date.now() + 3e6 }); return data.signedUrl; }, () => null);
   }
   function photos(root, stick) {
+    root.querySelectorAll('audio[data-apath]:not([src])').forEach(async a => { const src = await link(a.dataset.apath); if (src && a.isConnected) a.src = src; });
     root.querySelectorAll('img[data-path]:not([src])').forEach(async img => {
       const src = await link(img.dataset.path); if (!src || !img.isConnected) return;
       img.onload = () => { img.parentElement.classList.add('ready'); if (stick) msgsBox.scrollTop = msgsBox.scrollHeight; };
@@ -653,12 +663,14 @@
       return blob ? { blob, type: 'image/jpeg', w, h, rename: true } : { blob: file, type: file.type };
     } catch { return { blob: file, type: file.type }; }
   }
-  tools.querySelector('[data-act=attach]').addEventListener('click', () => picker.click());
+  form.querySelector('[data-act=attach]').addEventListener('click', () => picker.click());
+  form.querySelector('[data-act=gif]').addEventListener('click', () => gifPicker.click());
+  gifPicker.addEventListener('change', async () => { const f = gifPicker.files?.[0]; gifPicker.value = ''; if (f) await sendFile(f); });
   picker.addEventListener('change', async () => {
     const files = [...picker.files].slice(0, 10); picker.value = '';
     for (const f of files) if (!(await sendFile(f))) break;
   });
-  async function sendFile(file) {
+  async function sendFile(file, extra) {
     const cid = S.open; if (!cid || !S.me) return false;
     note.hidden = true;
     if (file.size > MAX) { note.textContent = `«${file.name}» 25 MB-аас том байна.`; note.hidden = false; return true; }
@@ -676,12 +688,49 @@
     const photo = isPhoto({ type: ready.type });
     const attachment = { path, name, size: ready.blob.size, type: ready.type, auto: true, ...(photo && ready.w ? { w: ready.w, h: ready.h } : {}) };
     const reply = S.replyTo?.cid === cid ? S.replyTo.id : null;
-    const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body: photo ? (/gif$/.test(ready.type) ? '🎞️ GIF' : '📷 Зураг') : '📎 ' + name.slice(0, 200), attachment, ...(reply ? { reply_to: reply } : {}) }).select().single();
+    const voice = /^audio\//.test(ready.type);
+    if (voice && extra?.sec) attachment.sec = extra.sec;
+    const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body: photo ? (/gif$/.test(ready.type) ? '🎞️ GIF' : '📷 Зураг') : voice ? '🎤 Дуут зурвас' : '📎 ' + name.slice(0, 200), attachment, ...(reply ? { reply_to: reply } : {}) }).select().single();
     progress.hidden = true;
     if (error) { RISE.sb.storage.from('chat-files').remove([path]).then(() => {}, () => {}); note.textContent = 'Илгээгдсэнгүй. Дахин оролдоно уу.'; note.hidden = false; return false; }
     if (reply) setReply(null);
     addMessage(data, true); return true;
   }
+  // ───────────── voice messages (2026-12-18): the microphone records up to two minutes; × throws it away, the arrow
+  // sends it as a file of the conversation (bucket chat-files), played back right in the chat.
+  const recBar = form.querySelector('.side-chat-rec'), recTime = recBar.querySelector('.side-chat-rec-time'), pill = form.querySelector('.side-chat-pill');
+  let rec = null;
+  async function startVoice() {
+    if (rec || !S.open) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { note.textContent = 'Энэ хөтөч дуу бичихийг дэмжихгүй байна.'; note.hidden = false; return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch { note.textContent = 'Микрофон ашиглах зөвшөөрөл өгөөгүй байна. Хөтчийн тохиргооноос зөвшөөрнө үү.'; note.hidden = false; return; }
+    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+    const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined), chunks = [];
+    rec = { r, stream, chunks, start: Date.now(), send: false, cid: S.open };
+    r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    r.onstop = async () => {
+      const done = rec; rec = null; stream.getTracks().forEach(t => t.stop()); clearInterval(done.tick);
+      recBar.hidden = true; pill.hidden = false;
+      if (!done.send || !chunks.length || S.open !== done.cid) return;
+      const mime = (r.mimeType || 'audio/webm').split(';')[0], ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+      await sendFile(new File([new Blob(chunks, { type: mime })], `duu-${Date.now().toString(36)}.${ext}`, { type: mime }), { sec: Math.max(1, Math.round((Date.now() - done.start) / 1000)) });
+    };
+    r.start(); note.hidden = true; pill.hidden = true; recBar.hidden = false; recTime.textContent = '0:00';
+    rec.tick = setInterval(() => {
+      const sec = Math.floor((Date.now() - rec.start) / 1000); recTime.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      if (sec >= 120) stopVoice(true);
+    }, 250);
+    recBar.querySelector('[data-act=rec-send]').focus();
+  }
+  function stopVoice(send) { if (!rec) return; rec.send = send; if (rec.r.state !== 'inactive') rec.r.stop(); }
+  form.addEventListener('click', e => {
+    if (e.target.closest('[data-act=voice]')) startVoice();
+    if (e.target.closest('[data-act=rec-cancel]')) stopVoice(false);
+    if (e.target.closest('[data-act=rec-send]')) stopVoice(true);
+  });
+
   // Apple artwork for emoji in messages (manager-chat-emoji.js); the typing box keeps the device's own emoji
   const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
   function emojify(nodes) { if (typeof RiseEmoji === 'undefined') return; nodes.forEach(n => { if (!n.querySelector('.apple-emoji') && EMOJI.test(n.textContent)) RiseEmoji.render(n); }); }

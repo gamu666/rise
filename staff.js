@@ -1,7 +1,7 @@
 if(window.RISE_CONFIG.staffLoginUrl){const real=document.querySelector('#production-login');real.href=window.RISE_CONFIG.staffLoginUrl;real.hidden=false}
 // Sign-in of staff and students: real Supabase accounts. First sign-in asks for a personal password before the page opens.
 const staffForm=document.querySelector('#demo-login'),firstForm=document.querySelector('#first-password');
-function showError(form,text){const box=form.querySelector('.login-error');box.textContent=text||'';box.hidden=!text;}
+function showError(form,text){const box=form.querySelector('.login-error');box.classList.remove('is-ok');box.textContent=text||'';box.hidden=!text;}
 function busy(form,on){const b=form.querySelector('.login-submit');b.disabled=on;b.dataset.label??=b.textContent;b.textContent=on?'Түр хүлээнэ үү…':b.dataset.label;}
 // Signed-in staff open their own position's dashboard (the established design); the account decides the page.
 let current=null;
@@ -31,7 +31,7 @@ addEventListener('DOMContentLoaded',async()=>{const wantStudent=location.hash===
 const studentForm=document.querySelector('#student-login');studentForm.addEventListener('submit',e=>{e.preventDefault();enter(studentForm,studentForm.elements.student.value,document.querySelector('#student-password').value);});
 // Employee / student switch. #student in the address opens the student tab (e.g. links from the student pages).
 const main=document.querySelector('.login-main'),tabs=[...document.querySelectorAll('.login-switch [role=tab]')],forms={staff:document.querySelector('#demo-login'),student:document.querySelector('#student-login')};
-function setRole(role,focus){main.dataset.role=role;firstForm.hidden=true;twoForm.hidden=true;setupForm.hidden=true;tabs.forEach(t=>{const on=t.dataset.role===role;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;});Object.entries(forms).forEach(([k,f])=>f.hidden=k!==role);document.querySelectorAll('[data-copy]').forEach(n=>n.hidden=n.dataset.copy!==role);password=forms[role].querySelector('input[type=password],input.is-revealed');if(scene)scene.classList.toggle('revealed',password.type==='text');document.title=(role==='student'?'Сурагчийн нэвтрэх':'Ажилтны нэвтрэх')+' — THE RISE';history.replaceState(null,'',role==='student'?'#student':location.pathname+location.search);if(focus)forms[role].querySelector('input').focus();if(typeof wake==='function')wake();}
+function setRole(role,focus){main.dataset.role=role;firstForm.hidden=true;twoForm.hidden=true;setupForm.hidden=true;document.querySelector('#forgot').hidden=true;document.querySelector('#lost-phone').hidden=true;tabs.forEach(t=>{const on=t.dataset.role===role;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;});Object.entries(forms).forEach(([k,f])=>f.hidden=k!==role);document.querySelectorAll('[data-copy]').forEach(n=>n.hidden=n.dataset.copy!==role);password=forms[role].querySelector('input[type=password],input.is-revealed');if(scene)scene.classList.toggle('revealed',password.type==='text');document.title=(role==='student'?'Сурагчийн нэвтрэх':'Ажилтны нэвтрэх')+' — THE RISE';history.replaceState(null,'',role==='student'?'#student':location.pathname+location.search);if(focus)forms[role].querySelector('input').focus();if(typeof wake==='function')wake();}
 tabs.forEach((t,i)=>{t.addEventListener('click',()=>setRole(t.dataset.role,false));t.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;e.preventDefault();const n=tabs[(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];setRole(n.dataset.role,false);n.focus();});});
 document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('#staff-name').value=b.dataset.quick;forms.staff.requestSubmit();}));
 // Large monitors: grow proportionally like the dashboards (1920×1080 base, max 2×).
@@ -93,3 +93,22 @@ blinkTimer=setTimeout(blink,2600);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(blinkTimer);cancelAnimationFrame(frame);frame=0}else{blinkTimer=setTimeout(blink,2600);wake()}});
 reducedMotion.addEventListener('change',wake);
 if(location.hash==='#student')setRole('student',false);
+
+// Forgotten password: a code to the account's verified e-mail, then a new password. Leaders still enter the phone code after.
+const forgotForm=document.querySelector('#forgot'),lostForm=document.querySelector('#lost-phone');let forgotStep='login',forgotBack=null;
+function forgotShow(step){forgotStep=step;forgotForm.querySelectorAll('[data-forgot-step]').forEach(n=>n.hidden=n.dataset.forgotStep!==step);forgotForm.querySelector('.login-submit').textContent=step==='login'?'Код илгээх':'Нууц үг шинэчлэх';delete forgotForm.querySelector('.login-submit').dataset.label;showError(forgotForm,'');forgotForm.querySelector(step==='login'?'#forgot-login':'#forgot-code').focus();}
+document.querySelectorAll('[data-forgot]').forEach(b=>b.addEventListener('click',()=>{forgotBack=b.closest('form');const typed=forgotBack.querySelector('input[autocomplete=username]')?.value||'';document.querySelectorAll('.login-form').forEach(f=>f.hidden=true);forgotForm.hidden=false;forgotForm.elements.login.value=typed;forgotForm.elements.code.value='';forgotForm.elements.password.value='';forgotForm.elements.again.value='';forgotShow('login');}));
+forgotForm.querySelector('[data-forgot-back]').addEventListener('click',()=>{forgotForm.hidden=true;(forgotBack||staffForm).hidden=false;});
+forgotForm.addEventListener('submit',async e=>{e.preventDefault();showError(forgotForm,'');const f=forgotForm.elements,login=f.login.value.trim();if(!login){showError(forgotForm,'Нэвтрэх нэрээ бичнэ үү.');return;}busy(forgotForm,true);try{
+ if(forgotStep==='login'){await RISE.resetSend(login);forgotShow('code');}
+ else{if(f.password.value!==f.again.value)throw new Error('Хоёр нууц үг таарахгүй байна.');const r=await RISE.resetFinish(login,f.code.value,f.password.value);forgotForm.hidden=true;const back=forgotBack||staffForm;back.hidden=false;back.querySelector('input[autocomplete=username]').value=login;const pw=back.querySelector('input[type=password],input.is-revealed');pw.value='';pw.focus();showError(back,'');const note=back.querySelector('.login-error');note.textContent='Нууц үг шинэчлэгдлээ. Шинэ нууц үгээрээ нэвтэрнэ үү.'+(r.leader?' Дараа нь утасны кодоо оруулна.':'');note.hidden=false;note.classList.add('is-ok');}
+}catch(err){showError(forgotForm,err.message);}finally{busy(forgotForm,false);}});
+// Lost authenticator phone: password already accepted; a code to the verified e-mail removes the old phone, then set up the new one.
+let lostStep='send';
+function lostShow(step){lostStep=step;lostForm.querySelectorAll('[data-lost-step]').forEach(n=>n.hidden=n.dataset.lostStep!==step);const b=lostForm.querySelector('.login-submit');b.textContent=step==='send'?'Имэйлээр код авах':'Баталгаажуулах';delete b.dataset.label;showError(lostForm,'');if(step==='code')lostForm.elements.code.focus();}
+document.querySelector('[data-lost-phone]').addEventListener('click',()=>{document.querySelectorAll('.login-form').forEach(f=>f.hidden=true);lostForm.hidden=false;lostForm.elements.code.value='';lostShow('send');});
+lostForm.querySelector('[data-lost-back]').addEventListener('click',()=>showTwoStep('verify'));
+lostForm.addEventListener('submit',async e=>{e.preventDefault();showError(lostForm,'');busy(lostForm,true);try{
+ if(lostStep==='send'){const r=await RISE.phoneSend();document.querySelector('#lost-phone-to').textContent=r.to||'';lostShow('code');}
+ else{await RISE.phoneFinish(lostForm.elements.code.value);await showTwoStep('setup');}
+}catch(err){showError(lostForm,err.message);}finally{busy(lostForm,false);}});

@@ -515,7 +515,7 @@ function showSecret(title, login, pwd) {
 }
 function accountForm(a) {
   const editing = !!a;
-  openDialog(`<div class="dlg-head"><div><h2>${editing ? esc(a.display_name) : 'Шинэ данс'}</h2>${editing ? `<p>Нэвтрэх нэр: <code>${esc(a.login)}</code></p>` : '<p>Нууц үгийг систем үүсгэж нэг удаа харуулна.</p>'}</div>${closeX}</div>
+  openDialog(`<div class="dlg-head"><div><h2>${editing ? esc(a.display_name) : 'Шинэ данс'}</h2>${editing ? `<p>Нэвтрэх нэр: <code>${esc(a.login)}</code> · Имэйл: ${a.email ? esc(a.email) : 'баталгаажуулаагүй'}</p>` : '<p>Нууц үгийг систем үүсгэж нэг удаа харуулна.</p>'}</div>${closeX}</div>
     <form id="acc-form"><label class="field"><span>Овог нэр</span><input class="input" name="name" required maxlength="80" value="${esc(a?.display_name)}" placeholder="Жишээ нь: Б. Болд"></label>
     ${editing ? '' : '<label class="field"><span>Нэвтрэх нэр</span><input class="input" name="login" required maxlength="32" pattern="[a-z0-9][a-z0-9._-]{1,31}" placeholder="s1.menejer9" autocapitalize="off" spellcheck="false"></label>'}
     ${roleBranchFields(a)}

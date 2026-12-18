@@ -213,13 +213,17 @@
     mentionNames = [...S.people.values()].map(p => ({ id: p.id, name: short(p.display_name) })).filter(x => x.name).sort((x, y) => y.name.length - x.name.length);
     return mentionNames;
   }
-  const mentionsMe = body => { const mine = short(S.me?.display_name); return !!mine && String(body || '').includes('@' + mine); };
+  // 2026-12-18 (owner, like Facebook/Instagram): «@бүгд» calls every member of the chat at once
+  const ALL_RE = /(^|[\s(«"])@(бүгд|everyone|all)(?![\p{L}\p{N}_])/iu;
+  const mentionsMe = body => { const t = String(body || ''), mine = short(S.me?.display_name); return (!!mine && t.includes('@' + mine)) || ALL_RE.test(t); };
   function richText(body) {
     const text = String(body || ''); let out = '', at = 0;
     if (text.includes('@')) {
       const names = namesForMention();
       for (let i = text.indexOf('@'); i >= 0; i = text.indexOf('@', i + 1)) {
         if (i < at || (i > 0 && !/\s|[(«"]/.test(text[i - 1]))) continue;
+        const all = text.slice(i + 1).match(/^(бүгд|everyone|all)(?![\p{L}\p{N}_])/iu);
+        if (all) { out += (i > at ? `<span class="t">${esc(text.slice(at, i))}</span>` : '') + `<span class="side-chat-mention me">@${esc(all[1])}</span>`; at = i + 1 + all[1].length; continue; }
         const hit = names.find(x => text.startsWith(x.name, i + 1)); if (!hit) continue;
         out += (i > at ? `<span class="t">${esc(text.slice(at, i))}</span>` : '') + `<span class="side-chat-mention${hit.id === S.me.id ? ' me' : ''}">@${esc(hit.name)}</span>`;
         at = i + 1 + hit.name.length;
@@ -239,6 +243,7 @@
     const sep = !prev || dayOf(prev.created_at) !== dayOf(m.created_at) ? `<div class="side-chat-day">${esc(dayLabel(dayOf(m.created_at)))}</div>` : '';
     // 2026-12-18 (like Instagram): one to three emoji alone are shown large without a bubble
     const onlyEmoji = t => { const x = String(t || '').replace(/\s+/g, ''); if (!x || x.length > 40 || /[\p{L}\p{N}\p{P}]/u.test(x.replace(/[#*0-9]\uFE0F?\u20E3/g, ''))) return false; const n = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(x)].length; return n <= 3 && /\p{Extended_Pictographic}/u.test(x); };
+    if (m.kind === 'system' && !m.sender_id && String(m.body).includes('💛')) return sep + `<div class="side-chat-welcome"><p>${richText(m.body)}</p><time>${clock(m.created_at)}</time></div>`;
     if (m.kind === 'system') return sep + `<div class="side-chat-sys">${esc(m.body)} · ${clock(m.created_at)}</div>`;
     const mine = m.sender_id === S.me.id, c = S.convs.find(x => x.id === m.conversation_id);
     const first = !sameRun(prev, m) || !!sep, last = !sameRun(m, next);
@@ -280,7 +285,7 @@
     msgsBox.innerHTML = (items.length >= 60 ? '<button type="button" class="side-chat-older">Өмнөх зурвас</button>' : '')
       + (items.length ? items.map((m, i) => msgHtml(m, items[i - 1], items[i + 1]) + seenHtml(cid, items, i)).join('') : '<div class="side-chat-empty">Анхны зурвасаа бичээрэй.</div>');
     if (toBottom) stickBottom(); else if (atBottom) msgsBox.scrollTop = msgsBox.scrollHeight;
-    closeReactPicker(true); faces(msgsBox); emojify(msgsBox.querySelectorAll('p.tx > .t, .side-chat-react .e, .side-chat-quote .q')); photos(msgsBox, toBottom || atBottom);
+    closeReactPicker(true); faces(msgsBox); emojify(msgsBox.querySelectorAll('p.tx > .t, .side-chat-welcome p > .t, .side-chat-react .e, .side-chat-quote .q')); photos(msgsBox, toBottom || atBottom);
   }
   msgsBox.addEventListener('click', async e => {
     if (replyClick(e) || reactClick(e)) return;
@@ -533,9 +538,11 @@
     const ids = reads ? [...reads.keys()] : [];
     const list = ids.map(id => ({ id, name: short(person(id)?.display_name) })).filter(x => x.name && x.name.toLowerCase().includes(q))
       .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name, 'mn')).slice(0, 6);
+    const conv = S.convs.find(x => x.id === S.open);
+    if (conv && conv.kind !== 'direct' && ids.length && ('бүгд'.startsWith(q) || 'everyone'.startsWith(q) || 'all'.startsWith(q))) list.unshift({ id: '', name: 'бүгд', all: ids.length });
     if (!list.length) return closeMentions();
     mention = { ...found, list, pick: Math.min(mention?.pick || 0, list.length - 1) };
-    mentionBox.innerHTML = list.map((x, i) => `<button type="button" role="option" id="side-chat-mention-${i}" data-pick="${i}" aria-selected="${i === mention.pick}">${face(x.id, ' s')}<span class="side-chat-copy"><strong>${esc(x.name)}</strong><small>${esc(ROLE[person(x.id)?.role] || '')}</small></span></button>`).join('');
+    mentionBox.innerHTML = list.map((x, i) => `<button type="button" role="option" id="side-chat-mention-${i}" data-pick="${i}" aria-selected="${i === mention.pick}">${x.all ? `<span class="side-chat-av s ch" aria-hidden="true">${svg('group')}</span>` : face(x.id, ' s')}<span class="side-chat-copy"><strong>${esc(x.all ? '@бүгд' : x.name)}</strong><small>${x.all ? `Бүх ${x.all + 1} гишүүнийг дурдах` : esc(ROLE[person(x.id)?.role] || '')}</small></span></button>`).join('');
     mentionBox.hidden = false; input.setAttribute('aria-activedescendant', 'side-chat-mention-' + mention.pick); faces(mentionBox);
   }
   function pickMention(i) {
@@ -862,7 +869,7 @@
         if (!c) return reloadConvs();
         const seen = S.open === m.conversation_id && document.visibilityState === 'visible';
         if (!seen && m.sender_id !== S.me.id) c.unread = (Number(c.unread) || 0) + 1;
-        if (m.sender_id !== S.me.id && m.kind === 'text' && mentionsMe(m.body)) notify(`${nameOf(m.sender_id)} таныг дурдлаа: ${plain(m.body).slice(0, 70)}`);
+        if (m.sender_id !== S.me.id && m.kind === 'text' && mentionsMe(m.body)) notify(`${nameOf(m.sender_id)} ${ALL_RE.test(m.body) ? 'бүгдийг' : 'таныг'} дурдлаа: ${plain(m.body).slice(0, 70)}`);
         else if (!seen && m.sender_id !== S.me.id && m.kind !== 'system') notify(`${title(c) === nameOf(m.sender_id) ? '' : title(c) + ' · '}${nameOf(m.sender_id)}: ${plain(m.body).slice(0, 70)}`);
         addMessage(m);
       })

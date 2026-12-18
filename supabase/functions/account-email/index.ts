@@ -12,8 +12,13 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import nodemailer from 'npm:nodemailer@6.9.16';
 
 const BASE = Deno.env.get('SUPABASE_URL')!;
-const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
+// New-style keys (SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS, JSON) on the platform; legacy names as a fallback.
+const key = (plural: string, single: string) => {
+  try { const j = JSON.parse(Deno.env.get(plural) ?? ''); const v = j.default ?? Object.values(j)[0]; if (v) return String(v); } catch { /* not set */ }
+  return Deno.env.get(single) ?? '';
+};
+const SERVICE = key('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
+const ANON = key('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
 const FROM = Deno.env.get('MAIL_FROM') ?? 'THE RISE <noreply@usult.mn>';
 const RESEND = Deno.env.get('RESEND_API_KEY') ?? '';
 const SMTP = { host: Deno.env.get('SMTP_HOST') ?? '', port: Number(Deno.env.get('SMTP_PORT') ?? 465), user: Deno.env.get('SMTP_USER') ?? '', pass: Deno.env.get('SMTP_PASS') ?? '' };

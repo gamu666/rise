@@ -734,7 +734,7 @@
   // ───────────── GIF search (2026-12-18, owner request: «like Messenger / Instagram DMs»). KLIPY's free GIF library
   // (Tenor closed its API in 2026): trending first, a search box, and a tap sends the GIF. The key below is KLIPY's app
   // key for this site; KLIPY keys are meant to be used from the page. Without a key the button picks a GIF file instead.
-  const KLIPY_KEY = '';
+  const KLIPY_KEY = 'k4dIrtspOkrXuJ0VnipWDW9XJKMFjw2fmiuIUH0OBRoSt43slpwT8UWg8EIQCpN2';  // test key (100 searches an hour) from partner.klipy.com, platform «THE RISE staff chat»
   const gifBox = document.createElement('section');
   gifBox.className = 'side-chat-gifs'; gifBox.hidden = true; gifBox.setAttribute('role', 'dialog'); gifBox.setAttribute('aria-label', 'GIF хайх');
   gifBox.innerHTML = `<header><input type="search" placeholder="GIF хайх…" aria-label="GIF хайх" maxlength="60"><button type="button" class="side-chat-icon" data-act="gif-close" aria-label="Хаах">${svg('close')}</button></header>

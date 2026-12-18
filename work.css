@@ -12,7 +12,7 @@
 html,body{margin:0;min-height:100%}
 body{font-size:15px;line-height:1.45;background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button,a[href],summary,select,label[for],[role=button],[role=tab],[role=option]{cursor:pointer}
 a{color:inherit}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

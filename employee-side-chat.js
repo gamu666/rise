@@ -591,6 +591,30 @@
     return true;
   }
   document.addEventListener('pointerdown', e => { if (reactPicker && !e.target.closest('.side-chat-react-picker,.side-chat-react-btn')) closeReactPicker(true); });
+  // double tap / double click on a text bubble puts ❤️ on it (or takes it back), like Instagram and Messenger (2026-12-18)
+  const LOVE = '❤️';
+  function burst(row) {
+    const b = row.querySelector('.side-chat-bubble'); if (!b) return;
+    const h = document.createElement('span'); h.className = 'side-chat-burst'; h.textContent = LOVE; h.setAttribute('aria-hidden', 'true');
+    b.append(h); emojify([h]); setTimeout(() => h.remove(), 700);
+  }
+  function loveAt(target) {
+    const row = target.closest('.side-chat-msg[data-mid]'); if (!row || !target.closest('.side-chat-bubble p.tx, .side-chat-voice')) return false;
+    const mid = Number(row.dataset.mid), was = S.reacts.get(mid)?.get(S.me.id);
+    closeReactPicker(true);
+    react(mid, LOVE);  // repaints at once, so the burst goes on the new row
+    const again = msgsBox.querySelector(`.side-chat-msg[data-mid="${mid}"]`); if (again && was !== LOVE) burst(again);
+    return true;
+  }
+  msgsBox.addEventListener('mousedown', e => { if (e.detail > 1 && e.target.closest('.side-chat-bubble p.tx')) e.preventDefault(); });
+  msgsBox.addEventListener('dblclick', e => { if (loveAt(e.target)) { e.preventDefault(); getSelection()?.removeAllRanges?.(); } });
+  // phones: two taps within 300 ms (dblclick is unreliable on touch screens)
+  let lastTap = { t: 0, x: 0, y: 0 };
+  msgsBox.addEventListener('touchend', e => {
+    const p = e.changedTouches[0], now = Date.now();
+    if (now - lastTap.t < 300 && Math.hypot(p.clientX - lastTap.x, p.clientY - lastTap.y) < 30 && loveAt(e.target)) { e.preventDefault(); lastTap = { t: 0, x: 0, y: 0 }; return; }
+    lastTap = { t: now, x: p.clientX, y: p.clientY };
+  });
   // phones: holding a finger on a message opens the same choice
   let hold;
   msgsBox.addEventListener('touchstart', e => {

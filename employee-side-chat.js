@@ -25,6 +25,9 @@
     channel: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
     clip: '<path d="m20.5 11.5-8.3 8.3a5.3 5.3 0 0 1-7.5-7.5l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5l7.9-7.9"/>',
     doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+    reply: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/>',
     group: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 4.5a3 3 0 0 1 0 6M18 14a4 4 0 0 1 3 4v1"/>'
   };
   const svg = (k, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICON[k]}</svg>`;
@@ -53,7 +56,7 @@
   const msgsBox = $('.side-chat-msgs'), who = $('.side-chat-thread-who'), form = $('.side-chat-compose'), input = form.querySelector('textarea'), sendBtn = form.querySelector('.side-chat-send'), note = $('.side-chat-note');
 
   // ───────────── state
-  const S = { me: null, people: new Map(), convs: [], msgs: new Map(), reads: new Map(), open: null, problem: '' };
+  const S = { me: null, people: new Map(), convs: [], msgs: new Map(), reads: new Map(), reacts: new Map(), reactsOff: false, parents: new Map(), replyTo: null, open: null, problem: '' };
   const person = id => S.people.get(id);
   const nameOf = id => short(person(id)?.display_name) || 'Ажилтан';
   const title = c => c.kind === 'direct' ? nameOf(c.other_id) : c.kind === 'all' ? 'Бүх ажилтан' : c.kind === 'branch' ? (c.title || `Салбар ${c.branch_id}`) : (c.title || 'Бүлэг');
@@ -84,7 +87,7 @@
         RISE.sb.rpc('my_conversations')
       ]);
       if (convs.error) throw convs.error;
-      S.people = new Map((people.data || []).map(p => [p.id, p]));
+      S.people = new Map((people.data || []).map(p => [p.id, p])); mentionNames = null;
       S.convs = (convs.data || []).slice().sort((a, b) => String(b.last_message_at).localeCompare(String(a.last_message_at)));
       S.problem = '';
       subscribe();
@@ -103,6 +106,7 @@
     await reloadConvs();
     if (!cid || S.open !== cid) return;
     await loadReads(cid); if (S.open !== cid) return;
+    if (S.msgs.get(cid)?.length) { await loadReacts(cid); if (S.open !== cid) return; }
     const items = S.msgs.get(cid) || [], last = items[items.length - 1]?.id;
     paint(cid);
     if (!last) { try { await loadMessages(cid); } catch { return; } return paint(cid, true); }
@@ -156,52 +160,100 @@
     S.msgs.set(cid, before ? got.concat(cur) : got);
     return got.length;
   }
-  function msgHtml(m, prev) {
+  // Messages of one person written close together form a run, like Messenger: the name above the first, the photo
+  // beside the last, the time under the last, and the bubbles stacked tightly with rounder outer corners (2026-12-18).
+  const RUN = 10 * 60e3;
+  const sameRun = (a, b) => !!a && !!b && a.kind !== 'system' && b.kind !== 'system' && a.sender_id === b.sender_id
+    && dayOf(a.created_at) === dayOf(b.created_at) && Math.abs(new Date(b.created_at) - new Date(a.created_at)) < RUN;
+  // @mentions: the text keeps "@Name"; names of the staff are marked when shown, longest first
+  let mentionNames = null;
+  function namesForMention() {
+    if (mentionNames) return mentionNames;
+    mentionNames = [...S.people.values()].map(p => ({ id: p.id, name: short(p.display_name) })).filter(x => x.name).sort((x, y) => y.name.length - x.name.length);
+    return mentionNames;
+  }
+  const mentionsMe = body => { const mine = short(S.me?.display_name); return !!mine && String(body || '').includes('@' + mine); };
+  function richText(body) {
+    const text = String(body || ''); let out = '', at = 0;
+    if (text.includes('@')) {
+      const names = namesForMention();
+      for (let i = text.indexOf('@'); i >= 0; i = text.indexOf('@', i + 1)) {
+        if (i < at || (i > 0 && !/\s|[(«"]/.test(text[i - 1]))) continue;
+        const hit = names.find(x => text.startsWith(x.name, i + 1)); if (!hit) continue;
+        out += (i > at ? `<span class="t">${esc(text.slice(at, i))}</span>` : '') + `<span class="side-chat-mention${hit.id === S.me.id ? ' me' : ''}">@${esc(hit.name)}</span>`;
+        at = i + 1 + hit.name.length;
+      }
+    }
+    return out + (at < text.length ? `<span class="t">${esc(text.slice(at))}</span>` : '');
+  }
+  const snippet = m => !m ? 'Зурвас' : m.deleted_at ? 'Устгагдсан зурвас' : (m.attachment?.auto ? m.body : String(m.body || '')).slice(0, 90);
+  function quoteHtml(m, mine) {
+    if (!m.reply_to) return '';
+    const items = S.msgs.get(m.conversation_id) || [], parent = items.find(x => x.id === m.reply_to) || S.parents.get(m.reply_to);
+    const whom = parent ? (parent.sender_id === S.me.id ? 'танд' : nameOf(parent.sender_id) + '-д') : '';
+    const who = mine ? `Та ${whom} хариулсан` : `${nameOf(m.sender_id)} ${whom} хариулсан`;
+    return `<button type="button" class="side-chat-quote" data-act="jump" data-to="${m.reply_to}"><small>${svg('reply')}${esc(who.replace(/\s+/g, ' '))}</small><span class="q">${esc(snippet(parent))}</span></button>`;
+  }
+  function msgHtml(m, prev, next) {
     const sep = !prev || dayOf(prev.created_at) !== dayOf(m.created_at) ? `<div class="side-chat-day">${esc(dayLabel(dayOf(m.created_at)))}</div>` : '';
     if (m.kind === 'system') return sep + `<div class="side-chat-sys">${esc(m.body)} · ${clock(m.created_at)}</div>`;
     const mine = m.sender_id === S.me.id, c = S.convs.find(x => x.id === m.conversation_id);
-    const showWho = !mine && c && c.kind !== 'direct' && (!prev || prev.sender_id !== m.sender_id || prev.kind === 'system' || sep);
-    const file = !m.deleted_at && m.attachment && m.attachment.path ? m.attachment : null;
-    const body = m.deleted_at ? '<i>Устгагдсан зурвас</i>' : m.kind === 'task' ? `<b>ДААЛГАВАР</b>${esc(m.body)}` : esc(m.body);
-    const text = file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ' class="tx"' : ''}>${body}</p>`;
+    const first = !sameRun(prev, m) || !!sep, last = !sameRun(m, next);
     const group = !mine && c && c.kind !== 'direct';
-    return sep + `<div class="side-chat-msg${mine ? ' mine' : ''}${m.kind === 'task' ? ' task' : ''}${group ? ' grouped' : ''}">${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}</span>${face(m.sender_id, ' s side-chat-face')}` : ''}${file ? fileHtml(file) : ''}${text}<time>${clock(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</time></div>`;
+    const showWho = group && (first || m.reply_to);
+    const file = !m.deleted_at && m.attachment && m.attachment.path ? m.attachment : null;
+    const body = m.deleted_at ? '<i>Устгагдсан зурвас</i>' : m.kind === 'task' ? `<b>ДААЛГАВАР</b>${esc(m.body)}` : richText(m.body);
+    const text = file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ' class="tx"' : ''}>${body}</p>`;
+    const can = canReact(m), canReply = m.id != null && !m.deleted_at;
+    const acts = can || canReply ? `<span class="side-chat-acts">${canReply ? `<button type="button" class="side-chat-act" data-act="reply" aria-label="Хариулах" title="Хариулах">${svg('reply')}</button>` : ''}${can ? `<button type="button" class="side-chat-act side-chat-react-btn" data-act="react" aria-label="Reaction дарах" title="Reaction" aria-haspopup="true" aria-expanded="false">${svg('smile')}</button>` : ''}</span>` : '';
+    const cls = `side-chat-msg${mine ? ' mine' : ''}${m.kind === 'task' ? ' task' : ''}${group ? ' grouped' : ''}${first ? ' run-first' : ''}${last ? ' run-last' : ''}${!mine && mentionsMe(m.body) ? ' to-me' : ''}`;
+    return sep + `<div class="${cls}" data-id="${m.id}"${can ? ` data-mid="${m.id}"` : ''}>${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}</span>` : ''}${quoteHtml(m, mine)}<div class="side-chat-bubble" title="${clock(m.created_at)}">${group && last ? face(m.sender_id, ' s side-chat-face') : ''}${file ? fileHtml(file) : ''}${text}${acts}</div>${can ? reactsHtml(m) : ''}${last ? `<time>${clock(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</time>` : ''}</div>`;
+  }
+  // originals of replies that are older than the loaded messages
+  async function loadParents(cid) {
+    const items = S.msgs.get(cid) || [], have = new Set(items.map(m => m.id));
+    const need = [...new Set(items.map(m => m.reply_to).filter(id => id && !have.has(id) && !S.parents.has(id)))].slice(0, 100);
+    if (!need.length) return;
+    const { data } = await RISE.sb.from('messages').select('id,sender_id,body,kind,attachment,deleted_at').in('id', need);
+    (data || []).forEach(m => S.parents.set(m.id, m));
   }
   function paint(cid, toBottom) {
     if (S.open !== cid) return;
     const items = S.msgs.get(cid) || [], atBottom = msgsBox.scrollHeight - msgsBox.scrollTop - msgsBox.clientHeight < 80;
     msgsBox.innerHTML = (items.length >= 60 ? '<button type="button" class="side-chat-older">Өмнөх зурвас</button>' : '')
-      + (items.length ? items.map((m, i) => msgHtml(m, items[i - 1]) + seenHtml(cid, items, i)).join('') : '<div class="side-chat-empty">Анхны зурвасаа бичээрэй.</div>');
+      + (items.length ? items.map((m, i) => msgHtml(m, items[i - 1], items[i + 1]) + seenHtml(cid, items, i)).join('') : '<div class="side-chat-empty">Анхны зурвасаа бичээрэй.</div>');
     if (toBottom || atBottom) msgsBox.scrollTop = msgsBox.scrollHeight;
-    faces(msgsBox); emojify(msgsBox.querySelectorAll('p.tx')); photos(msgsBox, toBottom || atBottom);
+    closeReactPicker(true); faces(msgsBox); emojify(msgsBox.querySelectorAll('p.tx > .t, .side-chat-react .e, .side-chat-quote .q')); photos(msgsBox, toBottom || atBottom);
   }
   msgsBox.addEventListener('click', async e => {
+    if (replyClick(e) || reactClick(e)) return;
     const shown = e.target.closest('[data-file]'); if (shown) return openFile(shown.dataset.file, shown.dataset.name, shown.classList.contains('side-chat-photo'));
     if (!e.target.closest('.side-chat-older')) return;
     const cid = S.open, items = S.msgs.get(cid) || [], h = msgsBox.scrollHeight;
-    try { await loadMessages(cid, items[0]?.id); } catch {}
+    try { await loadMessages(cid, items[0]?.id); await Promise.all([loadReacts(cid), loadParents(cid)]); } catch {}
     paint(cid); msgsBox.scrollTop = msgsBox.scrollHeight - h;
   });
   async function openThread(cid, quiet) {
     const c = S.convs.find(x => x.id === cid); if (!c) return;
+    if (S.open !== cid) setReply(null);
     S.open = cid; note.hidden = true;
     who.innerHTML = `${avatar(c, true)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(subtitle(c))}</small></span>`;
     faces(who); home.hidden = true; thread.hidden = false;
     input.value = drafts.get(cid) || ''; grow(); sendBtn.disabled = !input.value.trim();
     msgsBox.innerHTML = '<div class="side-chat-empty">Ачаалж байна…</div>';
-    try { await Promise.all([S.msgs.has(cid) ? null : loadMessages(cid), loadReads(cid)]); } catch (e) { msgsBox.innerHTML = '<div class="side-chat-empty">Зурвасыг ачаалж чадсангүй.</div>'; return; }
+    try { await Promise.all([S.msgs.has(cid) ? null : loadMessages(cid), loadReads(cid)]); await Promise.all([loadReacts(cid), loadParents(cid)]); } catch (e) { msgsBox.innerHTML = '<div class="side-chat-empty">Зурвасыг ачаалж чадсангүй.</div>'; return; }
     if (S.open !== cid) return;
     paint(cid, true);
     if (c.unread) { c.unread = 0; markRead(cid); }
     drawTotal();
     if (!quiet) input.focus({ preventScroll: true });
   }
-  function closeThread() { if (S.open) drafts.set(S.open, input.value); S.open = null; thread.hidden = true; home.hidden = false; drawList(); drawTotal(); }
+  function closeThread() { if (S.open) drafts.set(S.open, input.value); setReply(null); closeMentions(); S.open = null; thread.hidden = true; home.hidden = false; drawList(); drawTotal(); }
   panel.addEventListener('click', e => {
     if (e.target.closest('[data-act=back]')) closeThread();
     if (e.target.closest('[data-act=new]')) newChat();
   });
-  panel.addEventListener('keydown', e => { if (e.key === 'Escape' && !thread.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); closeThread(); } });
+  panel.addEventListener('keydown', e => { if (e.key === 'Escape' && reactPicker) { e.preventDefault(); closeReactPicker(); return; } if (e.key === 'Escape' && !thread.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); closeThread(); } });
 
   // ───────────── composer
   const drafts = new Map();
@@ -212,9 +264,10 @@
     e.preventDefault();
     const body = input.value.trim(), cid = S.open; if (!body || !cid) return;
     sendBtn.disabled = true; note.hidden = true;
-    const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body }).select().single();
+    const reply = S.replyTo?.cid === cid ? S.replyTo.id : null;
+    const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body, ...(reply ? { reply_to: reply } : {}) }).select().single();
     if (error) { note.textContent = /security|permission/i.test(error.message || '') ? 'Энэ ярианд бичих эрх алга.' : 'Илгээгдсэнгүй. Холболтоо шалгаад дахин оролдоно уу.'; note.hidden = false; sendBtn.disabled = false; return; }
-    input.value = ''; drafts.delete(cid); grow();
+    input.value = ''; drafts.delete(cid); grow(); setReply(null); closeMentions();
     addMessage(data, true);
   });
 
@@ -228,6 +281,7 @@
     }
     if (S.open === m.conversation_id) {
       paint(m.conversation_id, mineJustSent || m.sender_id === S.me.id);
+      if (m.reply_to && !S.parents.has(m.reply_to) && !(items || []).some(x => x.id === m.reply_to)) loadParents(m.conversation_id).then(() => paint(m.conversation_id), () => {});
       if (m.sender_id !== S.me.id && document.visibilityState === 'visible') markRead(m.conversation_id);
     }
     if (thread.hidden) drawList();
@@ -249,6 +303,159 @@
     if (!who.length) return mine && last && c?.kind === 'direct' ? '<div class="side-chat-seen mine"><span>Илгээсэн</span></div>' : '';
     const names = who.map(nameOf).join(', ');
     return `<div class="side-chat-seen${mine ? ' mine' : ''}" title="Харсан: ${esc(names)}" aria-label="Харсан: ${esc(names)}">${c?.kind === 'direct' && mine ? '<span>Харсан</span>' : ''}${who.slice(0, 6).map(id => face(id, ' xs')).join('')}${who.length > 6 ? `<span>+${who.length - 6}</span>` : ''}</div>`;
+  }
+
+  // ───────────── replying (2026-12-18): «Хариулах» beside a message (or in the held-finger menu on phones) puts a quote
+  // above the typing box; the reply shows the original on top and a tap there scrolls to it.
+  const replyBar = document.createElement('div');
+  replyBar.className = 'side-chat-replying'; replyBar.hidden = true;
+  form.before(replyBar);
+  function setReply(m) {
+    S.replyTo = m ? { id: m.id, cid: m.conversation_id } : null;
+    replyBar.hidden = !m; if (!m) { replyBar.innerHTML = ''; return; }
+    replyBar.innerHTML = `<span class="side-chat-copy"><small>${svg('reply')}${m.sender_id === S.me.id ? 'Өөртөө хариулж байна' : esc(nameOf(m.sender_id)) + '-д хариулж байна'}</small><span class="q">${esc(snippet(m))}</span></span><button type="button" class="side-chat-icon" data-act="unreply" aria-label="Хариулахаа болих">${svg('close')}</button>`;
+    emojify(replyBar.querySelectorAll('.q'));
+    replyBar.querySelector('[data-act=unreply]').onclick = () => { setReply(null); input.focus(); };
+  }
+  function replyClick(e) {
+    const el = e.target.closest('[data-act=reply],[data-act=jump]'); if (!el) return false;
+    const row = el.closest('.side-chat-msg');
+    if (el.dataset.act === 'reply') {
+      const id = Number(row?.dataset.id), m = (S.msgs.get(S.open) || []).find(x => x.id === id);
+      closeReactPicker(true); if (m) { setReply(m); input.focus(); }
+      return true;
+    }
+    const target = msgsBox.querySelector(`.side-chat-msg[data-id="${el.dataset.to}"]`);
+    if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash'); }
+    else { note.textContent = 'Энэ зурвас хуучин тул доор ачаалагдаагүй байна. «Өмнөх зурвас»-аар дээш гүйлгэнэ үү.'; note.hidden = false; setTimeout(() => { note.hidden = true; }, 3500); }
+    return true;
+  }
+
+  // ───────────── @mentions (2026-12-18): typing @ in the box lists the conversation's people; picking one writes @Name.
+  // The person named sees it marked in the chat and gets a notice even when the conversation is not open.
+  const mentionBox = document.createElement('div');
+  mentionBox.className = 'side-chat-mentions'; mentionBox.setAttribute('role', 'listbox'); mentionBox.setAttribute('aria-label', 'Хүн дурдах'); mentionBox.hidden = true;
+  form.append(mentionBox);
+  let mention = null;
+  function closeMentions() { mention = null; mentionBox.hidden = true; mentionBox.innerHTML = ''; input.removeAttribute('aria-activedescendant'); }
+  function findMention() {
+    const pos = input.selectionStart, before = input.value.slice(0, pos), at = before.lastIndexOf('@');
+    if (at < 0 || (at > 0 && !/\s/.test(before[at - 1]))) return null;
+    const q = before.slice(at + 1); if (q.length > 30 || /\n/.test(q)) return null;
+    return { at, q };
+  }
+  function drawMentions() {
+    const found = S.open && findMention(); if (!found) return closeMentions();
+    const reads = S.reads.get(S.open), q = found.q.toLowerCase();
+    const ids = reads ? [...reads.keys()] : [];
+    const list = ids.map(id => ({ id, name: short(person(id)?.display_name) })).filter(x => x.name && x.name.toLowerCase().includes(q))
+      .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name, 'mn')).slice(0, 6);
+    if (!list.length) return closeMentions();
+    mention = { ...found, list, pick: Math.min(mention?.pick || 0, list.length - 1) };
+    mentionBox.innerHTML = list.map((x, i) => `<button type="button" role="option" id="side-chat-mention-${i}" data-pick="${i}" aria-selected="${i === mention.pick}">${face(x.id, ' s')}<span class="side-chat-copy"><strong>${esc(x.name)}</strong><small>${esc(ROLE[person(x.id)?.role] || '')}</small></span></button>`).join('');
+    mentionBox.hidden = false; input.setAttribute('aria-activedescendant', 'side-chat-mention-' + mention.pick); faces(mentionBox);
+  }
+  function pickMention(i) {
+    if (!mention) return; const x = mention.list[i]; if (!x) return;
+    const end = input.selectionStart, text = '@' + x.name + ' ';
+    input.setRangeText(text, mention.at, end, 'end'); closeMentions();
+    input.dispatchEvent(new Event('input', { bubbles: true })); input.focus();
+  }
+  mentionBox.addEventListener('pointerdown', e => e.preventDefault());
+  mentionBox.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) pickMention(Number(b.dataset.pick)); });
+  input.addEventListener('input', drawMentions);
+  input.addEventListener('click', drawMentions);
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) closeMentions(); }, 120));
+  input.addEventListener('keydown', e => {
+    if (!mention) { if (e.key === 'Escape' && S.replyTo) { e.preventDefault(); e.stopPropagation(); setReply(null); } return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mention.pick = (mention.pick + (e.key === 'ArrowDown' ? 1 : -1) + mention.list.length) % mention.list.length; drawMentions(); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); pickMention(mention.pick); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMentions(); }
+  }, true);
+
+  // ───────────── emoji reactions (2026-12-18, like Messenger): one emoji per person per message, changed or taken back
+  // with another tap; everyone in the conversation sees them live (supabase/migrations/2026-12-18-chat-reactions-replies.sql).
+  const QUICK = [['❤️', 'Зүрх'], ['👍', 'Таалагдлаа'], ['😂', 'Инээх'], ['😮', 'Гайхах'], ['😢', 'Гуниглах'], ['🙏', 'Баярлалаа']];
+  const canReact = m => !S.reactsOff && m.id != null && m.kind !== 'system' && !m.deleted_at;
+  async function loadReacts(cid) {
+    const items = S.msgs.get(cid) || [], first = items[0]?.id; if (first == null || S.reactsOff) return;
+    const { data, error } = await RISE.sb.from('message_reactions').select('message_id,user_id,emoji,created_at')
+      .eq('conversation_id', cid).gte('message_id', first).order('created_at');
+    if (error) { if (/message_reactions|relation|schema cache/i.test(error.message || '')) S.reactsOff = true; return; }
+    items.forEach(m => S.reacts.delete(m.id));
+    (data || []).forEach(r => { if (!S.reacts.has(r.message_id)) S.reacts.set(r.message_id, new Map()); S.reacts.get(r.message_id).set(r.user_id, r.emoji); });
+  }
+  function reactsHtml(m) {
+    const all = S.reacts.get(m.id); if (!all || !all.size) return '';
+    const groups = new Map();
+    all.forEach((emoji, uid) => { if (!groups.has(emoji)) groups.set(emoji, []); groups.get(emoji).push(uid); });
+    const mineEmoji = all.get(S.me.id);
+    return `<div class="side-chat-reacts">${[...groups].map(([emoji, ids]) => {
+      const names = ids.map(id => id === S.me.id ? 'Та' : nameOf(id)).join(', ');
+      return `<button type="button" class="side-chat-react${emoji === mineEmoji ? ' on' : ''}" data-act="react-chip" data-emoji="${esc(emoji)}" title="${esc(names)}" aria-label="${esc(emoji + ' ' + ids.length + ': ' + names + (emoji === mineEmoji ? '. Дарж буцаана.' : ''))}"><span class="e">${esc(emoji)}</span>${ids.length > 1 ? `<span class="n">${ids.length}</span>` : ''}</button>`;
+    }).join('')}</div>`;
+  }
+  let reactPicker = null;
+  function closeReactPicker(quiet) {
+    if (!reactPicker) return;
+    const btn = reactPicker.closest('.side-chat-msg')?.querySelector('.side-chat-react-btn');
+    reactPicker.remove(); reactPicker = null;
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.closest('.side-chat-msg').classList.remove('picking'); if (!quiet) btn.focus(); }
+  }
+  function openReactPicker(row) {
+    const was = reactPicker?.closest('.side-chat-msg') === row; closeReactPicker(true); if (was) return;
+    const mid = Number(row.dataset.mid), mineEmoji = S.reacts.get(mid)?.get(S.me.id), btn = row.querySelector('.side-chat-react-btn');
+    const tray = document.createElement('div');
+    tray.className = 'side-chat-react-picker'; tray.setAttribute('role', 'group'); tray.setAttribute('aria-label', 'Reaction сонгох');
+    tray.innerHTML = `<button type="button" class="more" data-act="reply" aria-label="Хариулах">${svg('reply')}</button>` + QUICK.map(([e, label]) => `<button type="button" data-act="react-pick" data-emoji="${e}" aria-label="${label}" aria-pressed="${e === mineEmoji}"><span class="e">${e}</span></button>`).join('')
+      + (typeof RiseEmoji !== 'undefined' ? `<button type="button" class="more" data-act="react-more" aria-label="Өөр emoji сонгох">${svg('plus')}</button>` : '');
+    row.querySelector('.side-chat-bubble').append(tray);
+    // below the message when there is no room above it
+    if (row.getBoundingClientRect().top - msgsBox.getBoundingClientRect().top < 52) tray.classList.add('below');
+    row.classList.add('picking'); btn?.setAttribute('aria-expanded', 'true');
+    reactPicker = tray; emojify(tray.querySelectorAll('.e'));
+    tray.querySelector('button').focus({ preventScroll: true });
+  }
+  async function react(mid, emoji) {
+    const cid = S.open; if (!cid || !S.me) return;
+    if (!S.reacts.has(mid)) S.reacts.set(mid, new Map());
+    const mine = S.reacts.get(mid), before = mine.get(S.me.id), off = before === emoji;
+    if (off) mine.delete(S.me.id); else mine.set(S.me.id, emoji);
+    paint(cid); note.hidden = true;
+    const { error } = off
+      ? await RISE.sb.from('message_reactions').delete().eq('message_id', mid).eq('user_id', S.me.id)
+      : await RISE.sb.from('message_reactions').upsert({ message_id: mid, user_id: S.me.id, emoji }, { onConflict: 'message_id,user_id' });
+    if (!error) return;
+    if (before) mine.set(S.me.id, before); else mine.delete(S.me.id);
+    paint(cid); note.textContent = 'Reaction хадгалагдсангүй. Холболтоо шалгаад дахин оролдоно уу.'; note.hidden = false;
+  }
+  function reactClick(e) {
+    const el = e.target.closest('[data-act^=react]'); if (!el) return false;
+    const row = el.closest('.side-chat-msg[data-mid]'); if (!row) return true;
+    const mid = Number(row.dataset.mid), act = el.dataset.act;
+    if (act === 'react') openReactPicker(row);
+    else if (act === 'react-pick' || act === 'react-chip') { closeReactPicker(true); react(mid, el.dataset.emoji); }
+    else if (act === 'react-more') {
+      closeReactPicker(true);
+      RiseEmoji.chooseReaction(emoji => react(mid, emoji), () => msgsBox.querySelector(`.side-chat-msg[data-mid="${mid}"] .side-chat-react-btn`)?.focus());
+    }
+    return true;
+  }
+  document.addEventListener('pointerdown', e => { if (reactPicker && !e.target.closest('.side-chat-react-picker,.side-chat-react-btn')) closeReactPicker(true); });
+  // phones: holding a finger on a message opens the same choice
+  let hold;
+  msgsBox.addEventListener('touchstart', e => {
+    const row = e.target.closest('.side-chat-msg[data-mid]'); if (!row || e.target.closest('button:not(.side-chat-photo)')) return;
+    clearTimeout(hold); hold = setTimeout(() => { hold = null; openReactPicker(row); navigator.vibrate?.(10); }, 450);
+  }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach(n => msgsBox.addEventListener(n, () => clearTimeout(hold), { passive: true }));
+  msgsBox.addEventListener('contextmenu', e => { if (e.target.closest('.side-chat-msg[data-mid]') && matchMedia('(hover: none)').matches) e.preventDefault(); });
+  function liveReact({ eventType, new: r, old }) {
+    const row = eventType === 'DELETE' ? old : r; if (!row || row.message_id == null) return;
+    if (row.user_id === S.me?.id && eventType !== 'DELETE' && S.reacts.get(row.message_id)?.get(row.user_id) === row.emoji) return;
+    if (eventType === 'DELETE') S.reacts.get(row.message_id)?.delete(row.user_id);
+    else { if (!S.reacts.has(row.message_id)) S.reacts.set(row.message_id, new Map()); S.reacts.get(row.message_id).set(row.user_id, row.emoji); }
+    if (S.open && (S.msgs.get(S.open) || []).some(m => m.id === row.message_id)) paint(S.open);
   }
 
   // ───────────── photos, files and emoji (2026-12-17). Files sit in the private bucket «chat-files» under
@@ -292,6 +499,8 @@
   }
   // big photos are made smaller (longest side 1920 px) so the shared space lasts
   async function prepare(file) {
+    // GIFs go as they are so they keep moving; only their size is read for the frame
+    if (file.type === 'image/gif') { try { const b = await createImageBitmap(file), w = b.width, h = b.height; b.close?.(); return { blob: file, type: file.type, w, h }; } catch { return { blob: file, type: file.type }; } }
     if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)) return { blob: file, type: file.type || 'application/octet-stream' };
     try {
       const bitmap = await createImageBitmap(file), scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
@@ -325,9 +534,11 @@
     }
     const photo = isPhoto({ type: ready.type });
     const attachment = { path, name, size: ready.blob.size, type: ready.type, auto: true, ...(photo && ready.w ? { w: ready.w, h: ready.h } : {}) };
-    const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body: photo ? '📷 Зураг' : '📎 ' + name.slice(0, 200), attachment }).select().single();
+    const reply = S.replyTo?.cid === cid ? S.replyTo.id : null;
+    const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body: photo ? (/gif$/.test(ready.type) ? '🎞️ GIF' : '📷 Зураг') : '📎 ' + name.slice(0, 200), attachment, ...(reply ? { reply_to: reply } : {}) }).select().single();
     progress.hidden = true;
     if (error) { RISE.sb.storage.from('chat-files').remove([path]).then(() => {}, () => {}); note.textContent = 'Илгээгдсэнгүй. Дахин оролдоно уу.'; note.hidden = false; return false; }
+    if (reply) setReply(null);
     addMessage(data, true); return true;
   }
   // Apple artwork for emoji in messages (manager-chat-emoji.js); the typing box keeps the device's own emoji
@@ -347,13 +558,16 @@
         const c = S.convs.find(x => x.id === m.conversation_id);
         if (!c) return reloadConvs();
         const seen = S.open === m.conversation_id && document.visibilityState === 'visible';
-        if (!seen && m.sender_id !== S.me.id) { c.unread = (Number(c.unread) || 0) + 1; if (m.kind !== 'system') notify(`${title(c) === nameOf(m.sender_id) ? '' : title(c) + ' · '}${nameOf(m.sender_id)}: ${String(m.body).slice(0, 70)}`); }
+        if (!seen && m.sender_id !== S.me.id) c.unread = (Number(c.unread) || 0) + 1;
+        if (m.sender_id !== S.me.id && m.kind === 'text' && mentionsMe(m.body)) notify(`${nameOf(m.sender_id)} таныг дурдлаа: ${String(m.body).slice(0, 70)}`);
+        else if (!seen && m.sender_id !== S.me.id && m.kind !== 'system') notify(`${title(c) === nameOf(m.sender_id) ? '' : title(c) + ' · '}${nameOf(m.sender_id)}: ${String(m.body).slice(0, 70)}`);
         addMessage(m);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => {
         const items = S.msgs.get(m.conversation_id); if (!items) return;
         const i = items.findIndex(x => x.id === m.id); if (i >= 0) { items[i] = m; paint(m.conversation_id); }
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, liveReact)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_members', filter: `user_id=eq.${S.me.id}` }, reloadConvs)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members' }, ({ new: r }) => {
         const reads = S.reads.get(r.conversation_id); if (!reads || r.user_id === S.me.id) return;

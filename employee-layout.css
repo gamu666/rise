@@ -398,3 +398,68 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 .side-chat-seen:not(.mine){padding-left:34px}
 .side-chat-seen>span{margin:0 2px}
 .side-chat-av.xs{width:15px;height:15px;font-size:6.5px;font-weight:700;box-shadow:0 0 0 1.5px #fff}
+/* 2026-12-18 chat: emoji reactions like Messenger — a smiley beside the bubble (hover, or hold a finger on phones),
+   a row of six quick emoji plus the full picker, and small counted chips under the message */
+.side-chat-msg{position:relative}
+.side-chat-bubble{position:relative;display:grid;justify-items:inherit;gap:2px;max-width:100%}
+.side-chat-acts{position:absolute;top:50%;left:calc(100% + 4px);display:flex;gap:0;opacity:0;transform:translateY(-50%);transition:opacity .12s}
+.side-chat-msg.mine .side-chat-acts{left:auto;right:calc(100% + 4px);flex-direction:row-reverse}
+.side-chat-msg:hover .side-chat-acts,.side-chat-acts:focus-within,.side-chat-msg.picking .side-chat-acts{opacity:1}
+.side-chat-act{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:none;color:#8a8494;cursor:pointer}
+.side-chat-act:hover,.side-chat-act[aria-expanded=true]{background:#f1f1f4;color:#18191a}
+.side-chat-act svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:none){.side-chat-acts{display:none}}
+.side-chat-react-picker{position:absolute;z-index:5;bottom:calc(100% + 4px);left:0;display:flex;align-items:center;gap:1px;padding:4px;border:1px solid #ebe9ef;border-radius:999px;background:#fff;box-shadow:0 8px 24px #18191a24;white-space:nowrap}
+.side-chat-msg.mine .side-chat-react-picker{left:auto;right:0}
+.side-chat-react-picker.below{bottom:auto;top:calc(100% + 4px)}
+.side-chat-react-picker button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;font-size:20px;line-height:1;cursor:pointer;transition:transform .12s}
+.side-chat-react-picker button:hover,.side-chat-react-picker button:focus-visible{background:#f1f1f4;transform:scale(1.12)}
+.side-chat-react-picker button[aria-pressed=true]{background:#ececf0}
+.side-chat-react-picker .more{color:#6f6a78}
+.side-chat-react-picker .more svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.side-chat-reacts{display:flex;flex-wrap:wrap;gap:3px;margin-top:-6px;padding:0 6px;position:relative;z-index:1}
+.side-chat-react{display:inline-flex;align-items:center;gap:2px;height:20px;padding:0 6px;border:1px solid #fff;border-radius:999px;background:#f1f1f4;box-shadow:0 1px 3px #18191a1f;color:#4f4a58;font:600 10.5px/1 inherit;cursor:pointer}
+.side-chat-react .e{font-size:12px;line-height:1}
+.side-chat-react .apple-emoji{zoom:.62}
+.side-chat-react.on{background:#e6e4ea;color:#18191a}
+.side-chat-react:hover{background:#e6e4ea}
+/* 2026-12-18 chat: runs of one person's messages stacked tightly like Messenger; photo beside the last bubble */
+.side-chat-msg:not(.run-first){margin-top:-1px}
+.side-chat-msg.run-first{margin-top:6px}
+.side-chat-msg.grouped .side-chat-face{top:auto;bottom:0;left:-34px}
+.side-chat-msg p{border-radius:18px}
+.side-chat-msg:not(.mine).run-first:not(.run-last) p{border-radius:18px 18px 18px 5px}
+.side-chat-msg:not(.mine):not(.run-first):not(.run-last) p{border-radius:5px 18px 18px 5px}
+.side-chat-msg:not(.mine):not(.run-first).run-last p{border-radius:5px 18px 18px 18px}
+.side-chat-msg.mine.run-first:not(.run-last) p{border-radius:18px 18px 5px 18px}
+.side-chat-msg.mine:not(.run-first):not(.run-last) p{border-radius:18px 5px 5px 18px}
+.side-chat-msg.mine:not(.run-first).run-last p{border-radius:18px 5px 18px 18px}
+.side-chat-msg.flash p,.side-chat-msg.flash .side-chat-photo,.side-chat-msg.flash .side-chat-file{animation:side-chat-flash 1.4s ease}
+@keyframes side-chat-flash{0%,40%{box-shadow:0 0 0 3px #18191a40}100%{box-shadow:0 0 0 0 #18191a00}}
+/* replies: the original above the reply, and the quote over the typing box */
+.side-chat-quote{display:grid;justify-items:inherit;gap:2px;max-width:100%;margin:2px 0 -10px;padding:0;border:0;background:none;font:inherit;text-align:inherit;cursor:pointer}
+.side-chat-quote small{display:flex;align-items:center;gap:4px;padding:0 6px;color:#8a8494;font-size:10px}
+.side-chat-quote small svg,.side-chat-replying small svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.side-chat-quote .q{display:block;max-width:220px;padding:7px 11px 16px;border-radius:16px;background:#f6f6f8;color:#77717f;font-size:11.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-chat-msg.mine .side-chat-quote .q{background:#ececf0}
+.side-chat-quote .apple-emoji,.side-chat-replying .apple-emoji{zoom:.6}
+.side-chat-msg .side-chat-quote+.side-chat-bubble{position:relative;z-index:1}
+.side-chat-replying{display:flex;align-items:center;gap:8px;margin:0 12px;padding:8px 6px 6px 12px;border-top:1px solid #f0eff3}
+.side-chat-replying[hidden]{display:none}
+.side-chat-replying .side-chat-copy{display:grid;flex:1;min-width:0}
+.side-chat-replying small{display:flex;align-items:center;gap:4px;color:#18191a;font-size:11px;font-weight:600}
+.side-chat-replying .q{overflow:hidden;color:#77717f;font-size:11px;white-space:nowrap;text-overflow:ellipsis}
+.side-chat-replying+.side-chat-compose{border-top:0;padding-top:4px}
+/* @mentions */
+.side-chat-mention{font-weight:600}
+.side-chat-msg:not(.mine) .side-chat-mention{color:#0b5cad}
+.side-chat-msg.mine .side-chat-mention{color:#fff;text-decoration:underline;text-underline-offset:2px}
+.side-chat-mention.me{padding:0 3px;border-radius:5px;background:#fff1b8;color:#18191a!important;text-decoration:none!important}
+.side-chat-msg.to-me p{box-shadow:inset 0 0 0 1.5px #f2d36b}
+.side-chat-mentions{position:absolute;left:12px;right:12px;bottom:calc(100% + 4px);z-index:6;display:grid;padding:5px;border:1px solid #ebe9ef;border-radius:14px;background:#fff;box-shadow:0 10px 28px #18191a24}
+.side-chat-mentions[hidden]{display:none}
+.side-chat-mentions button{display:flex;align-items:center;gap:9px;padding:6px 8px;border:0;border-radius:10px;background:none;color:#18191a;font:inherit;text-align:left;cursor:pointer}
+.side-chat-mentions button[aria-selected=true],.side-chat-mentions button:hover{background:#f1f1f4}
+.side-chat-mentions .side-chat-copy{display:grid;min-width:0}
+.side-chat-mentions strong{font-size:12px;font-weight:600}
+.side-chat-mentions small{color:#77717f;font-size:10.5px}

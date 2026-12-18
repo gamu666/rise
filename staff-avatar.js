@@ -55,8 +55,34 @@ window.RiseAvatar = (() => {
   (async () => {
     if (!window.RISE) return;
     const me = await RISE.profile().catch(() => null);
-    if (!me?.avatar_url) return;
+    if (!me) return;
+    if (!me.avatar_url) return offerLocal(me);
     const src = await url(me.avatar_url); if (src) show(src);
   })();
+  // 2026-12-18: photos picked before the server copy existed stayed in one browser, so colleagues saw only initials in
+  // the chat. The browser does not know whose photo it holds (one office computer may serve several people), so the
+  // person is shown the picture and asked before it is shared.
+  function offerLocal(me) {
+    let photo = null;
+    for (const k of ['rise-profile-photo', 'rise-teacher-profile-photo']) {
+      try { const v = JSON.parse(localStorage.getItem(k)); if (typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v)) { photo = v; break; } } catch {}
+    }
+    const asked = 'rise-avatar-offer-' + me.id;
+    try { if (!photo || localStorage.getItem(asked)) return; } catch { return; }
+    const box = document.createElement('div');
+    box.className = 'avatar-offer'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Профайлын зураг');
+    box.innerHTML = '<img alt=""><p><strong>Таны зургийг бусад хүн харахгүй байна</strong>Энэ зураг зөвхөн энэ компьютер дээр хадгалагдсан. Хамт ажиллагсад чатад харахын тулд хадгалах уу?</p><div><button type="button" data-yes>Хадгалах</button><button type="button" data-no>Миний зураг биш</button></div>';
+    box.querySelector('img').src = photo;
+    const st = document.createElement('style');
+    st.textContent = '.avatar-offer{position:fixed;z-index:9999;right:18px;bottom:18px;display:grid;grid-template-columns:48px 1fr;gap:6px 12px;width:min(340px,calc(100vw - 36px));padding:14px;border:1px solid #e6e4ea;border-radius:18px;background:#fff;box-shadow:0 16px 40px #18191a26;color:#18191a;font:12px/1.45 inherit}.avatar-offer img{width:48px;height:48px;border-radius:50%;object-fit:cover}.avatar-offer p{margin:0;color:#4f4a58}.avatar-offer strong{display:block;margin-bottom:2px;color:#18191a;font-size:13px}.avatar-offer div{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}.avatar-offer button{padding:7px 14px;border:1px solid #e3e1e8;border-radius:999px;background:#fff;color:#18191a;font:600 12px/1.2 inherit;cursor:pointer}.avatar-offer button[data-yes]{border-color:#18191a;background:#18191a;color:#fff}';
+    const done = () => { try { localStorage.setItem(asked, '1'); } catch {} box.remove(); st.remove(); };
+    box.querySelector('[data-no]').onclick = done;
+    box.querySelector('[data-yes]').onclick = async () => {
+      done();
+      try { const blob = await (await fetch(photo)).blob(); await upload(new File([blob], 'profile.' + (blob.type.split('/')[1] || 'jpg'), { type: blob.type })); }
+      catch { say('Зураг хадгалагдсангүй. «Зураг солих»-оор дахин сонгоно уу.'); }
+    };
+    document.head.append(st); document.body.append(box);
+  }
   return { url };
 })();

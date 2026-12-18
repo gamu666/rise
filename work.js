@@ -127,7 +127,12 @@ function route() {
   $('#main').focus({ preventScroll: true });
   scrollTo(0, 0);
 }
-function render() { renderNav(); VIEWS[S.route](); renderRail(); }
+function render() {
+  // 2026-12-18: the Чат page shows the dashboards' chat (employee-side-chat.js) full size instead of the older one here
+  const chatHost = $('#work-chat-host'), shared = S.route === 'chat' && chatHost && window.RiseSideChat;
+  if (chatHost) chatHost.hidden = !shared; $('#view').hidden = !!shared;
+  renderNav(); if (shared) { if (S.chatOpen && S.conv) RiseSideChat.open(S.conv); } else VIEWS[S.route](); renderRail();
+}
 addEventListener('hashchange', route);
 
 // ───────────────────────── tasks
@@ -624,7 +629,7 @@ function subscribe() {
       if (S.route === 'chat') { renderNav(); renderRail(); const c = S.convs.find(x => x.id === S.conv); if (c) paintThread(c.id); } else if (!dlg.open || S.route !== 'tasks') render();
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
-      const open = S.route === 'chat' && S.conv === m.conversation_id && document.visibilityState === 'visible';
+      const open = S.route === 'chat' && (window.RiseSideChat ? RiseSideChat.current() : S.conv) === m.conversation_id && document.visibilityState === 'visible';
       if (!open && m.sender_id !== S.me.id) { const c = S.convs.find(x => x.id === m.conversation_id); if (c) c.unread = (c.unread || 0) + 1;
         if (m.kind !== 'system') toast(`${nameOf(m.sender_id)}: ${m.body.slice(0, 80)}`, { label: 'Хариулах', run: () => { location.hash = '#/chat/' + m.conversation_id; } }); }
       if (!S.convs.some(c => c.id === m.conversation_id)) return softRefresh();

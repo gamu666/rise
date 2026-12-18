@@ -175,7 +175,8 @@
       return;
     }
     const q = search.value.trim().toLowerCase();
-    const shown = S.convs.filter(c => !q || (title(c) + ' ' + subtitle(c)).toLowerCase().includes(q));
+    // 2026-12-18 (owner): a direct chat shows in the list only once someone has written in it (or while it is open)
+    const shown = S.convs.filter(c => (c.kind !== 'direct' || c.last_message_preview || c.id === S.open) && (!q || (title(c) + ' ' + subtitle(c)).toLowerCase().includes(q)));
     list.innerHTML = shown.map(c => `<button type="button" role="listitem" class="side-chat-row${c.id === S.open ? ' on' : ''}${c.unread && c.id !== S.open ? ' unread' : ''}" data-conv="${c.id}">
         ${avatar(c)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(plain(c.last_message_preview) || subtitle(c))}</small></span>
         <span class="side-chat-meta"><time>${esc(c.last_message_preview ? listTime(c.last_message_at) : '')}</time>${c.unread && c.id !== S.open ? `<span class="side-chat-badge">${c.unread > 99 ? '99+' : c.unread}</span>` : ''}</span>

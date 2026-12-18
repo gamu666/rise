@@ -498,3 +498,32 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 .side-chat-media-list.photo .side-chat-empty{grid-column:1/-1}
 .side-chat-media-list.file{display:grid;gap:6px;align-content:start}
 .side-chat-media-list.file .side-chat-file{max-width:none}
+/* 2026-12-18 chat composer: one rounded field — emoji on the left; microphone, picture and GIF/sticker on the right
+   while it is empty; once something is typed those step aside for a round send button */
+.side-chat-compose{display:block;padding:8px 12px 12px}
+.side-chat-pill{display:flex;align-items:flex-end;gap:2px;min-height:44px;padding:3px 4px 3px 6px;border:1px solid transparent;border-radius:24px;background:#f1f1f4;transition:border-color .15s,background .15s}
+.side-chat-pill[hidden]{display:none}
+.side-chat-pill:focus-within{border-color:#d6d3dc;background:#fff}
+.side-chat-pill textarea,.side-chat-pill textarea:focus{box-sizing:border-box;flex:1;min-width:0;height:38px;padding:9px 6px;border:0;border-radius:0;background:none!important;outline:0}
+.side-chat-pill .side-chat-tools,.side-chat-extras{display:flex;align-items:center;height:38px;flex:none}
+.side-chat-extras .side-chat-tool,.side-chat-rec .side-chat-tool{display:grid;place-items:center;width:34px;height:38px;padding:0;border:0;border-radius:12px;background:none;color:#4f4a58;cursor:pointer}
+.side-chat-extras .side-chat-tool:hover,.side-chat-rec .side-chat-tool:hover{color:#18191a}
+.side-chat-extras svg,.side-chat-rec .side-chat-tool svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.side-chat-pill .side-chat-tools .chat-attach-button{width:34px;min-width:34px;color:#4f4a58}
+.side-chat-pill .side-chat-tools svg{width:22px;height:22px}
+.side-chat-pill .side-chat-send{display:none;width:52px;height:38px;border-radius:19px}
+.side-chat-compose.typing .side-chat-extras{display:none}
+.side-chat-compose.typing .side-chat-pill .side-chat-send{display:grid}
+.side-chat-send svg{width:18px;height:18px;stroke-width:2}
+.side-chat-rec{display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 4px 3px 6px;border-radius:24px;background:#f1f1f4}
+.side-chat-rec[hidden]{display:none}
+.side-chat-rec .side-chat-send{width:52px;height:38px;border-radius:19px;margin-left:auto}
+.side-chat-rec-dot{width:9px;height:9px;border-radius:50%;background:#e5484d;animation:side-chat-rec 1s ease-in-out infinite}
+@keyframes side-chat-rec{50%{opacity:.25}}
+.side-chat-rec-time{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600;color:#18191a}
+.side-chat-rec-hint{color:#77717f;font-size:11.5px}
+/* a voice message in the chat */
+.side-chat-voice{display:flex;align-items:center;gap:6px;max-width:260px;padding:5px 8px 5px 10px;border-radius:18px;background:#f1f1f4}
+.side-chat-msg.mine .side-chat-voice{background:#18191a;color:#fff}
+.side-chat-voice .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.side-chat-voice audio{height:32px;width:210px;max-width:100%}

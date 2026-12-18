@@ -2753,6 +2753,8 @@ begin
   insert into public.messages (conversation_id, sender_id, kind, body)
   values (cid, null, 'system', format(line, job, who));
   return null;
+exception when others then
+  return null; -- a greeting must never stop anyone from signing in
 end $$;
 
 drop trigger if exists profiles_welcome on public.profiles;

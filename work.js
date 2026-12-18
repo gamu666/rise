@@ -44,7 +44,9 @@ const nameOf = id => person(id)?.display_name || 'Ажилтан';
 const lvl = () => S.me.level;
 const canAssign = p => !!p && p.active && lvl() >= 2 && p.level < lvl() && (lvl() === 4 || p.branch_id === S.me.branch_id) && p.hidden === S.me.hidden;
 const branchName = b => b ? (S.branches.get(b)?.name || 'Салбар ' + b) : 'Бүх салбар';
-const roleLine = p => p ? (ROLE_LABEL[p.role] || '') + (p.branch_id ? ' · ' + branchName(p.branch_id) : '') : '';
+// An account's own title (profiles.position_title) wins over the role name; an empty one shows none.
+const titleOf = p => p ? (p.position_title ?? ROLE_LABEL[p.role] ?? '') : '';
+const roleLine = p => p ? [titleOf(p), p.branch_id ? branchName(p.branch_id) : ''].filter(Boolean).join(' · ') : '';
 
 // ───────────────────────── toast & dialog
 function toast(text, action) {
@@ -69,7 +71,7 @@ const errText = e => RISE.message(e?.message ? e : String(e));
 // ───────────────────────── data loading
 async function loadPeople() {
   const [{ data: ppl, error }, { data: br }] = await Promise.all([
-    sb.from('profiles').select('id,login,display_name,role,level,branch_id,phone,active,hidden').order('level', { ascending: false }).order('display_name'),
+    sb.from('profiles').select('id,login,display_name,role,level,branch_id,phone,active,hidden,position_title').order('level', { ascending: false }).order('display_name'),
     sb.from('branches').select('*').order('id')
   ]);
   if (error) throw error;
@@ -379,7 +381,7 @@ VIEWS.team = () => {
   const shown = all.filter(p => (scope === 'all' || p.branch_id === Number(scope) || (p.level === 4 && scope === 'all')) && (!q || (p.display_name + ' ' + p.login + ' ' + roleLine(p)).toLowerCase().includes(q)));
   const groups = new Map();
   shown.sort((a, b) => b.level - a.level || a.display_name.localeCompare(b.display_name, 'mn')).forEach(p => { const k = p.branch_id || 0; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
-  const card = p => `<article class="card person"><div class="top">${av(p, 'l')}<div class="grow" style="min-width:0"><strong class="trunc">${esc(p.display_name)}</strong><small>${esc(ROLE_LABEL[p.role])}${p.phone ? ' · ' + esc(p.phone) : ''}</small></div></div>
+  const card = p => `<article class="card person"><div class="top">${av(p, 'l')}<div class="grow" style="min-width:0"><strong class="trunc">${esc(p.display_name)}</strong><small>${esc(titleOf(p))}${p.phone ? ' · ' + esc(p.phone) : ''}</small></div></div>
     <div class="acts">${p.id !== S.me.id ? `<button class="btn sm alt" data-dm="${p.id}">${svg('chat')} Зурвас</button>` : '<span class="chip">Та</span>'}${canAssign(p) ? `<button class="btn sm alt" data-assign="${p.id}">${svg('tasks')} Даалгавар</button>` : ''}</div></article>`;
   $('#view').innerHTML = `<div class="page-head"><div><h1>Баг</h1><p>${all.length} ажилтан · албан тушаалаар эрэмбэлсэн</p></div></div>
     <div class="toolbar">${gd ? `<div class="seg" role="group" aria-label="Салбар"><button data-b="all" aria-pressed="${scope === 'all'}">Бүх салбар</button>${[...S.branches.values()].map(b => `<button data-b="${b.id}" aria-pressed="${String(scope) === String(b.id)}">${esc(b.name)}</button>`).join('')}</div>` : ''}
@@ -587,7 +589,7 @@ VIEWS.home = async () => {
   const myLeads = S.leads.filter(l => l.owner_id === me.id), monthStart = today().slice(0, 8) + '01';
   const enrolledMonth = myLeads.filter(l => l.status === 'enrolled' && l.enrolled_at && dayOf(l.enrolled_at) >= monthStart);
   const recent = S.convs.filter(c => c.last_message_preview).slice(0, 4);
-  $('#view').innerHTML = `<div class="page-head"><div><h1>${hello}, ${esc(me.display_name.replace(/^Салбар \d+ · /, ''))}</h1><p>${esc(dateLabel)}${me.display_name === ROLE_LABEL[me.role] ? '' : ' · ' + esc(roleLine(me))}</p></div>
+  $('#view').innerHTML = `<div class="page-head"><div><h1>${hello}, ${esc(me.display_name.replace(/^Салбар \d+ · /, ''))}</h1><p>${esc(dateLabel)}${me.display_name === ROLE_LABEL[me.role] || !roleLine(me) ? '' : ' · ' + esc(roleLine(me))}</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="h-task">${svg('plus')} Даалгавар</button>${lvl() >= 1 ? `<button class="btn alt" id="h-lead">${svg('plus')} Харилцагч</button>` : ''}</div></div>
     <div class="grid g4">
       <a class="card kpi" href="#/tasks" style="text-decoration:none"><span>Миний идэвхтэй ажил</span><strong>${mine.length}</strong><small>${mine.filter(overdue).length ? `<span class="chip bad">${mine.filter(overdue).length} хоцорсон</span>` : mine.filter(t => t.due_date === today()).length + ' нь өнөөдөр'}</small></a>

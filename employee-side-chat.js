@@ -23,6 +23,7 @@
   const short = name => String(name || '').replace(/^Салбар\s*\d+\s*·\s*/, '').trim();
   const initials = name => short(name).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
   const ROLE = { general_director: 'Ерөнхий захирал', branch_director: 'Салбарын захирал', senior_manager: 'Ахлах менежер', manager: 'Менежер', teacher: 'Багш' };
+  const titleOf = p => p ? (p.position_title ?? ROLE[p.role] ?? '') : ''; // own title wins; '' shows none
   const ICON = {
     plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m15 18-6-6 6-6"/>', send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
@@ -83,7 +84,7 @@
   const person = id => S.people.get(id);
   const nameOf = id => short(person(id)?.display_name) || 'Ажилтан';
   const title = c => c.kind === 'direct' ? nameOf(c.other_id) : c.kind === 'all' ? 'Бүх ажилтан' : c.kind === 'branch' ? (c.title || `Салбар ${c.branch_id}`) : (c.title || 'Бүлэг');
-  const subtitle = c => c.kind === 'direct' ? (ROLE[person(c.other_id)?.role] || '') : c.kind === 'all' ? 'Байгууллагын суваг' : c.kind === 'branch' ? 'Салбарын суваг' : `${c.members || ''} гишүүн`;
+  const subtitle = c => c.kind === 'direct' ? (titleOf(person(c.other_id)) || '') : c.kind === 'all' ? 'Байгууллагын суваг' : c.kind === 'branch' ? 'Салбарын суваг' : `${c.members || ''} гишүүн`;
   // a person's photo (staff-avatar.js) where they set one; their initials until it loads or when they have none
   const hue = id => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
   const face = (id, cls = '') => `<span class="side-chat-av${cls}" data-face="${esc(id || '')}" style="--h:${hue(id)}" aria-hidden="true">${esc(initials(person(id)?.display_name))}</span>`;
@@ -124,7 +125,7 @@
       S.me = await RISE.profile();
       if (!S.me) { S.problem = 'session'; return drawList(); }
       const [people, convs] = await Promise.all([
-        RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden,avatar_url'),
+        RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden,avatar_url,position_title'),
         RISE.sb.rpc('my_conversations')
       ]);
       if (convs.error) throw convs.error;
@@ -395,9 +396,9 @@
     if (!S.me) return '';
     const talked = new Set(shown.filter(c => c.kind === 'direct').map(c => c.other_id));
     const found = [...S.people.values()].filter(p => p.id !== S.me.id && p.active && p.hidden === S.me.hidden && !talked.has(p.id)
-      && (short(p.display_name) + ' ' + (ROLE[p.role] || '')).toLowerCase().includes(q)).slice(0, 12);
+      && (short(p.display_name) + ' ' + (titleOf(p) || '')).toLowerCase().includes(q)).slice(0, 12);
     if (!found.length) return '';
-    return `<div class="side-chat-section">Хүмүүс</div>` + found.map(p => `<button type="button" role="listitem" class="side-chat-row" data-person="${p.id}">${face(p.id)}<span class="side-chat-copy"><strong>${esc(short(p.display_name))}</strong><small>${esc([ROLE[p.role], p.branch_id ? `Салбар ${p.branch_id}` : ''].filter(Boolean).join(' · '))}</small></span></button>`).join('');
+    return `<div class="side-chat-section">Хүмүүс</div>` + found.map(p => `<button type="button" role="listitem" class="side-chat-row" data-person="${p.id}">${face(p.id)}<span class="side-chat-copy"><strong>${esc(short(p.display_name))}</strong><small>${esc([titleOf(p), p.branch_id ? `Салбар ${p.branch_id}` : ''].filter(Boolean).join(' · '))}</small></span></button>`).join('');
   }
   async function chatWith(id, row) {
     row.disabled = true;
@@ -528,7 +529,7 @@
     const sorted = ids.map(id => ({ id, p: person(id) })).sort((a, b) => (a.id === S.me.id ? -1 : b.id === S.me.id ? 1 : short(a.p?.display_name || '').localeCompare(short(b.p?.display_name || ''), 'mn')));
     media.querySelector('strong').textContent = `Гишүүд · ${ids.length}`;
     const box = media.querySelector('.side-chat-members');
-    box.innerHTML = sorted.map(({ id, p }) => `<button type="button" class="side-chat-row"${id === S.me.id ? ' disabled' : ` data-person="${esc(id)}"`}>${face(id)}<span class="side-chat-copy"><strong>${esc(short(p?.display_name) || 'Ажилтан')}${id === S.me.id ? ' (Та)' : ''}</strong><small>${esc([ROLE[p?.role], p?.branch_id ? `Салбар ${p.branch_id}` : ''].filter(Boolean).join(' · '))}</small></span></button>`).join('');
+    box.innerHTML = sorted.map(({ id, p }) => `<button type="button" class="side-chat-row"${id === S.me.id ? ' disabled' : ` data-person="${esc(id)}"`}>${face(id)}<span class="side-chat-copy"><strong>${esc(short(p?.display_name) || 'Ажилтан')}${id === S.me.id ? ' (Та)' : ''}</strong><small>${esc([titleOf(p), p?.branch_id ? `Салбар ${p.branch_id}` : ''].filter(Boolean).join(' · '))}</small></span></button>`).join('');
     faces(box);
     media.onclick = e => {
       if (e.target.closest('[data-act=media-close]')) return closeMedia();
@@ -585,7 +586,7 @@
     if (conv && conv.kind !== 'direct' && ids.length && ('бүгд'.startsWith(q) || 'everyone'.startsWith(q) || 'all'.startsWith(q))) list.unshift({ id: '', name: 'бүгд', all: ids.length });
     if (!list.length) return closeMentions();
     mention = { ...found, list, pick: Math.min(mention?.pick || 0, list.length - 1) };
-    mentionBox.innerHTML = list.map((x, i) => `<button type="button" role="option" id="side-chat-mention-${i}" data-pick="${i}" aria-selected="${i === mention.pick}">${x.all ? `<span class="side-chat-av s ch" aria-hidden="true">${svg('group')}</span>` : face(x.id, ' s')}<span class="side-chat-copy"><strong>${esc(x.all ? '@бүгд' : x.name)}</strong><small>${x.all ? `Бүх ${x.all + 1} гишүүнийг дурдах` : esc(ROLE[person(x.id)?.role] || '')}</small></span></button>`).join('');
+    mentionBox.innerHTML = list.map((x, i) => `<button type="button" role="option" id="side-chat-mention-${i}" data-pick="${i}" aria-selected="${i === mention.pick}">${x.all ? `<span class="side-chat-av s ch" aria-hidden="true">${svg('group')}</span>` : face(x.id, ' s')}<span class="side-chat-copy"><strong>${esc(x.all ? '@бүгд' : x.name)}</strong><small>${x.all ? `Бүх ${x.all + 1} гишүүнийг дурдах` : esc(titleOf(person(x.id)) || '')}</small></span></button>`).join('');
     mentionBox.hidden = false; input.setAttribute('aria-activedescendant', 'side-chat-mention-' + mention.pick); faces(mentionBox);
   }
   function pickMention(i) {
@@ -957,7 +958,7 @@
       <p class="crm-error" role="alert" hidden></p>
       <button type="submit" class="save-button" disabled>Эхлүүлэх</button></form>`;
     const f = dialog.querySelector('form'), q = f.querySelector('input[type=search]'), box = f.querySelector('.side-chat-people'), go = f.querySelector('.save-button'), err = f.querySelector('.crm-error'), titleWrap = f.querySelector('.side-chat-title');
-    const role = p => [ROLE[p.role], p.branch_id ? `Салбар ${p.branch_id}` : ''].filter(Boolean).join(' · ');
+    const role = p => [titleOf(p), p.branch_id ? `Салбар ${p.branch_id}` : ''].filter(Boolean).join(' · ');
     const draw = () => {
       const s = q.value.trim().toLowerCase();
       box.innerHTML = people.filter(p => !s || (p.display_name + ' ' + role(p)).toLowerCase().includes(s)).map(p => `<label class="side-chat-person"><input type="checkbox" value="${p.id}" ${picked.has(p.id) ? 'checked' : ''}>${face(p.id, ' s')}<span class="side-chat-copy"><strong>${esc(short(p.display_name))}</strong><small>${esc(role(p))}</small></span></label>`).join('') || '<div class="side-chat-empty">Олдсонгүй</div>';

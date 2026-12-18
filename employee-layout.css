@@ -553,3 +553,9 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 .side-chat-gif{display:block;width:220px;max-width:100%;cursor:default}
 .side-chat-gif img{display:block;width:100%;height:100%;object-fit:cover}
 .side-chat-msg.flash .side-chat-gif{animation:side-chat-flash 1.4s ease}
+
+/* 2026-12-18 (like Instagram): emoji inside text are the size of the text, bubbles stay compact; emoji alone are big */
+.side-chat-msg p.tx{padding:7px 12px;font-size:13px;line-height:1.35}
+.side-chat-msg p.tx .apple-emoji{zoom:.66;vertical-align:-.28em}
+.side-chat-msg p.tx.big{padding:0 2px;background:none!important;line-height:1.1}
+.side-chat-msg p.tx.big .apple-emoji{zoom:1.35;vertical-align:0}

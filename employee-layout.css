@@ -538,3 +538,18 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 .side-chat-heads .side-chat-av.xs:first-child{margin-left:0}
 .side-chat-heads .side-chat-av.xs.pic{background:#e9e7ef}
 .side-chat-seen,.side-chat-seen:not(.mine){justify-content:flex-end;padding-left:0}
+/* GIF search panel over the composer (KLIPY) and GIFs in messages */
+.side-chat-gifs{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:8;display:flex;flex-direction:column;height:min(380px,60vh);border:1px solid #ebe9ef;border-radius:18px;background:#fff;box-shadow:0 14px 36px #18191a29;overflow:hidden}
+.side-chat-gifs[hidden]{display:none}
+.side-chat-gifs header{display:flex;align-items:center;gap:8px;padding:10px 10px 8px}
+.side-chat-gifs header input{flex:1;min-width:0;height:34px;padding:0 12px;border:0;border-radius:12px;background:#f1f1f4;color:#18191a;font:inherit;font-size:12.5px;outline:0}
+.side-chat-gif-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;padding:0 10px 10px;overscroll-behavior:contain}
+.side-chat-gif-grid .side-chat-empty{grid-column:1/-1}
+.side-chat-gif-item{display:block;width:100%;height:0;padding-bottom:100%!important;aspect-ratio:auto!important;margin:0;padding:0;border:0;border-radius:10px;background:#ececf0;overflow:hidden;cursor:pointer;break-inside:avoid}
+.side-chat-gif-item{position:relative}.side-chat-gif-item img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.side-chat-gif-item:hover,.side-chat-gif-item:focus-visible{outline:2px solid #18191a;outline-offset:-2px}
+.side-chat-gifs footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-top:1px solid #f0eff3;color:#8a8494;font-size:10px}
+.side-chat-gifs footer button{padding:0;border:0;background:none;color:#4f4a58;font:600 11px/1.2 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.side-chat-gif{display:block;width:220px;max-width:100%;cursor:default}
+.side-chat-gif img{display:block;width:100%;height:100%;object-fit:cover}
+.side-chat-msg.flash .side-chat-gif{animation:side-chat-flash 1.4s ease}

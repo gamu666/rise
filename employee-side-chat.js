@@ -243,7 +243,7 @@
     const sep = !prev || dayOf(prev.created_at) !== dayOf(m.created_at) ? `<div class="side-chat-day">${esc(dayLabel(dayOf(m.created_at)))}</div>` : '';
     // 2026-12-18 (like Instagram): one to three emoji alone are shown large without a bubble
     const onlyEmoji = t => { const x = String(t || '').replace(/\s+/g, ''); if (!x || x.length > 40 || /[\p{L}\p{N}\p{P}]/u.test(x.replace(/[#*0-9]\uFE0F?\u20E3/g, ''))) return false; const n = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(x)].length; return n <= 3 && /\p{Extended_Pictographic}/u.test(x); };
-    if (m.kind === 'system' && String(m.body).startsWith('🎉')) return sep + `<div class="side-chat-welcome"><p>${richText(m.body)}</p><time>${clock(m.created_at)}</time></div>`;
+    if (m.kind === 'system' && !m.sender_id && String(m.body).includes('💛')) return sep + `<div class="side-chat-welcome"><p>${richText(m.body)}</p><time>${clock(m.created_at)}</time></div>`;
     if (m.kind === 'system') return sep + `<div class="side-chat-sys">${esc(m.body)} · ${clock(m.created_at)}</div>`;
     const mine = m.sender_id === S.me.id, c = S.convs.find(x => x.id === m.conversation_id);
     const first = !sameRun(prev, m) || !!sep, last = !sameRun(m, next);

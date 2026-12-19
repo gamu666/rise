@@ -15,25 +15,25 @@ body .task-viewport>#tasks,body.teacher-page .teacher-right>.teacher-priorities{
  body .figma-menu [data-hub=chat],body .hub-nav>[data-hub=chat]{display:none!important}
  body main.workspace,body.teacher-page .teacher-shell{grid-template-columns:calc(var(--rail-closed) + 12px) minmax(0,1fr) var(--side-col)!important}
  body nav.framed-rail,body.teacher-page .teacher-rail{width:var(--rail-closed)!important;position:relative;z-index:60;overflow:hidden;transition:width .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s}
- body nav.framed-rail:is(:hover,:focus-within),body.teacher-page .teacher-rail:is(:hover,:focus-within){width:var(--rail-open)!important;box-shadow:0 22px 60px rgba(17,18,20,.16)!important}
+ body nav.framed-rail:is(:hover,:has(:focus-visible)),body.teacher-page .teacher-rail:is(:hover,:has(:focus-visible)){width:var(--rail-open)!important;box-shadow:0 22px 60px rgba(17,18,20,.16)!important}
  body nav.framed-rail .brand,body.teacher-page .teacher-brand{transition:margin .24s}
  body nav.framed-rail .brand img,body.teacher-page .teacher-brand img{transition:width .24s}
- body nav.framed-rail:not(:hover):not(:focus-within) .brand,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-brand{margin-left:calc((var(--rail-closed) - 32px) / 2)!important;margin-right:0!important;left:auto!important;width:32px!important;overflow:hidden}
- body nav.framed-rail:not(:hover):not(:focus-within) .brand img,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-brand img{width:32px!important;max-width:none;height:var(--brand-h,35px)!important;object-fit:cover;object-position:left center}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .brand,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-brand{margin-left:calc((var(--rail-closed) - 32px) / 2)!important;margin-right:0!important;left:auto!important;width:32px!important;overflow:hidden}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .brand img,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-brand img{width:32px!important;max-width:none;height:var(--brand-h,35px)!important;object-fit:cover;object-position:left center}
  body nav.framed-rail .figma-menu button,body.teacher-page .teacher-nav button{position:relative;transition:width .24s cubic-bezier(.2,.8,.2,1),padding .24s}
  body nav.framed-rail .nav-label,body.teacher-page .teacher-nav button>span:not([class*=badge]):not([class*=unread]):not([class*=count]){transition:opacity .16s .06s;white-space:nowrap}
- body nav.framed-rail:not(:hover):not(:focus-within) .figma-menu{width:auto!important;align-items:flex-start}
- body nav.framed-rail:not(:hover):not(:focus-within) .figma-menu button,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-nav button{width:52px!important;min-width:0!important;padding-left:17px!important;padding-right:0!important;gap:0!important;overflow:hidden}
- body nav.framed-rail:not(:hover):not(:focus-within) .nav-label,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-nav button>span:not([class*=badge]):not([class*=unread]):not([class*=count]){opacity:0;width:0;overflow:hidden}
- body nav.framed-rail:not(:hover):not(:focus-within) .figma-menu .hub-unread,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-nav :is([class*=badge],[class*=unread],[class*=count]){position:absolute!important;top:5px;left:31px;right:auto;margin:0!important;min-width:16px;height:16px;padding:0 4px;font-size:10px;line-height:16px}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .figma-menu{width:auto!important;align-items:flex-start}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .figma-menu button,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-nav button{width:52px!important;min-width:0!important;padding-left:17px!important;padding-right:0!important;gap:0!important;overflow:hidden}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .nav-label,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-nav button>span:not([class*=badge]):not([class*=unread]):not([class*=count]){opacity:0;width:0;overflow:hidden}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .figma-menu .hub-unread,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-nav :is([class*=badge],[class*=unread],[class*=count]){position:absolute!important;top:5px;left:31px;right:auto;margin:0!important;min-width:16px;height:16px;padding:0 4px;font-size:10px;line-height:16px}
  body nav.framed-rail .workspace-account,body.teacher-page .teacher-account{transition:width .24s cubic-bezier(.2,.8,.2,1)}
- body nav.framed-rail:not(:hover):not(:focus-within) .workspace-account,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-account{width:60px!important;height:auto!important;min-height:0!important;padding:8px 0!important;overflow:hidden}
- body nav.framed-rail:not(:hover):not(:focus-within) .workspace-account :is(.logout-swipe,.profile>span:not(.avatar):not(.profile-online),.profile>svg),
- body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-account>:not(:first-child){display:none!important}
- body nav.framed-rail:not(:hover):not(:focus-within) .workspace-account .profile{justify-content:center;padding:0!important;width:100%}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .workspace-account,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-account{width:60px!important;height:auto!important;min-height:0!important;padding:8px 0!important;overflow:hidden}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .workspace-account :is(.logout-swipe,.profile>span:not(.avatar):not(.profile-online),.profile>svg),
+ body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-account>:not(:first-child){display:none!important}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .workspace-account .profile{justify-content:center;padding:0!important;width:100%}
  body .goals-design{max-width:1040px;margin-inline:auto}
- body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-profile-toggle>span{display:none!important}
- body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-profile-toggle{justify-content:center;padding:0!important;width:100%;gap:0!important}}
+ body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-profile-toggle>span{display:none!important}
+ body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-profile-toggle{justify-content:center;padding:0!important;width:100%;gap:0!important}}
 
 /* ───── Зурвас panel (employee-side-chat.js): same glass card as Сүүлийн орлого ───── */
 

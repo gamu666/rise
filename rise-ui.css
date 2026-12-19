@@ -76,3 +76,49 @@ html body .team-rank-row:hover{background:var(--ui-fill-2)!important}
 html body .team-rank-row.is-self{background:#e8f1ff!important}
 html body .team-self{background:#007aff1a!important;color:var(--ui-accent)!important}
 html body .team-rank-list{scrollbar-color:#0000002e transparent!important}
+
+/* ── Controls: one size per kind, like macOS/iOS (2026-12-19) ───────────────────────────────────────────────
+   Before: primary buttons 34–40 px tall in four different blacks/greens; filter tabs in three looks (black pill,
+   white thumb, plain text) at 11–14 px; search boxes 16–44 px; filter menus at 11 px. */
+
+/* Segmented control: grey track, white thumb for the chosen item. */
+html body :is(.library-categories[role=group],.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs){display:inline-flex!important;flex-wrap:nowrap!important;align-items:center;gap:2px!important;width:auto!important;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:2px!important;margin-left:0;background:#7676801f!important;border:0!important;border-radius:9px!important;box-shadow:none!important}
+html body .team-rank-tabs{margin:0 auto!important}
+html body .notification-center-tabs{display:flex!important;width:100%!important}
+html body .notification-center-tabs>button{flex:1}
+html body :is(.library-categories[role=group],.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs)>button{flex:none;height:28px!important;min-height:28px!important;padding:0 12px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--ui-label)!important;font-size:var(--fs-body)!important;font-weight:500!important;line-height:28px!important;box-shadow:none!important;white-space:nowrap;transform:none!important}
+html body :is(.library-categories[role=group],.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs)>button:is([aria-pressed=true],[aria-selected=true]){background:#fff!important;color:var(--ui-label)!important;font-weight:600!important;box-shadow:0 1px 3px #0000001f,0 0 0 .5px #0000000f!important}
+html body :is(.library-categories[role=group],.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs)>button:not([aria-pressed=true]):not([aria-selected=true]):hover{background:#ffffff80!important}
+html body :is(.library-categories,.att-pills,.planner-filters,.notification-center-tabs)>button :is(span,small,b,em){color:var(--ui-secondary)!important;font-size:var(--fs-footnote)!important;background:transparent!important}
+
+/* Primary button: 36 px, near-black, 13 px semibold. */
+html body :is(.planner-primary,.library-upload,.att-btn.dark,.student-certificate-choose){height:36px!important;min-height:36px!important;padding:0 16px!important;border:0!important;border-radius:10px!important;background:var(--ui-label)!important;color:#fff!important;font-size:var(--fs-body)!important;font-weight:600!important;line-height:36px!important;box-shadow:none!important}
+html body :is(.planner-primary,.library-upload,.att-btn.dark,.student-certificate-choose):hover{background:#3a3a3c!important}
+/* Secondary button: same height, white with a hairline. */
+html body :is(.att-btn:not(.dark),.planner-date-tools>button,.goal-all,.students-filter-trigger,.library-toolbar>select){height:36px!important;min-height:36px!important;padding:0 14px!important;border:1px solid var(--ui-line)!important;border-radius:10px!important;background:#fff!important;color:var(--ui-label)!important;font-size:var(--fs-body)!important;font-weight:500!important;box-shadow:none!important}
+html body .goal-all{height:28px!important;min-height:28px!important;font-size:var(--fs-footnote)!important;padding:0 12px!important}
+html body .students-filter-trigger{padding:0 10px!important;font-size:var(--fs-footnote)!important}
+
+/* Search field: Apple's filled search box, 36 px. */
+html body :is(.library-search,.students-query){height:36px!important;min-height:36px!important;padding:0 12px!important;display:flex!important;align-items:center;gap:8px;border:0!important;border-radius:10px!important;background:#7676801f!important;box-shadow:none!important}
+html body :is(.library-search,.students-query) input{height:100%!important;font-size:var(--fs-body)!important;background:transparent!important;border:0!important;outline:0}
+html body :is(.library-search,.students-query) svg{width:15px!important;height:15px!important;color:var(--ui-tertiary)!important;stroke:var(--ui-tertiary)}
+
+/* Page surfaces: Today sits on the same white surface as Clients, Classes, Files and Time. */
+html body .planner-root{background:#fff!important;border:1px solid var(--ui-line)!important;box-shadow:var(--ui-shadow)!important;backdrop-filter:none!important}
+
+/* Goal period cards: the chosen one no longer grows and jumps out; a blue ring marks it instead. */
+html body .goals-design .goal-periods>button,html body .goal-periods>button{transform:none!important;box-shadow:var(--ui-shadow)!important;border:1px solid var(--ui-line)!important}
+html body .goals-design .goal-periods>button[aria-pressed=true],html body .goal-periods>button[aria-pressed=true]:hover{transform:none!important;box-shadow:0 0 0 2px var(--ui-accent),var(--ui-shadow)!important;z-index:1}
+
+/* Student name: one line at page-title size instead of a 28 px name broken over two lines. */
+html body .students-profile h1{display:block!important;font-size:var(--fs-title1)!important;line-height:1.2!important;letter-spacing:-.02em!important;font-weight:600!important;margin:14px 0 16px!important}
+html body .students-profile h1>span{font-size:inherit!important;font-weight:inherit!important;margin:0 .25em 0 0!important;letter-spacing:inherit!important}
+
+/* Notification page close: neutral grey like macOS, not a red alert dot. */
+html body .notification-center-close{background:#7676801f!important;color:var(--ui-secondary)!important;width:28px!important;height:28px!important;font-size:17px!important}
+html body :is(.library-categories[role=group],.att-pills,.planner-filters,.team-rank-tabs){width:max-content!important;justify-self:start;align-self:flex-start}
+html body .team-rank-tabs{justify-self:center;align-self:center}
+html body .notification-center-tabs>button{flex:1 1 0!important}
+html body .planner-day{background:var(--ui-fill)!important;border:0!important;box-shadow:none!important}
+html body .planner-day.is-today{background:#e8f1ff!important}

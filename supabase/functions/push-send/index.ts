@@ -1,6 +1,10 @@
 // THE RISE · push-send Edge Function (2026-12-19): phone and browser notifications for new chat messages and tasks.
-// Called only by the database (private.push_hook, migrations/2026-12-19-push-notifications.sql) with the header
-// x-push-secret. Deploy with "Verify JWT" off. Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, PUSH_HOOK_SECRET.
+//   GET                      -> { publicKey }  the VAPID public key the pages subscribe with (rise-push.js)
+//   POST {type, id}          -> called by the database (private.push_hook) after a chat message or task is saved
+// No secrets to set: on first use the function makes its own VAPID key pair and keeps it in private.push_keys.
+// A POST is not trusted for anything but "look at this row": the row is read again here, it must be under 10 minutes old,
+// and public.push_claim lets each message or task notify only once, so a stranger calling the URL cannot spam anyone.
+// Deploy with "Verify JWT" off.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -10,19 +14,33 @@ const key = (plural: string, single: string) => {
   return Deno.env.get(single) ?? '';
 };
 const SERVICE = key('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
-const SECRET = Deno.env.get('PUSH_HOOK_SECRET') ?? '';
-webpush.setVapidDetails('mailto:noreply@usult.mn', Deno.env.get('VAPID_PUBLIC_KEY') ?? '', Deno.env.get('VAPID_PRIVATE_KEY') ?? '');
 const admin = createClient(BASE, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
-const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
-// Chat text keeps mentions as @[Name](id); the notification shows @Name.
 const plain = (s: string) => s.replace(/@\[([^\]]+)\]\([^)]*\)/g, '@$1');
+const fresh = (at: string) => Date.now() - Date.parse(at) < 10 * 60 * 1000;
+
+let keys: { public_key: string; private_key: string } | null = null;
+async function vapid() {
+  if (keys) return keys;
+  let { data } = await admin.rpc('push_keys');
+  if (!data?.public_key) {
+    const k = webpush.generateVAPIDKeys();
+    await admin.rpc('push_keys_init', { p_public: k.publicKey, p_private: k.privateKey });  // first writer wins
+    ({ data } = await admin.rpc('push_keys'));
+  }
+  if (!data?.public_key) throw new Error('VAPID keys unavailable');
+  keys = data;
+  webpush.setVapidDetails('mailto:noreply@usult.mn', data.public_key, data.private_key);
+  return keys;
+}
 
 type Note = { title: string; body: string; tag: string; url: string };
 
 async function forMessage(id: string): Promise<[string[], Note] | null> {
-  const { data: m } = await admin.from('messages').select('id, conversation_id, sender_id, kind, body, deleted_at').eq('id', id).maybeSingle();
-  if (!m || m.kind !== 'text' || m.deleted_at || !m.sender_id) return null;
+  const { data: m } = await admin.from('messages').select('id, conversation_id, sender_id, kind, body, deleted_at, created_at').eq('id', id).maybeSingle();
+  if (!m || m.kind !== 'text' || m.deleted_at || !m.sender_id || !fresh(m.created_at)) return null;
   const [{ data: c }, { data: who }, { data: members }] = await Promise.all([
     admin.from('conversations').select('id, kind, title').eq('id', m.conversation_id).maybeSingle(),
     admin.from('profiles').select('display_name').eq('id', m.sender_id).maybeSingle(),
@@ -36,32 +54,42 @@ async function forMessage(id: string): Promise<[string[], Note] | null> {
 }
 
 async function forTask(id: string): Promise<[string[], Note] | null> {
-  const { data: t } = await admin.from('tasks').select('id, title, created_by, assignee, status').eq('id', id).maybeSingle();
-  if (!t || t.assignee === t.created_by || t.status !== 'todo') return null;
+  const { data: t } = await admin.from('tasks').select('id, title, created_by, assignee, status, updated_at').eq('id', id).maybeSingle();
+  if (!t || t.assignee === t.created_by || t.status !== 'todo' || !fresh(t.updated_at)) return null;
   const { data: who } = await admin.from('profiles').select('display_name').eq('id', t.created_by).maybeSingle();
   return [[t.assignee], { title: 'Шинэ даалгавар', body: cut((who?.display_name ? who.display_name + ': ' : '') + t.title, 180), tag: 'task-' + t.id, url: '/staff.html' }];
 }
 
 Deno.serve(async req => {
-  if (req.method !== 'POST') return reply({ error: 'POST only' }, 405);
-  if (!SECRET || req.headers.get('x-push-secret') !== SECRET) return reply({ error: 'forbidden' }, 403);
-  const { type, id } = await req.json().catch(() => ({}));
-  const found = type === 'message' ? await forMessage(String(id)) : type === 'task' ? await forTask(String(id)) : null;
-  if (!found || !found[0].length) return reply({ sent: 0 });
-  const [users, note] = found;
-  const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').in('user_id', users);
-  let sent = 0;
-  const gone: string[] = [];
-  await Promise.all((subs ?? []).map(async s => {
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(note), { TTL: 86400, urgency: 'high' });
-      sent++;
-    } catch (e) {
-      const code = (e as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) gone.push(s.endpoint);  // the device turned notifications off or the app was removed
-      else console.error('push failed', code, String((e as Error).message ?? e).slice(0, 200));
-    }
-  }));
-  if (gone.length) await admin.from('push_subscriptions').delete().in('endpoint', gone);
-  return reply({ sent, removed: gone.length });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  try {
+    if (req.method === 'GET') return reply({ publicKey: (await vapid()).public_key });
+    if (req.method !== 'POST') return reply({ error: 'GET or POST' }, 405);
+    const { type, id } = await req.json().catch(() => ({}));
+    if (!['message', 'task'].includes(type) || !/^[0-9a-f-]{1,40}$/i.test(String(id ?? ''))) return reply({ error: 'bad request' }, 400);
+    const found = type === 'message' ? await forMessage(String(id)) : await forTask(String(id));
+    if (!found || !found[0].length) return reply({ sent: 0 });
+    const { data: first } = await admin.rpc('push_claim', { p_kind: type, p_ref: String(id) + (type === 'task' ? ':' + found[0][0] : '') });
+    if (!first) return reply({ sent: 0, repeat: true });
+    await vapid();
+    const [users, note] = found;
+    const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').in('user_id', users);
+    let sent = 0;
+    const gone: string[] = [];
+    await Promise.all((subs ?? []).map(async s => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(note), { TTL: 86400, urgency: 'high' });
+        sent++;
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410 || code === 403) gone.push(s.endpoint);  // turned off, removed, or made with an old key
+        else console.error('push failed', code, String((e as Error).message ?? e).slice(0, 200));
+      }
+    }));
+    if (gone.length) await admin.from('push_subscriptions').delete().in('endpoint', gone);
+    return reply({ sent, removed: gone.length });
+  } catch (e) {
+    console.error(e);
+    return reply({ error: 'failed' }, 500);
+  }
 });

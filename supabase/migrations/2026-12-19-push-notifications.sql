@@ -2,9 +2,9 @@
 -- Each device that allows notifications keeps one row here. A new chat message notifies the other members of the
 -- conversation, and a task given by someone else notifies its assignee. The database hands the event to the Edge
 -- Function push-send (pg_net, after commit), which looks up the devices and sends the notifications.
--- Setup once: deploy push-send with "Verify JWT" off and secrets VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, PUSH_HOOK_SECRET;
--- then  insert into private.push_config (id, url, secret) values (1, 'https://<project>.supabase.co/functions/v1/push-send', '<same secret>')
---       on conflict (id) do update set url = excluded.url, secret = excluded.secret;
+-- Setup once: deploy push-send with "Verify JWT" off (no secrets: it makes and keeps its own VAPID keys here), then
+--   insert into private.push_config (id, url) values (1, 'https://<project>.supabase.co/functions/v1/push-send')
+--   on conflict (id) do update set url = excluded.url;
 -- Until that row exists the triggers do nothing, so this file is safe to run first.
 
 create extension if not exists pg_net with schema extensions;
@@ -39,9 +39,8 @@ revoke execute on function public.save_push_subscription(text, text, text, text)
 grant execute on function public.save_push_subscription(text, text, text, text) to authenticated;
 
 create table if not exists private.push_config (
-  id     smallint primary key check (id = 1),
-  url    text not null,
-  secret text not null
+  id  smallint primary key check (id = 1),
+  url text not null
 );
 alter table private.push_config enable row level security;
 revoke all on private.push_config from public, anon, authenticated;
@@ -53,11 +52,50 @@ begin
   select * into c from private.push_config where id = 1;
   if c.url is null then return; end if;
   perform net.http_post(url := c.url, body := jsonb_build_object('type', p_type, 'id', p_id),
-    headers := jsonb_build_object('content-type', 'application/json', 'x-push-secret', c.secret), timeout_milliseconds := 5000);
+    headers := jsonb_build_object('content-type', 'application/json'), timeout_milliseconds := 5000);
 exception when others then
   raise warning 'push_hook: %', sqlerrm;  -- a notification never blocks the message or task itself
 end $$;
 revoke execute on function private.push_hook(text, text) from public, anon, authenticated;
+
+-- The function's own VAPID key pair (made on its first run) and a record of what was already sent, so each message
+-- or task notifies once however often the function is called. Only the service role (the function) can use these.
+create table if not exists private.push_keys (
+  id          smallint primary key check (id = 1),
+  public_key  text not null,
+  private_key text not null,
+  created_at  timestamptz not null default now()
+);
+alter table private.push_keys enable row level security;
+revoke all on private.push_keys from public, anon, authenticated;
+create table if not exists private.push_sent (
+  kind text not null,
+  ref  text not null,
+  at   timestamptz not null default now(),
+  primary key (kind, ref)
+);
+alter table private.push_sent enable row level security;
+revoke all on private.push_sent from public, anon, authenticated;
+
+create or replace function public.push_keys() returns jsonb
+language sql security definer set search_path = '' as $$
+  select jsonb_build_object('public_key', public_key, 'private_key', private_key) from private.push_keys where id = 1
+$$;
+create or replace function public.push_keys_init(p_public text, p_private text) returns void
+language sql security definer set search_path = '' as $$
+  insert into private.push_keys (id, public_key, private_key) values (1, p_public, p_private) on conflict (id) do nothing
+$$;
+create or replace function public.push_claim(p_kind text, p_ref text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  delete from private.push_sent where at < now() - interval '2 days';
+  insert into private.push_sent (kind, ref) values (p_kind, p_ref) on conflict do nothing;
+  get diagnostics n = row_count;
+  return n = 1;
+end $$;
+revoke execute on function public.push_keys(), public.push_keys_init(text, text), public.push_claim(text, text) from public, anon, authenticated;
+grant execute on function public.push_keys(), public.push_keys_init(text, text), public.push_claim(text, text) to service_role;
 
 create or replace function private.push_on_message() returns trigger
 language plpgsql security definer set search_path = '' as $$

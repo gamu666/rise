@@ -254,6 +254,6 @@
   }
   addEventListener('load', () => setTimeout(emailGate, 1200));
 
-  window.RISE = { sb, URL, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, student, enter, signIn, changePassword, checkStrength, signOut,
+  window.RISE = { sb, URL, KEY, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, student, enter, signIn, changePassword, checkStrength, signOut,
     isTwoStep, twoStepNeed, twoStepStart, twoStepVerify, account, myEmail, emailSend, emailConfirm, resetSend, resetFinish, phoneSend, phoneFinish };
 })();

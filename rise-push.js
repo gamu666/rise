@@ -7,7 +7,15 @@
   const ready = navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => null);
   const R = window.RISE;
   if (!R?.sb || !('PushManager' in window) && !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
-  const VAPID = 'BGFdptroGzsw5_23gDFFqd4VTY_3lWxiLY1VGDvJv2gR_V8PQHYfz3Cjx7LTRCt1PKrkyZyPFQrzuHq7NgxYKqE';
+  // The server's public key (the Edge Function makes its key pair itself on first use).
+  let vapid = null;
+  async function serverKey() {
+    if (vapid) return vapid;
+    const r = await fetch(R.URL + '/functions/v1/push-send', { headers: { apikey: R.KEY || '' } }).catch(() => null);
+    const j = r && r.ok ? await r.json().catch(() => ({})) : {};
+    if (!j.publicKey) throw new Error('Мэдэгдлийн сервер одоогоор бэлэн биш байна. Дараа дахин оролдоно уу.');
+    return (vapid = j.publicKey);
+  }
   const SNOOZE = 'rise-push-later', DAYS = 3;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -17,7 +25,11 @@
   async function subscribe() {
     const reg = await ready; if (!reg) throw new Error('Энэ хөтөч мэдэгдэл дэмжихгүй байна.');
     await navigator.serviceWorker.ready;
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(VAPID) });
+    const want = key(await serverKey());
+    let sub = await reg.pushManager.getSubscription();
+    const had = sub?.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+    if (sub && had && (had.length !== want.length || had.some((b, i) => b !== want[i]))) { await sub.unsubscribe(); sub = null; }  // made with an older key
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
     const j = sub.toJSON();
     const { error } = await R.sb.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_agent: navigator.userAgent.slice(0, 300) });
     if (error) throw error;

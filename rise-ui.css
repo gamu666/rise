@@ -1,0 +1,33 @@
+/* THE RISE — one shared UI scale for every staff dashboard. Loaded last.
+   Type scale (px): 10 badge · 11 caption · 12 footnote · 13 body · 14 callout · 15 headline · 17 title3 · 20 title2 · 24 title1 · 28 large title · 40 hero number.
+   Radius scale (px): 6 · 10 · 14 · 20 · 24 · 28 · round. Weights: 400 · 500 · 600 · 700.
+   Font: SF on Apple devices, Inter everywhere else (Windows/Android), so every page uses one family. */
+@font-face{font-family:RiseUI;src:url('assets/inter-variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--rise-font:-apple-system,BlinkMacSystemFont,RiseUI,'Segoe UI',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji';
+--fs-badge:10px;--fs-caption:11px;--fs-footnote:12px;--fs-body:13px;--fs-callout:14px;--fs-headline:15px;--fs-title3:17px;--fs-title2:20px;--fs-title1:24px;--fs-large:28px;--fs-hero:40px;
+--r-xs:6px;--r-sm:10px;--r-md:14px;--r-lg:20px;--r-xl:24px}
+html body,html body :is(button,input,select,textarea,h1,h2,h3,h4,p,span,small,strong,b,a,label,li,td,th,div,time,em,dt,dd){font-family:var(--rise-font)!important;font-synthesis:none;-webkit-font-smoothing:antialiased}
+html body :is(code,pre,kbd,samp){font-family:ui-monospace,SFMono-Regular,Consolas,monospace!important}
+
+/* Page titles: one size and weight on every section (was 26, 28 and 34 px). */
+html body :is(.planner-heading,.library-header,.att-head,.crm-head,.class-head,.notif-head,.hub-title) h1{font-size:var(--fs-title1)!important;font-weight:600!important;letter-spacing:-.02em!important;line-height:1.15!important}
+html body .ai-welcome h1{font-size:var(--fs-large)!important;font-weight:600!important;letter-spacing:-.025em!important;line-height:1.15!important}
+html body .ai-welcome :is(p,h2){font-size:var(--fs-headline)!important;font-weight:400!important}
+
+/* Small labels above titles: readable 11 px instead of 9–10 px. */
+html body :is(.planner-eyebrow,.library-eyebrow,.att-eyebrow,[class$="-eyebrow"],.eyebrow){font-size:var(--fs-caption)!important;font-weight:600!important;letter-spacing:.04em!important}
+
+/* Chart labels and values were 9 px. */
+html body :is(.goal-axis span,.goal-bars small,.goal-bar-value){font-size:var(--fs-caption)!important}
+
+/* Supporting text and "see all" links: one caption size. */
+html body :is(.recent-income-all,.goal-all,.income-empty,.goal-demo,.library-footer span,.home-registration-description,.notch-summary,.notch-details small,.team-role){font-size:var(--fs-caption)!important}
+html body .profile small{font-size:var(--fs-caption)!important}
+
+/* Section and card headings: 15 px semibold. */
+html body :is(.recent-income header h2,.recent-income header strong,.side-chat-head h2,.chat-title,.goal-details header h2,.goal-details header h3){font-size:var(--fs-headline)!important;font-weight:600!important;letter-spacing:-.01em!important}
+
+/* Logout swipe pill: the 6 px "СИСТЕМЭЭС" line was unreadable; keep one clear word. */
+html body .logout-copy small{display:none!important}
+html body .logout-copy{top:19px!important;width:auto!important;white-space:nowrap}
+html body .logout-copy strong{font-size:var(--fs-footnote)!important;line-height:12px!important}

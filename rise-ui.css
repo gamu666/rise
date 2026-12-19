@@ -31,3 +31,48 @@ html body :is(.recent-income header h2,.recent-income header strong,.side-chat-h
 html body .logout-copy small{display:none!important}
 html body .logout-copy{top:19px!important;width:auto!important;white-space:nowrap}
 html body .logout-copy strong{font-size:var(--fs-footnote)!important;line-height:12px!important}
+
+/* ── Light surfaces everywhere (user chose 2026-12-19): no black goal chart, no dark-blue leaderboard. ── */
+:root{--ui-surface:#fff;--ui-fill:#f2f2f7;--ui-fill-2:#e9e9ef;--ui-line:#3c3c431f;--ui-label:#1d1d1f;--ui-secondary:#6e6e73;--ui-tertiary:#8e8e93;--ui-accent:#007aff;--ui-shadow:0 1px 2px #0000000a,0 4px 16px #0000000d}
+
+/* Goal chart */
+html body .goals-design .goal-chart-panel{background:var(--ui-surface)!important;color:var(--ui-label)!important;border:1px solid var(--ui-line)!important;box-shadow:var(--ui-shadow)!important;border-radius:var(--r-xl)!important}
+html body .goals-design .goal-bars{border-left-color:var(--ui-line)!important}
+html body .goals-design .goal-bars button>span,html body .goals-design .goal-bars button[data-empty]>span,html body .goals-design .goal-bars button[data-empty=true]>span{background:var(--ui-fill-2)!important;box-shadow:none!important}
+html body .goals-design .goal-bars button[aria-pressed=true]>span{background:var(--ui-accent)!important;box-shadow:0 4px 14px #007aff33!important}
+html body .goals-design :is(.goal-axis,.goal-axis span,.goal-bars small,.goal-bar-value){color:var(--ui-secondary)!important}
+html body .goals-design .goal-bars button[aria-pressed=true] :is(small,.goal-bar-value){color:var(--ui-label)!important;font-weight:600!important}
+html body .goals-design .goal-metrics{background:var(--ui-fill)!important;box-shadow:none!important}
+html body .goals-design .goal-metrics button{background:var(--ui-surface)!important;color:var(--ui-label)!important}
+html body .goals-design .goal-metrics button[aria-pressed=true]{background:#e8f1ff!important;box-shadow:inset 0 0 0 1px #007aff40!important}
+html body .goals-design .goal-metric-mini{background:var(--ui-fill)!important;color:var(--ui-label)!important}
+html body .goals-design .goal-metric-check{background:var(--ui-accent)!important}
+html body .goals-design .goal-today :is(small,p,strong){color:var(--ui-label)!important}
+html body .goals-design .goal-today>div{background:var(--ui-fill-2)!important}
+html body .goals-design .goal-today>div>span{background:var(--ui-accent)!important}
+
+/* Leaderboard */
+html body #overview .work-hub[data-section=ranking]>.browser-stage{background:transparent!important}
+html body #hub-ranking.team-champions,html body :root #overview .work-hub[data-section=ranking] #hub-ranking.team-champions,:root #overview .work-hub[data-section=ranking] #hub-ranking.team-champions{background:var(--ui-surface)!important;color:var(--ui-label)!important;border:1px solid var(--ui-line);border-radius:var(--r-xl)}
+html body .team-rank-tabs{background:var(--ui-fill)!important;border-color:transparent!important}
+html body .team-rank-tabs button{color:var(--ui-secondary)!important}
+html body .team-rank-tabs button[aria-pressed=true]{background:var(--ui-surface)!important;color:var(--ui-label)!important;box-shadow:0 1px 3px #0000001f!important}
+html body .team-podium{background:linear-gradient(180deg,#f5f8ff 0%,#e8efff 100%)!important;box-shadow:inset 0 0 0 1px var(--ui-line)!important}
+html body .team-podium:before,html body .team-podium:after{border-color:#007aff14!important;box-shadow:none!important}
+html body .team-champion .team-profile-button,html body .team-member-name{color:var(--ui-label)!important}
+html body .team-champion .team-role,html body .team-role{color:var(--ui-secondary)!important}
+html body .team-podium-portrait>.team-avatar{border-color:#fff!important}
+html body .team-score{background:var(--ui-surface)!important;color:var(--ui-label)!important;box-shadow:0 1px 3px #0000001a}
+html body .team-currency{color:var(--ui-accent)!important}
+html body .team-podium-step,html body .place-1 .team-podium-step{background:linear-gradient(180deg,#5b9dff,#a9ccff)!important;color:#fff!important}
+html body .team-podium-step:before{background:linear-gradient(110deg,#7fb2ff,#9cc3ff)!important}
+html body .team-list-heading h2{color:var(--ui-label)!important}
+html body .team-list-heading small,html body .team-list-task,html body .team-list-place{color:var(--ui-secondary)!important}
+html body .team-list-income{color:var(--ui-label)!important}
+html body .team-list-place{border-color:var(--ui-line)!important}
+html body .team-list-task{border-left-color:var(--ui-line)!important}
+html body .team-rank-row,html body .team-rank-none{background:var(--ui-fill)!important;border-color:transparent!important;color:var(--ui-label)!important}
+html body .team-rank-row:hover{background:var(--ui-fill-2)!important}
+html body .team-rank-row.is-self{background:#e8f1ff!important}
+html body .team-self{background:#007aff1a!important;color:var(--ui-accent)!important}
+html body .team-rank-list{scrollbar-color:#0000002e transparent!important}

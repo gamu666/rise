@@ -194,6 +194,11 @@
 
   async function signOut() {
     pageUid = null; try { sessionStorage.removeItem(PAGE); } catch {}
+    // This device stops getting the account's notifications (rise-push.js) once it signs out.
+    try {
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration('/') : null, sub = await reg?.pushManager?.getSubscription();
+      if (sub) await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    } catch { /* offline or not supported: the next account to sign in here takes the device over */ }
     try { await sb.auth.signOut({ scope: 'local' }); } catch { /* offline: local session is cleared anyway */ }
     try { localStorage.removeItem('rise-auth'); } catch {}
   }

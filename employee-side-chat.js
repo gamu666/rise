@@ -435,7 +435,9 @@
   // ───────────── wide chat (2026-12-18, owner request): on wide screens the panel doubles in width and shows the
   // conversation list on the left with the open conversation beside it; the arrows button returns to the narrow panel.
   const WIDE_MIN = matchMedia(onWork ? '(min-width: 900px)' : '(min-width: 1200px)');
-  let wideWanted = onWork || (() => { try { return localStorage.getItem('rise-chat-wide') !== '0'; } catch { return true; } })(), wide = false;
+  // 2026-12-19: without a saved choice the wide chat opens by itself only on screens 1600 px and wider; on a laptop it
+  // took ~45% of the width and squeezed the page in the middle. The arrows button still widens it on any screen ≥1200 px.
+  let wideWanted = onWork || (() => { try { const v = localStorage.getItem('rise-chat-wide'); return v === null ? innerWidth >= 1600 : v !== '0'; } catch { return innerWidth >= 1600; } })(), wide = false;
   function setWide(want, save) {
     wideWanted = want; if (save) { try { localStorage.setItem('rise-chat-wide', want ? '1' : '0'); } catch {} }
     wide = want && WIDE_MIN.matches;

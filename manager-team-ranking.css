@@ -3,13 +3,13 @@
 .work-hub[data-section=ranking]>.browser-sidebar{display:none!important}
 #overview .work-hub[data-section=ranking]>.browser-stage{padding:0!important;height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;border:0;background:#071216;border-radius:28px;scrollbar-width:thin;container-type:inline-size}
 #hub-ranking.team-champions{display:flex;flex-direction:column;padding:28px 26px 24px;min-height:100%;color:#fff;background:radial-gradient(ellipse at 93% 100%,#22788e 0%,#123d48 36%,#080d10 76%);margin:0 auto}
-.team-rank-tabs{display:flex;justify-content:center;gap:3px;width:max-content;max-width:100%;margin:0 auto;padding:4px;background:#ffffff12;border:1px solid #ffffff10;border-radius:13px}
-.team-rank-tabs button{padding:9px 20px;min-height:36px;border-radius:9px;border:0;background:transparent;font-size:13px;font-weight:500;color:#b0bec4;white-space:nowrap}
+.team-rank-tabs{display:flex;justify-content:center;gap:3px;width:max-content;max-width:100%;margin:0 auto;padding:4px;background:#ffffff12;border:1px solid #ffffff10;border-radius:14px}
+.team-rank-tabs button{padding:9px 20px;min-height:36px;border-radius:10px;border:0;background:transparent;font-size:13px;font-weight:500;color:#b0bec4;white-space:nowrap}
 .team-rank-tabs button[aria-pressed=true]{background:#f7f9fc;color:#151c25;box-shadow:0 2px 8px #0002}
 .team-leaderboard-layout{flex:1;display:grid;grid-template-columns:minmax(235px,.92fr) minmax(0,1.55fr);gap:20px;align-items:end;margin-top:34px}
 .team-list-section{min-width:0;align-self:start;display:flex;flex-direction:column;max-height:clamp(435px,49cqw,550px);padding-top:8px}
 .team-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px;margin-bottom:15px;flex:none}
-.team-list-heading h2{font-size:16px;line-height:24px;font-weight:550;color:#f0f5f7}
+.team-list-heading h2{font-size:16px;line-height:24px;font-weight:600;color:#f0f5f7}
 .team-list-heading small{font-size:11px;color:#8da7ae}
 .team-rank-list{display:flex;flex-direction:column;gap:10px;list-style:none;padding:3px 5px 6px 0;margin:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff35 transparent}
 .team-rank-row{flex:none;min-width:0;margin:0;border:1px solid #ffffff08;border-radius:20px;background:#ffffff0b;overflow:hidden;transition:background .18s ease,border-color .18s ease}
@@ -20,14 +20,14 @@
 .team-avatar img{width:100%;height:100%;object-fit:cover}
 .team-illustration{background-image:url('assets/student-avatars-2d.webp');background-size:300% 200%;background-position:var(--avatar-x) var(--avatar-y);background-repeat:no-repeat}
 .team-member-copy{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
-.team-member-copy>strong{font-size:14px;line-height:21px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-member-copy>strong{font-size:14px;line-height:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .team-role{font-size:11px;line-height:17px;color:#9cabb9;font-weight:400}
-.team-self{font-size:9px;line-height:15px;padding:1px 4px;background:#ffffff18;color:#c6e7dc;border-radius:5px;margin-left:6px;vertical-align:middle;font-weight:400}
+.team-self{font-size:10px;line-height:15px;padding:1px 4px;background:#ffffff18;color:#c6e7dc;border-radius:6px;margin-left:6px;vertical-align:middle;font-weight:400}
 .team-list-stats{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:3px;font-size:11px;line-height:17px}
 .team-list-income{color:#e0eaf1;white-space:nowrap}
 .team-list-task{color:#8ea1ac;white-space:nowrap;border-left:1px solid #ffffff26;padding-left:7px}
 .team-list-place{display:grid;place-items:center;flex:none;width:25px;height:25px;border:1px solid #ffffff1c;border-radius:50%;font-size:13px;color:#bfced4}
-.team-podium{position:relative;min-width:0;align-self:stretch;height:auto;min-height:clamp(435px,49cqw,550px);container-type:size;border-radius:30px;overflow:hidden;background:linear-gradient(160deg,#1045d1 0%,#052793 42%,#020818 100%);isolation:isolate;box-shadow:inset 0 1px 1px #ffffff1c,0 16px 34px #0002}
+.team-podium{position:relative;min-width:0;align-self:stretch;height:auto;min-height:clamp(435px,49cqw,550px);container-type:size;border-radius:28px;overflow:hidden;background:linear-gradient(160deg,#1045d1 0%,#052793 42%,#020818 100%);isolation:isolate;box-shadow:inset 0 1px 1px #ffffff1c,0 16px 34px #0002}
 .team-podium:before,.team-podium:after{content:'';position:absolute;z-index:-1;border:2px solid #02165355;border-radius:50%;width:145%;height:90%;left:-23%;top:21%;pointer-events:none;box-shadow:0 0 0 14px #03185418,0 0 0 31px #03185415}
 .team-podium:after{width:185%;height:115%;left:-42%;top:38%;border-color:#06134188;box-shadow:none}
 .team-top-three{height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;padding:36px 22px 0;gap:0}
@@ -39,25 +39,25 @@
 .team-podium-portrait{position:relative;display:block;margin-bottom:5px}
 .team-podium-portrait>.team-avatar{width:78px;height:78px;border:3px solid #132d83;outline:2px solid var(--medal);outline-offset:2px}
 .place-1 .team-podium-portrait>.team-avatar{width:88px;height:88px}
-.team-winner-medal{position:absolute;left:50%;top:-15px;transform:translateX(-50%);display:grid;place-items:center;width:25px;height:28px;clip-path:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%);background:linear-gradient(145deg,#fff9cd,#e5b347);color:#fff;font-size:18px;filter:drop-shadow(0 2px 3px #0003)}
-.team-champion h3{font-size:clamp(12px,1.65cqw,20px);line-height:1.35;font-weight:550;letter-spacing:-.3px;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.team-champion .team-role{font-size:10px;line-height:15px;color:#b5c7f3}
+.team-winner-medal{position:absolute;left:50%;top:-15px;transform:translateX(-50%);display:grid;place-items:center;width:25px;height:28px;clip-path:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%);background:linear-gradient(145deg,#fff9cd,#e5b347);color:#fff;font-size:17px;filter:drop-shadow(0 2px 3px #0003)}
+.team-champion h3{font-size:clamp(12px,1.65cqw,20px);line-height:1.35;font-weight:600;letter-spacing:-.3px;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-champion .team-role{font-size:11px;line-height:15px;color:#b5c7f3}
 .team-score{display:inline-flex;align-items:center;justify-content:center;gap:5px;max-width:100%;padding:7px 9px;border-radius:24px;background:#a9a0e544;color:#f1f3ff;white-space:nowrap;margin-top:3px}
-.team-score strong{font-size:clamp(12px,1.5cqw,18px);line-height:22px;font-weight:550}
+.team-score strong{font-size:clamp(12px,1.5cqw,17px);line-height:22px;font-weight:600}
 .team-currency{color:#c19bf9;font-size:16px;line-height:20px}
-.team-podium-step{position:relative;display:flex;justify-content:center;padding-top:25px;height:calc(var(--step-height) + clamp(0px,100cqh - 550px,240px));background:linear-gradient(180deg,#245ce9,#86a8fa);color:#dbe4fe;font-size:64px;line-height:1.2;font-weight:400;text-shadow:0 1px 2px #0001;border-right:1px solid #ffffff0c}
+.team-podium-step{position:relative;display:flex;justify-content:center;padding-top:25px;height:calc(var(--step-height) + clamp(0px,100cqh - 550px,240px));background:linear-gradient(180deg,#245ce9,#86a8fa);color:#dbe4fe;font-size:40px;line-height:1.2;font-weight:400;text-shadow:0 1px 2px #0001;border-right:1px solid #ffffff0c}
 .team-podium-step:before{content:'';position:absolute;inset:-22px 0 auto;height:23px;clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);background:linear-gradient(110deg,#3471ff,#597ef2)}
 .place-1 .team-podium-step{background:linear-gradient(180deg,#2155df,#86a8fa)}
 .team-profile-button:focus-visible,.team-member-name:focus-visible,.team-rank-tabs button:focus-visible{outline:2px solid #a5cefa;outline-offset:-3px}
 .team-card-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .team-card-metrics>div{display:flex;flex-direction:column;gap:4px}
 .team-card-metrics small{font-size:11px;color:#9296a0}
-.team-profile-dialog{width:min(510px,calc(100% - 32px));padding:28px;border:1px solid #fff;border-radius:25px;background:#fff;color:#171719;box-shadow:0 20px 70px #00000030}
+.team-profile-dialog{width:min(510px,calc(100% - 32px));padding:28px;border:1px solid #fff;border-radius:24px;background:#fff;color:#171719;box-shadow:0 20px 70px #00000030}
 .team-profile-dialog::backdrop{background:#00000033;backdrop-filter:blur(8px)}
 .team-profile-close{position:absolute;right:17px;top:17px;display:grid;place-items:center;width:25px;height:25px;min-height:25px;border:0;border-radius:50%;padding:0;background:#ff3b30;color:#fff;font:20px/1 Arial,sans-serif}
 .team-profile-identity{display:flex;align-items:center;gap:14px;margin-top:10px}
 .team-profile-identity>.team-avatar{width:65px;height:65px;min-width:65px}
-.team-profile-dialog h2{font-size:23px;line-height:30px;font-weight:650;margin:0}
+.team-profile-dialog h2{font-size:24px;line-height:30px;font-weight:600;margin:0}
 .team-profile-dialog p{font-size:13px;color:#8b8d95;margin:5px 0 0}
 .team-profile-dialog .team-profile-place{margin-top:22px;font-size:14px;color:#434955}
 .team-profile-dialog .team-card-metrics{margin-top:18px;padding:18px 14px;background:#f5f6f8;border-radius:14px}
@@ -68,9 +68,9 @@
 .team-progress-track{height:7px;border-radius:10px;background:#e8e9ee;overflow:hidden}
 .team-progress-track i{height:100%;display:block;border-radius:inherit;background:#00c853}
 
-@container(max-width:850px){.team-leaderboard-layout{flex:none;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:26px}.team-podium{grid-row:1;height:500px;min-height:0;max-width:620px;width:100%;margin:0 auto}.team-list-section{width:100%;max-width:620px;margin:0 auto}.team-rank-list{display:flex}.team-list-section{max-height:320px}.team-champion h3{font-size:18px}.team-score strong{font-size:16px}}
-@container(max-width:500px){#hub-ranking.team-champions{padding:22px 14px 26px}.team-rank-tabs button{padding:8px 13px;font-size:12px}.team-list-section{max-height:300px}.team-podium{height:430px;border-radius:23px}.team-top-three{padding:30px 12px 0}.team-champion{--step-height:115px}.team-champion.place-1{--step-height:165px}.team-champion.place-3{--step-height:88px}.team-podium-portrait>.team-avatar{width:58px;height:58px}.place-1 .team-podium-portrait>.team-avatar{width:65px;height:65px}.team-champion h3{font-size:12px}.team-champion .team-role{font-size:9px}.team-score{padding:5px 6px;gap:3px}.team-score strong{font-size:11px}.team-currency{font-size:12px}.team-podium-step{font-size:50px}.team-champion .team-profile-button{gap:5px;padding-bottom:33px}}
-@media(max-width:760px){:root .main-column>.work-hub[data-section=ranking]{padding:70px 12px 16px!important;height:100%!important}.work-hub[data-section=ranking]>.browser-stage{min-height:600px;border-radius:22px}}
+@container(max-width:850px){.team-leaderboard-layout{flex:none;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:26px}.team-podium{grid-row:1;height:500px;min-height:0;max-width:620px;width:100%;margin:0 auto}.team-list-section{width:100%;max-width:620px;margin:0 auto}.team-rank-list{display:flex}.team-list-section{max-height:320px}.team-champion h3{font-size:17px}.team-score strong{font-size:16px}}
+@container(max-width:500px){#hub-ranking.team-champions{padding:22px 14px 26px}.team-rank-tabs button{padding:8px 13px;font-size:12px}.team-list-section{max-height:300px}.team-podium{height:430px;border-radius:24px}.team-top-three{padding:30px 12px 0}.team-champion{--step-height:115px}.team-champion.place-1{--step-height:165px}.team-champion.place-3{--step-height:88px}.team-podium-portrait>.team-avatar{width:58px;height:58px}.place-1 .team-podium-portrait>.team-avatar{width:65px;height:65px}.team-champion h3{font-size:12px}.team-champion .team-role{font-size:10px}.team-score{padding:5px 6px;gap:3px}.team-score strong{font-size:11px}.team-currency{font-size:12px}.team-podium-step{font-size:40px}.team-champion .team-profile-button{gap:5px;padding-bottom:33px}}
+@media(max-width:760px){:root .main-column>.work-hub[data-section=ranking]{padding:70px 12px 16px!important;height:100%!important}.work-hub[data-section=ranking]>.browser-stage{min-height:600px;border-radius:20px}}
 @media(prefers-reduced-motion:reduce){.team-rank-row{transition:none}}
 
 :root #overview .work-hub[data-section=ranking] #hub-ranking.team-champions{background:radial-gradient(ellipse at 93% 100%,#22788e 0%,#123d48 36%,#080d10 76%)!important}

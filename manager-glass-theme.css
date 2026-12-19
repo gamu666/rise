@@ -10,35 +10,35 @@ body{background:#a4a4a4 var(--dashboard-wallpaper) center/cover fixed no-repeat!
 .framed-rail:after,.sidebar-rule-top,.sidebar-rule-bottom{display:none!important}
 .framed-rail .brand{left:42px;top:32px}
 .figma-menu{left:18px;top:145px;width:calc(100% - 36px);gap:5px}
-.figma-menu button{width:100%;height:49px;padding:13px 17px;border-radius:26px;color:#363739;background:transparent;box-shadow:none;transition:background 170ms,color 170ms}
+.figma-menu button{width:100%;height:49px;padding:13px 17px;border-radius:24px;color:#363739;background:transparent;box-shadow:none;transition:background 170ms,color 170ms}
 .figma-menu button:hover{background:#ededed;color:#111}
 .figma-menu button[aria-selected=true],.figma-menu button[aria-selected=true]:hover{background:#111213!important;color:#fff!important;box-shadow:0 2px 4px #00000012}
 .figma-menu button[aria-selected=true] svg{color:#fff;stroke:currentColor}
 .figma-menu .nav-label{font-size:13px}
 .figma-menu button>svg{width:20px;height:20px;flex-basis:20px}
-.workspace-account{left:14px;right:14px;bottom:16px;padding:14px 10px 13px;border:1px solid #fff;background:#f0f0f0;border-radius:22px;box-shadow:none}
+.workspace-account{left:14px;right:14px;bottom:16px;padding:14px 10px 13px;border:1px solid #fff;background:#f0f0f0;border-radius:20px;box-shadow:none}
 .profile small{color:#838387}
 .reference-logout{box-shadow:0 2px 5px #00000021}
 .task-viewport{padding:18px 18px 18px 24px}
 .task-viewport:before{background:#fff!important;top:58px;bottom:36px;width:1px}
-.tasks-column{background:#ffffff38!important;border:1px solid #ffffffc9;border-radius:26px;box-shadow:inset 0 1px 0 #fff;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding-left:18px;padding-right:18px}
+.tasks-column{background:#ffffff38!important;border:1px solid #ffffffc9;border-radius:24px;box-shadow:inset 0 1px 0 #fff;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding-left:18px;padding-right:18px}
 .tasks-column>h2{margin-top:16px}
 .tasks-column .task-stack{margin-left:-18px;margin-right:-18px;padding-left:18px;padding-right:18px}
 .work-hub{background:transparent!important}
 .work-hub[data-section=profile]>.browser-stage{padding:76px 24px 24px!important}
-#hub-profile .ai-home{border-radius:26px;background:#ffffffa8;border:1px solid #ffffffed;box-shadow:0 5px 20px #00000005;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:hidden}
-.ai-welcome h1{font-size:34px;line-height:42px;color:#171819}
+#hub-profile .ai-home{border-radius:24px;background:#ffffffa8;border:1px solid #ffffffed;box-shadow:0 5px 20px #00000005;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:hidden}
+.ai-welcome h1{font-size:28px;line-height:42px;color:#171819}
 .ai-welcome p{font-size:17px;line-height:30px;color:#77787c}
 .ai-composer{background:#ffffffeb;border-color:#fff;box-shadow:0 4px 18px #0000000b}
 .ai-status{color:#66686b}
 .goal-periods>button{box-shadow:0 3px 12px #00000006;border:1px solid #ffffffc9}
 .goal-details{padding:14px 18px 18px;border:1px solid #fff;border-radius:24px;background:#ffffffe6;box-shadow:0 4px 18px #00000005;margin-bottom:24px}
-.goal-details h2{font-size:18px;line-height:26px}
+.goal-details h2{font-size:17px;line-height:26px}
 .goal-table-head{background:#f3f3f5}
 .goal-table-row{border-bottom-color:#0000000f}
-.goal-all{background:#111213;color:#fff;border-radius:16px}
+.goal-all{background:#111213;color:#fff;border-radius:14px}
 #hub-students .students-toolbar{background:#ffffffa8;border-color:#fff;box-shadow:inset 0 1px 0 #fff}
-#hub-students .students-roster{border-radius:18px;background:#ffffff30}
+#hub-students .students-roster{border-radius:20px;background:#ffffff30}
 #hub-students .students-card{background:#ffffffa8;border-color:#ffffff85;box-shadow:0 1px 3px #00000003;margin-left:7px;margin-right:7px}
 #hub-students .students-card:hover{background:#fff}
 #hub-students .students-card[aria-pressed=true]{background:#fff;border-color:#a3a4ac;box-shadow:inset 3px 0 0 #111213}
@@ -62,7 +62,7 @@ dialog::backdrop{background:#00000024;backdrop-filter:blur(12px);-webkit-backdro
  .figma-menu button{padding:14px;justify-content:center;width:100%;height:46px}
  .figma-menu button>svg{width:19px;height:19px;flex-basis:19px}
  .work-hub[data-section=profile]>.browser-stage{padding:62px 12px 12px!important}
- .ai-welcome h1{font-size:23px;line-height:31px}.ai-welcome p{font-size:13px;line-height:22px}
+ .ai-welcome h1{font-size:24px;line-height:31px}.ai-welcome p{font-size:13px;line-height:22px}
  .task-viewport{padding:12px}.goal-details{padding:10px;margin-left:5%;margin-right:5%}
 }
 @media(prefers-reduced-transparency:reduce){.os-shell{background:#e3e3e3!important;backdrop-filter:none;-webkit-backdrop-filter:none}.tasks-column{background:#eeeeee!important;backdrop-filter:none;-webkit-backdrop-filter:none}}

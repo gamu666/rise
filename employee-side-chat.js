@@ -781,6 +781,21 @@
     const files = [...picker.files].slice(0, 10); picker.value = '';
     for (const f of files) if (!(await sendFile(f))) break;
   });
+  // 2026-12-21 (staff request): a screenshot pasted with Ctrl+V, or files dropped on the conversation, are sent like picked ones
+  const clipFiles = list => [...(list || [])].filter(f => f && f.size).slice(0, 10).map((f, i) =>
+    /^image\//.test(f.type) && (!f.name || /^image\.\w+$/i.test(f.name)) ? new File([f], `zurag-${Date.now().toString(36)}${i || ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type }) : f);
+  async function sendMany(files) { for (const f of files) if (!(await sendFile(f))) break; }
+  input.addEventListener('paste', e => {
+    const files = clipFiles(e.clipboardData?.files);
+    if (!files.length || !S.open) return;
+    e.preventDefault(); sendMany(files);
+  });
+  thread.addEventListener('dragover', e => { if (S.open && [...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  thread.addEventListener('drop', e => {
+    const files = clipFiles(e.dataTransfer?.files);
+    if (!files.length || !S.open) return;
+    e.preventDefault(); sendMany(files);
+  });
   async function sendFile(file, extra) {
     const cid = S.open; if (!cid || !S.me) return false;
     note.hidden = true;

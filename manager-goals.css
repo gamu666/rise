@@ -73,7 +73,7 @@
 .student-item,.goal-table-row{border-radius:14px;transition:background-color 180ms ease,box-shadow 180ms ease;isolation:isolate}
 .student-item:is(:hover,:focus-visible),.goal-table-row:hover{background:#ffffffc9!important;box-shadow:0 5px 16px #292b4b12;filter:none}
 .student-item:hover{border-bottom-color:transparent}
-button:not(:disabled),a[href],summary,select,[role=button],[role=tab],.task-card,.student-item{cursor:url('assets/action-cursor.svg') 14 14,pointer}
+button:not(:disabled),a[href],summary,select,[role=button],[role=tab],.task-card,.student-item{cursor:pointer}
 button:not(:disabled)>*,a[href]>*,.task-card>p,.task-head,.task-head *{cursor:inherit}
 input:not([type=checkbox]):not([type=radio]),textarea{cursor:text}
 .rise-notch,.rise-notch:hover,.rise-notch:focus-visible{background:transparent;box-shadow:none;filter:none!important}

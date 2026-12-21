@@ -135,5 +135,35 @@ window.RiseAvatar = (() => {
     document.head.append(st); document.body.append(wrap);
     wrap.querySelector('[data-n]').focus();
   }
-  return { url, fallback };
+  // 2026-12-21 (owner request): staff lists and tables (Менежерүүдийн орлого, Зорилго, Манай баг, ranking, CRM,
+  // attendance) showed a letter circle while the chat showed photos. Any element marked data-staff-face="<profile id>"
+  // now gets the same picture as the chat: the person's own photo, else their cartoon picked from the id.
+  let faceMap = null, faceAt = 0;
+  function photos() {
+    if (!window.RISE?.sb) return Promise.resolve(new Map());
+    if (!faceMap || Date.now() - faceAt > 300000) {
+      faceAt = Date.now();
+      faceMap = RISE.sb.from('profiles').select('id,avatar_url').then(({ data }) => new Map((data || []).map(p => [p.id, p.avatar_url])), () => { faceAt = 0; return new Map(); });
+    }
+    return faceMap;
+  }
+  async function paint(el) {
+    const id = el.dataset.staffFace; if (!id || el.dataset.faceFor === id) return;
+    el.dataset.faceFor = id;
+    const path = (await photos()).get(id), src = path ? await url(path) : fallback(id);
+    if (!src || !el.isConnected || el.dataset.staffFace !== id) { if (el.dataset.faceFor === id) delete el.dataset.faceFor; return; }
+    const img = new Image(); img.alt = ''; img.decoding = 'async'; img.className = 'staff-face-img';
+    img.onload = () => { el.querySelector(':scope>.staff-face-img')?.remove(); el.append(img); el.classList.add('has-staff-face'); };
+    img.onerror = () => { if (path) { img.onerror = null; img.src = fallback(id); } };
+    img.src = src;
+  }
+  const paintAll = root => (root.matches?.('[data-staff-face]') ? [root] : []).concat([...(root.querySelectorAll?.('[data-staff-face]') || [])]).forEach(paint);
+  const faceStyle = document.createElement('style');
+  faceStyle.textContent = '[data-staff-face].has-staff-face{position:relative;overflow:hidden;color:transparent!important}[data-staff-face]>.staff-face-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}';
+  document.head.append(faceStyle);
+  new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && paintAll(n)))).observe(document.documentElement, { childList: true, subtree: true });
+  const start = () => { if (window.RISE?.sb) paintAll(document); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.addEventListener('rise-avatar-change', () => { faceMap = null; document.querySelectorAll('[data-face-for]').forEach(el => { delete el.dataset.faceFor; paint(el); }); });
+  return { url, fallback, paint };
 })();

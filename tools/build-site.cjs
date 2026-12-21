@@ -69,15 +69,41 @@ const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="i-brief" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="13.5" rx="2.5"/><path d="M16 20.5V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v15.5"/></symbol>
 </svg>`;
 
+// Structured data (owner request 2026-12-21, SEO): Google reads the school as a local business in Ulaanbaatar with
+// its address, phone, logo and social pages, and each course page as a Course from that school, with a breadcrumb.
+// Prices and dates are left out on purpose: they are still SAMPLE values (see site-src/content.cjs).
+function schema(page, url, desc, heroPhoto) {
+  const orgId = SITE + '#org';
+  const [small, large] = PHOTOS[heroPhoto];
+  const org = {
+    '@type': ['EducationalOrganization', 'LocalBusiness'], '@id': orgId, name: C.org.name, alternateName: [C.org.short, 'Rise сургалт', 'usult.mn'],
+    url: SITE, logo: SITE + 'assets/app/icon-512.png', image: `${SITE}assets/photos/${heroPhoto}-${small >= 1200 ? small : large}.jpg`,
+    description: C.org.intro, telephone: '+976-' + C.org.phone.replace(' ', '-'),
+    address: { '@type': 'PostalAddress', streetAddress: C.org.street, addressLocality: 'Улаанбаатар', addressCountry: 'MN' },
+    areaServed: { '@type': 'Country', name: 'Монгол Улс' }, sameAs: [C.org.facebook, C.org.instagram]
+  };
+  if (page === 'home') {
+    return { '@context': 'https://schema.org', '@graph': [org, { '@type': 'WebSite', '@id': SITE + '#site', url: SITE, name: C.org.short, inLanguage: 'mn', publisher: { '@id': orgId } }] };
+  }
+  const c = C.courses.find(x => x.slug === page);
+  return { '@context': 'https://schema.org', '@graph': [org,
+    { '@type': 'Course', '@id': url + '#course', url, name: c.name, description: c.description, inLanguage: 'mn',
+      teaches: c.topics, educationalCredentialAwarded: 'Сертификат', provider: { '@id': orgId } },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Нүүр', item: SITE },
+      { '@type': 'ListItem', position: 2, name: 'Сургалтууд', item: SITE + '#surgalt' },
+      { '@type': 'ListItem', position: 3, name: c.name, item: url }] }] };
+}
+
 // page: "home" or the course slug; site.js counts views and clicks per page for the CRM's website card.
 // Link preview (owner request 2026-11-27): Facebook, Messenger and Viber show the page's own hero photo as a large card
 // when the address is shared. The photo file closest to 1200 px wide is used, with its real size, so even the first
 // share shows the picture; the canonical address keeps shares of the same page together.
 function head(title, desc, rel, bodyClass, heroPhoto, page, alt) {
-  const org = { '@context': 'https://schema.org', '@type': 'EducationalOrganization', name: C.org.name, telephone: C.org.phone, address: C.org.address, sameAs: [C.org.facebook, C.org.instagram] };
+  const url = page === 'home' ? SITE : `${SITE}surgalt/${page}.html`;
+  const ld = schema(page, url, desc, heroPhoto);
   const p = photoSet(heroPhoto, rel);
   const [small, large, w, h] = PHOTOS[heroPhoto], ow = small >= 1200 ? small : large, oh = Math.round(h * ow / w);
-  const url = page === 'home' ? SITE : `${SITE}surgalt/${page}.html`;
   return `<!doctype html>
 <html lang="mn">
 <head>
@@ -85,6 +111,7 @@ function head(title, desc, rel, bodyClass, heroPhoto, page, alt) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="mn_MN">
@@ -99,10 +126,11 @@ function head(title, desc, rel, bodyClass, heroPhoto, page, alt) {
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="${rel}assets/favicon.svg">
+<link rel="apple-touch-icon" href="${rel}assets/app/icon-180.png">
 <link rel="preload" as="image" href="${p.src}" imagesrcset="${p.srcset}" imagesizes="100vw" fetchpriority="high">
 <link rel="stylesheet" href="${rel}site.css?v=${VERSION}">
 <script defer src="${rel}site.js?v=${VERSION}"></script>
-<script type="application/ld+json">${JSON.stringify(org)}</script>
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>
 <body class="${bodyClass}" data-page="${page}">`;
 }
@@ -317,7 +345,7 @@ function home() {
     ['03', 'Гоо сайхан · Нарийвчлал', 'Нарийн ур чадвар', 'Маникюр, сормуусны сургалтад загвар, үйлчлүүлэгч дээр дадлага хийнэ.', img('beauty-lash-artist', 'Сормуусны мастер үйлчлүүлэгчтэй ажиллаж буй нь', '(max-width: 900px) 100vw, 560px')],
     ['04', 'Систем · Самбар', 'Сурагчийн самбар', 'Хуваарь, хичээл, сургалтын явц, төлбөр, сертификатаа утаснаасаа нэг дор харна.', portalMock]
   ];
-  return head('THE RISE — Хүнд машин, гоо сайхны мэргэжлийн сургалт', 'Экскаватор, дамп, ковш оператор, маникюр, сормуусны сургалт. Үнэ, хугацаа, хуваарь ил тод. Бодит дадлага, сертификат.', rel, 'home', 'hero-mining-shovel', 'home', 'Бүрэнхий үеийн уурхайд ажиллаж буй том экскаватор') + `
+  return head('THE RISE сургалт — хүнд машин, маникюр, сормуусны сургалт Улаанбаатар', 'THE RISE (Rise) мэргэжлийн сургалтын төв, Улаанбаатар: хүнд машины сургалт (экскаватор, дамп, ковш оператор), маникюр, сормуусны сургалт. Бодит техник дээр дадлага, сертификат. Үнэ, хуваарь ил тод — 7772 1170.', rel, 'home', 'hero-mining-shovel', 'home', 'Бүрэнхий үеийн уурхайд ажиллаж буй том экскаватор') + `
 ${header(rel, true)}
 <main id="main">
  <section class="hero" data-theme="dark" aria-labelledby="hero-title">
@@ -388,7 +416,7 @@ function coursePage(c) {
     ? [['Үнэ', money(s.price) + ' -аас'], ['Хугацаа', s.days + ' хоног'], ['Онол / машин дээр', s.theory + ' / ' + s.practice + ' цаг'], ['Дараагийн анги', null]]
     : [['Үнэ', money(s.price) + ' -аас'], ['Хугацаа', s.days + ' хоног'], ['Материал', s.materials], ['Дараагийн анги', null]];
   const practice = c.track === 'heavy' ? `Талбайн дадлага — ${S(s, s.machine)}` : 'Загвар, үйлчлүүлэгч дээрх дадлага';
-  return head(`${c.name} сургалт — THE RISE`, `${c.description} Үнэ, хугацаа, хуваарь, бүртгэл.`, rel, 'course ' + c.track, c.image, c.slug, c.alt) + `
+  return head(`${c.seoTitle} | THE RISE`, `${c.seoLead} ${c.description} Үнэ, хугацаа, хуваарь, бүртгэл — ${C.org.phone}.`, rel, 'course ' + c.track, c.image, c.slug, c.alt) + `
 ${header(rel, false)}
 <main id="main">
  <section class="hero hero-course" data-theme="dark" aria-labelledby="course-title">

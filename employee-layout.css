@@ -310,3 +310,14 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 /* 2026-12-18 welcome for new staff in «Бүх ажилтан» */
 
 /* 2026-12-18 chat delete / leave menu */
+
+/* Clickable things show the normal hand cursor. */
+button:not(:disabled),a[href],summary,[role=button],[role=tab],[role=option]{cursor:pointer}
+/* morning check-in question (employee-attendance.js) */
+.att-ask{width:min(360px,calc(100vw - 32px));padding:24px;border:1px solid #ffffffed;border-radius:24px;background:#fffffff2;color:#292830;box-shadow:0 24px 60px #18191a33}
+.att-ask::backdrop{background:#18191a59;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.att-ask form{display:grid;gap:12px;text-align:center}
+.att-ask-icon{font-size:28px;line-height:1}
+.att-ask h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;color:#18191a}
+.att-ask p{margin:0;color:#4f4a58;font-size:14px;line-height:1.5}
+.att-ask .att-actions{margin-top:6px}

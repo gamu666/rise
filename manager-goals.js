@@ -42,6 +42,29 @@
  if(m==='tasks'){const cards=[...document.querySelectorAll('.task-card[data-task]:not(.cancelled)')],extra=cards.filter(c=>c.querySelector('.task-head small')?.textContent.trim()!=='My Task').length,target=4+extra,done=cards.filter(c=>c.classList.contains('finished')).length,pct=Math.round(done/target*100);return {value:done,pct,fill:Math.min(100,pct),caption:done+' / '+target+' ажил · Өдрийн 4 үндсэн + удирдлагын '+extra+' ажил'}}
  const change=previous.count?Math.round((day.count-previous.count)/previous.count*100):null,label=change===null?(day.count?'Өмнөх өдөр 0 сурагч · Өнөөдөр '+day.count:'Өмнөх өдөртэй ижил'):change===0?'Өмнөх өдөртэй ижил':('Өмнөх өдрөөс '+Math.abs(change)+'% '+(change>0?'их':'бага'));return {value:day.count,pct:change,fill:day.count/Math.max(1,day.count,previous.count)*100,caption:label+' · Өмнөх өдөр '+previous.count+' сурагч'}
  }
+ // A leader opening one person (row in the table, Манай баг → Зорилгын явц, rankings): the person's own goal sheet —
+ // income against the day / week / month targets, what is still missing, the pace needed, registrations and tasks.
+ const goalMoney=n=>Number(n||0).toLocaleString('en-US')+'₮';
+ function goalManagerSheet(m,ctx,roleLabel){
+  const sheet=document.createElement('section');sheet.className='goal-manager-sheet';sheet.setAttribute('aria-label',m.name+' — зорилгын явц');
+  const spans=[d=>d.day===goalToday,d=>goalWeek.includes(d.day),d=>d.day<=goalToday],sum=(key,f)=>previewDays.filter(f).reduce((n,d)=>n+(Number(d[key])||0),0);
+  const targets=ctx.targets,temporary=!m.targets;
+  const tiles=['Өнөөдөр','7 хоног','Энэ сар'].map((label,i)=>{const v=sum('amount',spans[i]),goal=targets.revenue[i],pct=goal?Math.round(v/goal*100):0,left=Math.max(0,goal-v);return '<div class="gms-tile'+(i===2?' is-month':'')+'"><small>'+label+'</small><strong>'+goalMoney(v)+'</strong><div class="gms-track" aria-hidden="true"><span style="width:'+Math.min(100,pct)+'%"></span></div><p><b>'+pct+'%</b> · зорилт '+goalMoney(goal)+'</p><p class="gms-left'+(left?'':' is-done')+'">'+(left?goalMoney(left)+' дутуу':'Зорилт биелсэн')+'</p></div>'}).join('');
+  const month=sum('amount',spans[2]),monthLeft=Math.max(0,targets.revenue[2]-month),daysLeft=Math.max(1,goalMonthDays-goalToday+1),regs=sum('count',spans[2]),regGoal=targets.students[2],done=sum('tasks',spans[2]);
+  const avg=goalToday?Math.round(month/goalToday):0,forecast=avg*goalMonthDays;
+  sheet.innerHTML='<header><span class="gms-avatar" aria-hidden="true" data-staff-face="'+esc(m.id||'')+'">'+esc(m.initial||'?')+'</span><div class="gms-who"><strong>'+esc(m.name)+'</strong><span>'+esc(roleLabel)+' · '+esc(m.branch||'')+(temporary?' · <em>Зорилт тавиагүй (түр зорилт)</em>':'')+'</span></div><div class="gms-actions"></div></header>'
+   +'<div class="gms-tiles">'+tiles+'</div>'
+   +'<div class="gms-facts"><div><small>Сарын үлдсэн</small><strong>'+(monthLeft?goalMoney(monthLeft):'Биелсэн')+'</strong><span>'+(monthLeft?daysLeft+' өдөр үлдсэн · өдөрт '+goalMoney(Math.ceil(monthLeft/daysLeft)):'Сарын зорилт биелсэн')+'</span></div>'
+   +'<div><small>Сарын таамаг</small><strong>'+goalMoney(forecast)+'</strong><span>Өдрийн дундаж '+goalMoney(avg)+'</span></div>'
+   +'<div><small>Шинэ бүртгэл (сар)</small><strong>'+regs+' / '+regGoal+'</strong><span>'+(regGoal?Math.round(regs/regGoal*100):0)+'% биелсэн</span></div>'
+   +'<div><small>Дууссан ажил (сар)</small><strong>'+done+'</strong><span>Системд бүртгэгдсэн</span></div></div>';
+  const actions=sheet.querySelector('.gms-actions'),add=(label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;actions.append(b)};
+  add('← Буцах',()=>window.RISE_ROLE_RETURN_BRANCH(),'gms-back');
+  if(window.RISE_ROLE_TASK)add('Ажил даалгах',()=>window.RISE_ROLE_TASK(m.id));
+  if(window.RISE_SET_TARGETS)add('Зорилт тавих',()=>window.RISE_SET_TARGETS(m),'gms-primary');
+  return sheet;
+ }
+ window.addEventListener('rise-goal-open-person',()=>{period='month';all=true;chosen=goalMonthWeek(goalToday)});
  function buckets(){return period==='today'?[previewDays.filter(d=>d.day===goalToday)]:period==='week'?goalWeek.map(day=>previewDays.filter(d=>d.day===day)):Array.from({length:4},(_,i)=>previewDays.filter(d=>d.day<=goalMonthDays&&goalMonthWeek(d.day)===i))}
  function values(){if(period==='today')return [dailyStats(metric).value];return buckets().map(ds=>ds.reduce((sum,d)=>sum+(metric==='revenue'?d.amount:metric==='tasks'?d.tasks:d.count),0))}
  function miniMetric(m){if(period==='today'){const stat=dailyStats(m),label=stat.pct===null?'Шинэ':(m==='students'&&stat.pct>0?'+':'')+stat.pct+'%';return '<span class="goal-metric-mini goal-metric-percent" title="'+esc(stat.caption)+'">'+label+'</span>'}const series=buckets().map(ds=>ds.reduce((sum,d)=>sum+(m==='revenue'?d.amount:m==='tasks'?d.tasks:d.count),0)),peak=Math.max(1,...series),step=84/series.length;return '<span class="goal-metric-mini" aria-hidden="true"><svg viewBox="0 0 96 44">'+series.map((n,i)=>{const h=Math.max(3,n/peak*32);return '<rect x="'+(6+i*step+step*.2)+'" y="'+(38-h)+'" width="'+Math.min(12,step*.6)+'" height="'+h+'" rx="3"/>'}).join('')+'</svg></span>'}
@@ -71,21 +94,31 @@
  if(period!=='today'&&metric==='revenue'){const amount=all?nums.reduce((sum,n)=>sum+n,0):nums[chosen];view.querySelector('h2').append(' — '+Number(amount).toLocaleString('en-US')+'₮')}
  const rows=view.querySelector('.goal-records');
  const days=all?buckets().flat():buckets()[chosen];
- const backBar=(person,label)=>{const context=document.createElement('div');context.className='goal-manager-context';const identity=document.createElement('div'),name=document.createElement('strong'),branch=document.createElement('span'),back=document.createElement('button');name.textContent=person.name;branch.textContent=person.branch;identity.append(name,branch);back.type='button';back.textContent=label;back.onclick=()=>window.RISE_ROLE_RETURN_BRANCH();context.append(identity,back);view.querySelector('.goal-details').prepend(context);};
- if(ownerContext?.teamMember)backBar(ownerContext.teamMember,'← Нийт дүн рүү буцах');
+ const goalRole=m=>m.rank===3?'Салбарын захирал':m.rank===2?'Ахлах менежер':'Менежер';
+ if(ownerContext?.teamMember)view.querySelector('.goal-details').prepend(goalManagerSheet(ownerContext.teamMember,ownerContext,goalRole(ownerContext.teamMember)));
  if(ownerContext?.managerRows){
- const selectedDays=new Set(days.map(d=>d.day));
- if(ownerContext.selectedManager){if(metric==='tasks'){rows.innerHTML='<div class="role-goal-empty"><strong>Энэ хугацаанд дууссан ажил бүртгэгдээгүй</strong></div>';}else{
- const records=goalPayments(ownerContext.selectedManager.students,selectedDays).map(p=>({...p,name:p.student.name,course:p.student.course})).sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name,'mn'));
- rows.classList.add('goal-payment-records');rows.innerHTML='<div class="goal-table-head"><span>Он сар</span><span>Бүртгэл / сургалт</span><span>Төлбөрийн арга</span><span>Орлого</span></div>'+records.map(record=>'<div class="goal-table-row"><span>'+esc(record.date)+'</span><span class="goal-payment-description"><strong>'+esc(record.name)+'</strong><small>'+esc(record.course)+'</small></span><span>'+esc(record.method)+'</span><strong>'+Number(record.amount).toLocaleString('en-US')+'₮</strong></div>').join('');
- if(!records.length)rows.insertAdjacentHTML('beforeend','<div class="role-goal-empty"><strong>Энэ хугацаанд орлого бүртгэгдээгүй</strong><span>Өөр өдөр эсвэл хугацаа сонгоно уу.</span></div>');
+ const selectedDays=new Set(days.map(d=>d.day)),sel=ownerContext.selectedManager;
+ const role=goalRole;
+ const regs=(list)=>list.filter(s=>goalInDays(s.registered,selectedDays));
+ const doneOf=m=>(window.RISE_ROLE_DONE_TASKS?.(m.id)||[]).map(t=>({...t,date:goalPayDay(t.completed_at)})).filter(t=>goalInDays(t.date,selectedDays));
+ const empty=(a,b)=>'<div class="role-goal-empty"><strong>'+a+'</strong><span>'+(b||'Өөр өдөр эсвэл хугацаа сонгоно уу.')+'</span></div>';
+ if(sel){
+ view.querySelector('.goal-details').prepend(goalManagerSheet(sel,ownerContext,role(sel)));
+ if(metric==='tasks'){const list=doneOf(sel).sort((a,b)=>b.date.localeCompare(a.date));rows.classList.add('goal-done-records');rows.innerHTML='<div class="goal-table-head"><span>Он сар</span><span>Дууссан ажил</span></div>'+list.map(t=>'<div class="goal-table-row"><span>'+esc(t.date)+'</span><strong>'+esc(t.title)+'</strong></div>').join('')+(list.length?'':empty('Энэ хугацаанд дууссан ажил алга'))+'<div class="goal-payment-total"><span>Нийт</span><strong>'+list.length+' ажил</strong></div>';}
+ else if(metric==='students'){const list=regs(sel.students).sort((a,b)=>String(b.registered).localeCompare(String(a.registered)));rows.classList.add('goal-payment-records');rows.innerHTML='<div class="goal-table-head"><span>Бүртгэсэн</span><span>Сурагч / сургалт</span><span>Төлбөр</span><span>Төлсөн</span></div>'+list.map(s=>'<div class="goal-table-row" role="link" tabindex="0" data-open-student="'+esc(s.id)+'" aria-label="'+esc(s.name)+' — Сурагчийн мэдээлэл"><span>'+esc(s.registered)+'</span><span class="goal-payment-description"><strong>'+esc(s.name)+'</strong><small>'+esc(s.course||'')+'</small></span><span>'+Number(s.total||0).toLocaleString('en-US')+'₮</span><strong>'+Number(s.paid||0).toLocaleString('en-US')+'₮</strong></div>').join('')+(list.length?'':empty('Энэ хугацаанд шинэ бүртгэл алга'))+'<div class="goal-payment-total"><span>Нийт</span><strong>'+list.length+' бүртгэл</strong></div>';}
+ else{
+ const records=goalPayments(sel.students,selectedDays).map(p=>({...p,name:p.student.name,course:p.student.course})).sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name,'mn'));
+ rows.classList.add('goal-payment-records');rows.innerHTML='<div class="goal-table-head"><span>Он сар</span><span>Бүртгэл / сургалт</span><span>Төлбөрийн арга</span><span>Орлого</span></div>'+records.map(record=>'<div class="goal-table-row" role="link" tabindex="0" data-open-student="'+esc(record.student.id)+'" aria-label="'+esc(record.name)+' — Сурагчийн мэдээлэл"><span>'+esc(record.date)+'</span><span class="goal-payment-description"><strong>'+esc(record.name)+'</strong><small>'+esc(record.course||'')+'</small></span><span>'+esc(record.method)+'</span><strong>'+Number(record.amount).toLocaleString('en-US')+'₮</strong></div>').join('');
+ if(!records.length)rows.insertAdjacentHTML('beforeend',empty('Энэ хугацаанд орлого бүртгэгдээгүй'));
  const total=records.reduce((sum,r)=>sum+Number(r.amount||0),0);rows.insertAdjacentHTML('beforeend','<div class="goal-payment-total"><span>Нийт · '+records.length+' төлөлт</span><strong>'+total.toLocaleString('en-US')+'₮</strong></div>');}
  }else{
- const role=m=>m.rank===3?'Салбарын захирал':m.rank===2?'Ахлах менежер':'Менежер';const managers=ownerContext.managerRows.map(m=>({...m,income:goalPayments(m.students,selectedDays).reduce((sum,p)=>sum+p.amount,0)})).sort((a,b)=>b.income-a.income||a.name.localeCompare(b.name,'mn'));
- rows.classList.add('goal-manager-records');rows.innerHTML='<div class="goal-table-head"><span>Менежер</span><span>Албан тушаал</span><span>Салбар</span><span>Орлого</span></div>'+managers.map(m=>'<div class="goal-table-row" role="button" tabindex="0" data-open-manager="'+esc(m.id)+'" aria-label="'+esc(m.name)+' — Зорилгын явц харах"><span><i aria-hidden="true">'+esc(m.initial)+'</i>'+esc(m.name)+'</span><span>'+esc(role(m))+'</span><span>'+esc(m.branch)+'</span><strong>'+Number(m.income).toLocaleString('en-US')+'₮</strong></div>').join('');
+ // The column follows the chosen metric: income, finished tasks or new registrations of each person.
+ const value=m=>metric==='revenue'?goalPayments(m.students,selectedDays).reduce((sum,p)=>sum+p.amount,0):metric==='tasks'?doneOf(m).length:regs(m.students).length;
+ const show=n=>metric==='revenue'?Number(n).toLocaleString('en-US')+'₮':n+(metric==='tasks'?' ажил':' бүртгэл');
+ const managers=ownerContext.managerRows.map(m=>({...m,value:value(m)})).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'mn'));
+ rows.classList.add('goal-manager-records');rows.innerHTML='<div class="goal-table-head"><span>Менежер</span><span>Албан тушаал</span><span>Салбар</span><span>'+({revenue:'Орлого',tasks:'Дууссан ажил',students:'Шинэ бүртгэл'}[metric])+'</span></div>'+managers.map(m=>'<div class="goal-table-row" role="button" tabindex="0" data-open-manager="'+esc(m.id)+'" aria-label="'+esc(m.name)+' — Зорилгын явц харах"><span><i aria-hidden="true" data-staff-face="'+esc(m.id)+'">'+esc(m.initial)+'</i>'+esc(m.name)+'</span><span>'+esc(role(m))+'</span><span>'+esc(m.branch)+'</span><strong>'+show(m.value)+' <b class="goal-row-open" aria-hidden="true">›</b></strong></div>').join('');
  rows.querySelectorAll('[data-open-manager]').forEach(row=>{const open=()=>window.RISE_ROLE_SHOW_GOAL(row.dataset.openManager);row.onclick=open;row.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}};});
  }
- if(ownerContext.selectedManager)backBar(ownerContext.selectedManager,'← Салбар руу буцах');
  }else if(metric==='tasks'){
  rows.innerHTML='<div class="goal-table-head"><span>Он сар</span><span>Дууссан ажил</span></div>'+days.map(d=>'<div class="goal-task-record"><span>'+goalYmd(d.day)+'</span><strong>'+(period==='today'?dailyStats('tasks').value:d.tasks)+' ажил</strong></div>').join('');
  }else{

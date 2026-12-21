@@ -2313,10 +2313,18 @@ on conflict (id) do update set public = false, file_size_limit = excluded.file_s
 drop policy if exists avatars_read on storage.objects;
 create policy avatars_read on storage.objects for select to authenticated
   using (bucket_id = 'avatars' and private.me_level() is not null);
+-- 2026-12-21: the «at most 5 files» count lives in a function. Read straight inside the policy, storage.objects
+-- looked at itself and Postgres stopped every upload of every bucket («infinite recursion detected in policy»).
+create or replace function private.avatar_room() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select (select count(*) from storage.objects o where o.bucket_id = 'avatars' and o.name like auth.uid()::text || '/%') < 5
+$$;
+revoke all on function private.avatar_room() from public, anon;
+grant execute on function private.avatar_room() to authenticated;
 drop policy if exists avatars_add on storage.objects;
 create policy avatars_add on storage.objects for insert to authenticated
   with check (bucket_id = 'avatars' and private.me_level() is not null and split_part(name, '/', 1) = auth.uid()::text
-              and (select count(*) from storage.objects o where o.bucket_id = 'avatars' and o.name like auth.uid()::text || '/%') < 5);
+              and private.avatar_room());
 drop policy if exists avatars_remove on storage.objects;
 create policy avatars_remove on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and split_part(name, '/', 1) = auth.uid()::text);

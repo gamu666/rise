@@ -220,7 +220,7 @@
         <span class="att-grow"></span>${extra || ''}<button type="button" class="att-btn small" data-act="refresh">Шинэчлэх</button></div>`;
   }
   const periodTitle = () => { const [from, to] = teamRange(); return S.teamPeriod === 'month' ? monthTitle(S.month) : from === to ? shortDay(from) : `${shortDay(from)} – ${shortDay(to)}`; };
-  const whoHtml = (p, gd) => `<span class="att-who"><i>${esc(initials(p.display_name))}</i><span><strong>${esc(short(p.display_name))}</strong><small>${esc(ROLE[p.role] || '')}${gd && p.branch_id ? ' · Салбар ' + p.branch_id : ''}</small></span></span>`;
+  const whoHtml = (p, gd) => `<span class="att-who"><i data-staff-face="${esc(p.id || '')}">${esc(initials(p.display_name))}</i><span><strong>${esc(short(p.display_name))}</strong><small>${esc(ROLE[p.role] || '')}${gd && p.branch_id ? ' · Салбар ' + p.branch_id : ''}</small></span></span>`;
   const visiblePeople = () => S.people.filter(p => !S.branch || String(p.branch_id) === S.branch)
     .sort((a, b) => (a.branch_id || 0) - (b.branch_id || 0) || b.level - a.level || String(a.display_name).localeCompare(String(b.display_name), 'mn'));
 

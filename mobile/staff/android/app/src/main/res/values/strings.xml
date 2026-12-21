@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RISE Ажилтан</string>
+    <string name="title_activity_main">RISE Ажилтан</string>
+    <string name="package_name">mn.usult.staff</string>
+    <string name="custom_url_scheme">mn.usult.staff</string>
+</resources>

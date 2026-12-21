@@ -1,0 +1,20 @@
+{
+  "name": "rise-mobile",
+  "private": true,
+  "description": "THE RISE phone apps: one for students, one for staff. Both open usult.mn inside a native shell.",
+  "scripts": {
+    "sync": "cd student && npx cap sync android && cd ../staff && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  },
+  "workspaces": [
+    "student",
+    "staff"
+  ]
+}

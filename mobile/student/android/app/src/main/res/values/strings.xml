@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">THE RISE</string>
+    <string name="title_activity_main">THE RISE</string>
+    <string name="package_name">mn.usult.student</string>
+    <string name="custom_url_scheme">mn.usult.student</string>
+</resources>

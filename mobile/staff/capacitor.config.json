@@ -1,0 +1,11 @@
+{
+  "appId": "mn.usult.staff",
+  "appName": "RISE Ажилтан",
+  "webDir": "www",
+  "server": {
+    "url": "https://usult.mn/staff.html?app=staff",
+    "errorPath": "error.html",
+    "allowNavigation": ["usult.mn", "www.usult.mn"]
+  },
+  "android": { "backgroundColor": "#f5f5f7" }
+}

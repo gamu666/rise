@@ -272,3 +272,6 @@ dialog.side-chat-dialog{width:min(440px,calc(100vw - 32px));max-width:min(440px,
 .side-chat-stage button:hover{background:#18191a}
 .side-chat-stage button svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .side-chat-compose.has-files .side-chat-pill .side-chat-send{display:grid}
+/* 2026-12-21: unsend — the trash turns red after the first press; a second press deletes for everyone */
+.side-chat-act.side-chat-unsend:hover{color:#e0245e}
+.side-chat-unsend.sure,.side-chat-unsend.sure:hover,.side-chat-react-picker button.side-chat-unsend.sure{background:#fff0f3;color:#e0245e}

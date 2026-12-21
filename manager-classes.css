@@ -13,7 +13,7 @@
 .class-payments li:last-child{border-bottom:0}
 .class-payments span{flex:1;min-width:0;overflow-wrap:anywhere}
 .class-payments b{font-weight:600;color:#29272f;font-variant-numeric:tabular-nums}
-.class-payments button{padding:4px 8px;border:1px solid #efcfcf;border-radius:8px;background:#fff;color:#8f4040;font:inherit;font-size:11px;cursor:pointer}
+.class-payments button{padding:4px 8px;border:1px solid #efcfcf;border-radius:10px;background:#fff;color:#8f4040;font:inherit;font-size:11px;cursor:pointer}
 .class-login{margin:8px 0;display:grid;gap:8px}
 .class-login div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#f5f4f8}
 .class-login dt{color:#77717f;font-size:12px}

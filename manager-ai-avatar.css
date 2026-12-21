@@ -1,10 +1,10 @@
 /* User reference: Ai-faceshvvv.png. White body, two black eyes, no mouth. */
-.rise-notch .ai-face,.ai-home .rise-home-face{position:absolute;display:block;width:56px;height:40px;background:#fff!important;border:0!important;border-radius:12px!important;box-shadow:0 0 16px 3px #ffffff4a,0 0 32px #ffffff1f!important;overflow:visible;gap:0;isolation:isolate}
+.rise-notch .ai-face,.ai-home .rise-home-face{position:absolute;display:block;width:56px;height:40px;background:#fff!important;border:0!important;border-radius:14px!important;box-shadow:0 0 16px 3px #ffffff4a,0 0 32px #ffffff1f!important;overflow:visible;gap:0;isolation:isolate}
 .rise-notch .ai-face{left:23px;top:8px;scale:1;transform:none!important}
 .rise-notch:not(:hover):not(:focus-visible) .ai-face{left:17.25px;top:6px;scale:.75}
-.ai-home .rise-home-face{width:85px;height:61px;border-radius:18px!important;left:50%;top:calc(38.947% - 100px);translate:-50% 0;box-shadow:0 0 20px #fff,0 0 40px #ffffffc9,0 4px 20px #20212a0d!important}
+.ai-home .rise-home-face{width:85px;height:61px;border-radius:20px!important;left:50%;top:calc(38.947% - 100px);translate:-50% 0;box-shadow:0 0 20px #fff,0 0 40px #ffffffc9,0 4px 20px #20212a0d!important}
 .rise-notch .ai-face:before,.rise-notch .ai-face:after,.rise-home-face:before,.rise-home-face:after{content:none!important}
-.rise-notch[data-mood] .ai-face i,.rise-notch .ai-face i,.rise-home-face i{position:absolute;display:block;width:7px;height:15.2px!important;left:19px!important;top:10.9px!important;border:0!important;border-radius:7px;background:#13161a!important;transform:translate(var(--look-x,0px),var(--look-y,0px));animation:rise-face-blink 6.7s infinite;transition:height 180ms,top 180ms,transform 130ms ease-out,border-radius 180ms}
+.rise-notch[data-mood] .ai-face i,.rise-notch .ai-face i,.rise-home-face i{position:absolute;display:block;width:7px;height:15.2px!important;left:19px!important;top:10.9px!important;border:0!important;border-radius:6px;background:#13161a!important;transform:translate(var(--look-x,0px),var(--look-y,0px));animation:rise-face-blink 6.7s infinite;transition:height 180ms,top 180ms,transform 130ms ease-out,border-radius 180ms}
 .rise-notch[data-mood] .ai-face i:nth-child(2),.rise-notch .ai-face i:nth-child(2){left:30px!important}
 .rise-home-face i{width:11px;height:22.4px!important;left:29px!important;top:16.8px!important}
 .rise-home-face i:nth-child(2){left:46px!important}

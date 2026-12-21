@@ -1,0 +1,14 @@
+# THE RISE — one UI scale (2026-12-19)
+
+Problem: 49 stylesheets layered on each other gave the staff dashboards ~40 different font sizes (6 px to 64 px), 40+ corner radii, 9 font weights and 4 font families (Inter in three copies, plus Segoe UI on Windows where -apple-system is missing). Some parts looked huge (AI greeting 34 px, podium number 64 px), others tiny (9–10 px labels, 6 px logout text).
+
+Compared with: Apple HIG text styles (macOS body 13, headline 13 semibold, title 22–26; iOS body 17, footnote 13, caption 12/11), Linear, Stripe and Vercel dashboards — all use one font, a short fixed type scale (6–9 steps), 13–14 px body text, 11–12 px minimum and 2–4 corner radii.
+
+Rule now (rise-ui.css, loaded last on every staff page):
+- Type: 10 badge · 11 caption · 12 footnote · 13 body · 14 callout · 15 headline · 17 · 20 · 24 page title · 28 home greeting · 40 hero number. Nothing below 10 px.
+- Weights: 400 · 500 · 600 · 700 (550/650/450/300/900 removed).
+- Radius: 6 · 10 · 14 · 20 · 24 · 28 · round.
+- One font: SF on Apple devices, Inter (variable, all weights) elsewhere.
+- Every section title 24 px / 600; small labels above titles 11 px.
+
+New CSS must use the tokens in rise-ui.css (--fs-*, --r-*) instead of new pixel values.

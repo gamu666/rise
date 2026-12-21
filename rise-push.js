@@ -96,5 +96,25 @@
     setTimeout(show, 2500);
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start, { once: true }); else start();
-  window.RISE_PUSH = { subscribe };
+  // A tapped notification opens the part it is about (sw.js): #open=<part> in the address, or a message to an open page.
+  const PARTS = {
+    pay: ['.figma-menu [data-hub="crm"]', '[data-view="approve"]'],
+    leave: ['.figma-menu [aria-label="Цаг бүртгэл"]', '[data-tab="approvals"], [data-tab="leave"]'],
+    attendance: ['.figma-menu [aria-label="Цаг бүртгэл"]', '[data-tab="team"]'],
+    students: ['.figma-menu [data-hub="students"], .figma-menu [aria-label="Сурагчид"]', ''],
+    tasks: ['.figma-menu [aria-label="Өнөөдөр"]', '']
+  };
+  function openPart(part) {
+    const steps = (PARTS[part] || []).filter(Boolean);
+    let i = 0, tries = 0;
+    (function next() {
+      if (i >= steps.length || ++tries > 40) return;
+      const b = document.querySelector(steps[i]);
+      if (b) { b.click(); i++; setTimeout(next, 400); } else setTimeout(next, 250);
+    })();
+  }
+  const asked = /^#open=(\w+)$/.exec(location.hash);
+  if (asked) { history.replaceState(null, '', location.pathname + location.search); addEventListener('load', () => setTimeout(() => openPart(asked[1]), 800), { once: true }); }
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'rise-open' && e.data.part) openPart(e.data.part); });
+  window.RISE_PUSH = { subscribe, openPart };
 })();

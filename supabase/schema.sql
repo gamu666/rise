@@ -1879,7 +1879,8 @@ begin
   select m.fee into v_fee from public.class_members m where m.group_id = p_group and m.student_id = p_student for update;
   if not found then raise exception 'Анги олдсонгүй.'; end if;
   if p_day is null or p_day > private.ub_today() then raise exception 'Төлсөн огноогоо шалгана уу.'; end if;
-  select coalesce(sum(p.amount), 0) into v_paid from public.student_payments p where p.group_id = p_group and p.student_id = p_student;
+  select coalesce(sum(p.amount), 0) into v_paid from public.student_payments p where p.group_id = p_group and p.student_id = p_student
+     and p.approval <> 'rejected';  -- a refused payment is not money received (2026-12-21)
   if p_amount is null or p_amount <= 0 then raise exception 'Төлбөрийн дүнгээ шалгана уу.'; end if;
   if p_amount > v_fee - v_paid then
     raise exception '%', case when v_fee - v_paid <= 0 then 'Төлбөр бүрэн төлөгдсөн байна.'
@@ -1954,7 +1955,7 @@ begin
         'status', m.status, 'fee', m.fee, 'due_date', m.due_date, 'joined_at', m.joined_at) order by m.joined_at)
       from public.class_members m join public.class_groups g on g.id = m.group_id where m.student_id = me.id and m.group_id = any (gs)), '[]'),
     'payments', coalesce((select jsonb_agg(jsonb_build_object('group_id', p.group_id, 'amount', p.amount, 'paid_on', p.paid_on, 'method', p.method) order by p.paid_on desc, p.created_at desc)
-      from public.student_payments p where p.student_id = me.id and p.group_id = any (gs)), '[]'),
+      from public.student_payments p where p.student_id = me.id and p.group_id = any (gs) and p.approval <> 'rejected'), '[]'),  -- refused ones were never paid
     'lessons', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'group_id', l.group_id, 'title', l.title, 'section', l.section, 'description', l.description,
         'type', l.type, 'url', l.url, 'file_path', l.file_path, 'file_name', l.file_name, 'mime', l.mime) order by l.created_at)
       from public.lessons l where l.group_id = any (gs) and l.status = 'ready'), '[]'),
@@ -2132,7 +2133,7 @@ begin
     raise exception 'Төгсөлтийн шалгалтад 70-аас дээш оноо авсны дараа захиална.';
   end if;
   if (select m.fee from public.class_members m where m.group_id = p_group and m.student_id = p_student)
-     > (select coalesce(sum(p.amount), 0) from public.student_payments p where p.group_id = p_group and p.student_id = p_student) then
+     > (select coalesce(sum(p.amount), 0) from public.student_payments p where p.group_id = p_group and p.student_id = p_student and p.approval <> 'rejected') then
     raise exception 'Сургалтын төлбөр дутуу байна.';
   end if;
   if p_paid_on is null or p_paid_on > private.ub_today() then raise exception 'Төлсөн огноогоо шалгана уу.'; end if;

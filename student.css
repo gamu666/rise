@@ -116,7 +116,7 @@ em{font-style:normal}
 .student-week i{width:7px;height:7px;border-radius:50%;background:var(--k,transparent)}
 .student-week .is-today small{color:var(--blue-ink);font-weight:700}
 .student-week .is-short{display:none}
-@media(max-width:600px){.student-week .is-long{display:none}.student-week .is-short{display:inline}.student-week{gap:4px}.student-week button{min-height:62px}.student-week-nav span{min-width:0;font-size:13px}}
+@media(max-width:600px){.student-week .is-long{display:none}.student-week .is-short{display:inline}.student-week{gap:4px}.student-week button{min-height:62px}.student-week-nav span{min-width:0;font-size:13px;white-space:nowrap}.student-schedule .student-card-head h2{white-space:nowrap}.student-week-nav{gap:0}.student-week-nav .student-icon-button{width:36px;height:36px}}
 .student-week [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .student-week [aria-pressed=true] small{color:#d1d5db}
 .student-week [aria-pressed=true] i{background:#fff}

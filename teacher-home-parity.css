@@ -15,3 +15,6 @@
 
 /* Phones: the face covered the first letters of the notch text. */
 @media(max-width:760px){.teacher-page .teacher-notch{justify-content:flex-start}.teacher-page .teacher-notch>.notch-summary{padding:0 10px 0 74px;font-size:10px;white-space:nowrap}}
+/* Phones (2026-12-21): the notch pill was cut off and covered page titles (staff pages show none on phones), and the
+   teacher could not see today's classes anywhere on the phone home. */
+@media(max-width:760px){body.teacher-page .teacher-notch{display:none!important}body.has-phone-bar.teacher-page .teacher-main:not([data-view=home]):not([data-view=today]){padding-top:16px}body.teacher-page .teacher-main[data-view=home]~.teacher-right>.teacher-day{display:block!important;order:-1;padding:18px}body.teacher-page .teacher-day header{margin-bottom:10px}body.teacher-page .teacher-chat{grid-template-rows:auto minmax(0,1fr)}}

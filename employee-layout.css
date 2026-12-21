@@ -310,3 +310,6 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 /* 2026-12-18 welcome for new staff in «Бүх ажилтан» */
 
 /* 2026-12-18 chat delete / leave menu */
+
+/* Clickable things show the normal hand cursor. */
+button:not(:disabled),a[href],summary,[role=button],[role=tab],[role=option]{cursor:pointer}

@@ -265,3 +265,18 @@ dialog::backdrop{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-ba
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .main:focus{outline:none}
 .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}.seg button{white-space:nowrap;flex:none}
+
+/* 2026-12-18: the Чат page uses the dashboards' chat (employee-side-chat.js + side-chat.css), full size */
+.work-chat-host{display:flex;flex-direction:column;max-width:1180px;height:calc(100dvh - 92px);margin:0 auto}
+.work-chat-host[hidden]{display:none}
+.work-chat-host .side-chat{flex:1;min-height:0}
+@media (min-width:900px){
+  .work-chat-host .side-chat.wide .side-chat-body{flex-direction:row}
+  .work-chat-host .side-chat.wide .side-chat-home{display:flex!important;flex:0 0 min(320px,36%);border-right:1px solid #f0eff3}
+  .work-chat-host .side-chat.wide .side-chat-thread,.work-chat-host .side-chat.wide .side-chat-blank{flex:1;min-width:0}
+  .work-chat-host .side-chat.wide .side-chat-blank:not([hidden]){display:grid;place-items:center;color:#8a8494;font-size:12px}
+  .work-chat-host .side-chat.wide [data-act=back]{display:none}
+  .work-chat-host .side-chat.wide .side-chat-msg{max-width:72%}
+  .work-chat-host .side-chat.wide .side-chat-photo{width:260px}
+}
+@media (max-width:760px){.work-chat-host{height:calc(100dvh - 120px)}}

@@ -4,8 +4,10 @@
 // may read and write. Everyone gets the all-staff channel and their branch channel; anyone can start a direct chat
 // or a group. New messages arrive live (Supabase realtime). The older in-page chat kept messages in one browser only.
 (() => {
-  const host = document.querySelector('.task-viewport') || document.querySelector('.teacher-right');
+  // 2026-12-18: «Ажлын систем» (work.html) shows the same chat full size on its Чат page (#work-chat-host)
+  const host = document.querySelector('.task-viewport') || document.querySelector('.teacher-right') || document.querySelector('#work-chat-host');
   if (!host) return;
+  const onWork = host.id === 'work-chat-host';
 
   // ───────────── helpers
   const ZONE = 'Asia/Ulaanbaatar';
@@ -47,7 +49,7 @@
     group: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 4.5a3 3 0 0 1 0 6M18 14a4 4 0 0 1 3 4v1"/>'
   };
   const svg = (k, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICON[k]}</svg>`;
-  const notify = text => { if (typeof toast === 'function') toast(text); };
+  const notify = text => { if (!onWork && typeof toast === 'function') toast(text); };  // work.js shows its own
 
   // ───────────── panel
   const panel = document.createElement('aside');
@@ -432,14 +434,14 @@
 
   // ───────────── wide chat (2026-12-18, owner request): on wide screens the panel doubles in width and shows the
   // conversation list on the left with the open conversation beside it; the arrows button returns to the narrow panel.
-  const WIDE_MIN = matchMedia('(min-width: 1200px)');
-  let wideWanted = (() => { try { return localStorage.getItem('rise-chat-wide') !== '0'; } catch { return true; } })(), wide = false;
+  const WIDE_MIN = matchMedia(onWork ? '(min-width: 900px)' : '(min-width: 1200px)');
+  let wideWanted = onWork || (() => { try { return localStorage.getItem('rise-chat-wide') !== '0'; } catch { return true; } })(), wide = false;
   function setWide(want, save) {
     wideWanted = want; if (save) { try { localStorage.setItem('rise-chat-wide', want ? '1' : '0'); } catch {} }
     wide = want && WIDE_MIN.matches;
     document.body.classList.toggle('side-chat-wide', wide); panel.classList.toggle('wide', wide);
     const b = panel.querySelector('[data-act=wide]');
-    b.hidden = !WIDE_MIN.matches; b.setAttribute('aria-pressed', String(wide));
+    b.hidden = onWork || !WIDE_MIN.matches; b.setAttribute('aria-pressed', String(wide));
     b.setAttribute('aria-label', wide ? 'Чатыг жижигрүүлэх' : 'Чатыг томруулах'); b.title = wide ? 'Жижигрүүлэх' : 'Томруулах'; b.innerHTML = svg(wide ? 'narrow' : 'wide');
     home.hidden = !!S.open && !wide; blank.hidden = !wide || !!S.open;
     drawList();
@@ -779,6 +781,21 @@
     const files = [...picker.files].slice(0, 10); picker.value = '';
     for (const f of files) if (!(await sendFile(f))) break;
   });
+  // 2026-12-21 (staff request): a screenshot pasted with Ctrl+V, or files dropped on the conversation, are sent like picked ones
+  const clipFiles = list => [...(list || [])].filter(f => f && f.size).slice(0, 10).map((f, i) =>
+    /^image\//.test(f.type) && (!f.name || /^image\.\w+$/i.test(f.name)) ? new File([f], `zurag-${Date.now().toString(36)}${i || ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type }) : f);
+  async function sendMany(files) { for (const f of files) if (!(await sendFile(f))) break; }
+  input.addEventListener('paste', e => {
+    const files = clipFiles(e.clipboardData?.files);
+    if (!files.length || !S.open) return;
+    e.preventDefault(); sendMany(files);
+  });
+  thread.addEventListener('dragover', e => { if (S.open && [...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  thread.addEventListener('drop', e => {
+    const files = clipFiles(e.dataTransfer?.files);
+    if (!files.length || !S.open) return;
+    e.preventDefault(); sendMany(files);
+  });
   async function sendFile(file, extra) {
     const cid = S.open; if (!cid || !S.me) return false;
     note.hidden = true;
@@ -994,4 +1011,5 @@
 
   setWide(wideWanted);
   load();
+  window.RiseSideChat = { current: () => S.open, open: cid => { if (!cid) return; const go = () => S.convs.some(c => c.id === cid) ? openThread(cid) : reloadConvs().then(() => openThread(cid)); S.me ? go() : setTimeout(() => window.RiseSideChat.open(cid), 400); } };
 })();

@@ -32,13 +32,23 @@ window.RiseAvatar = (() => {
   }
   const say = text => { if (typeof toast === 'function') toast(text); else { const t = document.querySelector('.teacher-toast'); if (t) { t.textContent = text; t.hidden = false; setTimeout(() => { t.hidden = true; }, 3200); } } };
 
+  // 2026-12-18 (owner request): a person can change the photo as often as they like. The bucket keeps at most 5 files
+  // per person, so files left behind by an earlier change (a remove that failed, a closed tab) used to block every
+  // later change. Clear them first; only the photo in use stays.
+  async function tidy(me, store) {
+    const { data } = await store.list(me.id, { limit: 100 }).catch(() => ({ data: null }));
+    const extra = (data || []).map(f => `${me.id}/${f.name}`).filter(n => n !== me.avatar_url);
+    if (extra.length) await store.remove(extra).catch(() => {});
+  }
   async function upload(file) {
-    if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type) || file.size > 15 * 1024 * 1024) return say('JPG, PNG, WebP зураг сонгоно уу · 15 MB хүртэл');
+    // Some phones hand over a photo with no type; it is still tried, the 256 px copy decides.
+    if ((file.type && !/^image\//.test(file.type)) || file.size > 25 * 1024 * 1024) return say('Зураг сонгоно уу · 25 MB хүртэл');
     const me = await RISE.profile(); if (!me) return say('Дахин нэвтэрнэ үү.');
-    let made; try { made = await shrink(file); } catch { return say('Зургийг уншиж чадсангүй.'); }
+    let made; try { made = await shrink(file); } catch { return say('Энэ зургийг уншиж чадсангүй. JPG эсвэл PNG зураг сонгоно уу.'); }
     const path = `${me.id}/${Date.now().toString(36)}.${made.blob.type === 'image/webp' ? 'webp' : 'jpg'}`, store = RISE.sb.storage.from('avatars');
+    await tidy(me, store);
     const up = await store.upload(path, made.blob, { contentType: made.blob.type, upsert: false });
-    if (up.error) return say('Зураг хадгалагдсангүй. Дахин оролдоно уу.');
+    if (up.error) return say('Зураг хадгалагдсангүй: ' + (up.error.message || 'дахин оролдоно уу.'));
     const { error } = await RISE.sb.rpc('set_my_avatar', { p_path: path });
     if (error) { store.remove([path]).then(() => {}, () => {}); return say('Зураг хадгалагдсангүй. Дахин оролдоно уу.'); }
     const old = me.avatar_url; me.avatar_url = path;
@@ -112,7 +122,7 @@ window.RiseAvatar = (() => {
     const esc = e => { if (e.key === 'Escape') close(); };
     wrap.onclick = async e => {
       if (e.target === wrap || e.target.closest('[data-x]')) return close();
-      if (e.target.closest('[data-own]')) { close(); passThrough = true; input.click(); return; }
+      if (e.target.closest('[data-own]')) { close(); passThrough = true; input.click(); setTimeout(() => { passThrough = false; }); return; }
       const b = e.target.closest('[data-n]'); if (!b) return;
       wrap.querySelector('.avatar-choose-box').classList.add('busy');
       try {

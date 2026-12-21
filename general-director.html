@@ -1,4 +1,5 @@
-<!doctype html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ерөнхий захирал — THE RISE OS</title><script>
+<!doctype html><html lang="mn"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ерөнхий захирал — THE RISE OS</title><script>
 try{if(!localStorage.getItem('rise-auth')||sessionStorage.getItem('rise-demo-level')===null)location.replace('staff.html')}catch(e){location.replace('staff.html')}
 // Signing out from a dashboard also ends the account session on this device, so staff.html shows the sign-in form.
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#logout,#teacher-logout')){try{localStorage.removeItem('rise-auth');['rise-demo-name','rise-demo-title','rise-demo-level','rise-demo-new-login'].forEach(function(k){sessionStorage.removeItem(k)})}catch(x){}}},true);

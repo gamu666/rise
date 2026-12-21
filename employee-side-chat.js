@@ -308,7 +308,7 @@
   });
   async function openThread(cid, quiet) {
     const c = S.convs.find(x => x.id === cid); if (!c) return;
-    if (S.open !== cid) setReply(null);
+    if (S.open !== cid) { setReply(null); clearStaged(); }
     S.open = cid; note.hidden = true;
     who.innerHTML = `${avatar(c, true)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(subtitle(c))}</small></span>`;
     if (c.kind === 'group') who.insertAdjacentHTML('beforeend', `<button type="button" class="side-chat-icon side-chat-gphoto" data-act="gphoto" aria-label="Бүлгийн зураг солих" title="Бүлгийн зураг солих">${svg('camera')}</button>`);
@@ -325,7 +325,7 @@
     drawTotal();
     if (!quiet) input.focus({ preventScroll: true });
   }
-  function closeThread() { stopVoice(false); if (S.open) drafts.set(S.open, input.value); setReply(null); closeMentions(); S.open = null; thread.hidden = true; home.hidden = false; blank.hidden = !wide; closeMedia(); drawList(); drawTotal(); }
+  function closeThread() { stopVoice(false); clearStaged(); if (S.open) drafts.set(S.open, input.value); setReply(null); closeMentions(); S.open = null; thread.hidden = true; home.hidden = false; blank.hidden = !wide; closeMedia(); drawList(); drawTotal(); }
   panel.addEventListener('click', e => {
     if (e.target.closest('[data-act=back]')) closeThread();
     if (e.target.closest('[data-act=new]')) newChat();
@@ -339,14 +339,23 @@
 
   // ───────────── composer
   const drafts = new Map();
+  // pasted / dropped files waiting for Send (filled further down, near the file upload)
+  const staged = [];
+  const tray = document.createElement('div'); tray.className = 'side-chat-staged'; tray.hidden = true; tray.setAttribute('aria-label', 'Илгээх гэж буй зураг, файл');
+  form.prepend(tray);
   const grow = () => { input.style.height = '38px'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; };
-  const typed = () => { const has = !!input.value.trim(); sendBtn.disabled = !has; form.classList.toggle('typing', has); };
+  const typed = () => { const has = !!input.value.trim(), files = staged.length > 0; sendBtn.disabled = !has && !files; form.classList.toggle('typing', has); form.classList.toggle('has-files', files); };
   input.addEventListener('input', () => { grow(); typed(); if (S.open) drafts.set(S.open, input.value); });
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!sendBtn.disabled) form.requestSubmit(); } });
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    const body = input.value.trim(), cid = S.open; if (!body || !cid) return;
+    const body = input.value.trim(), cid = S.open; if ((!body && !staged.length) || !cid) return;
     sendBtn.disabled = true; note.hidden = true;
+    if (staged.length) {
+      const files = staged.splice(0); drawStaged(); sendBtn.disabled = true;
+      for (const x of files) { const ok = await sendFile(x.file); if (x.url) URL.revokeObjectURL(x.url); if (!ok || S.open !== cid) { typed(); return; } }
+      if (!body) { typed(); return; }
+    }
     const reply = S.replyTo?.cid === cid ? S.replyTo.id : null;
     const { data, error } = await RISE.sb.from('messages').insert({ conversation_id: cid, body, ...(reply ? { reply_to: reply } : {}) }).select().single();
     if (error) { note.textContent = /security|permission/i.test(error.message || '') ? 'Энэ ярианд бичих эрх алга.' : 'Илгээгдсэнгүй. Холболтоо шалгаад дахин оролдоно уу.'; note.hidden = false; sendBtn.disabled = false; return; }
@@ -781,20 +790,37 @@
     const files = [...picker.files].slice(0, 10); picker.value = '';
     for (const f of files) if (!(await sendFile(f))) break;
   });
-  // 2026-12-21 (staff request): a screenshot pasted with Ctrl+V, or files dropped on the conversation, are sent like picked ones
-  const clipFiles = list => [...(list || [])].filter(f => f && f.size).slice(0, 10).map((f, i) =>
+  // 2026-12-21 (staff request): a screenshot pasted with Ctrl+V, or files dropped on the conversation, wait above the
+  // message box first (× takes one away) and go only when Send is pressed, so a wrong screenshot is never sent by accident
+  const clipFiles = list => [...(list || [])].filter(f => f && f.size).map((f, i) =>
     /^image\//.test(f.type) && (!f.name || /^image\.\w+$/i.test(f.name)) ? new File([f], `zurag-${Date.now().toString(36)}${i || ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type }) : f);
-  async function sendMany(files) { for (const f of files) if (!(await sendFile(f))) break; }
+  function drawStaged() {
+    tray.hidden = !staged.length;
+    tray.innerHTML = staged.map((x, i) => `<div class="side-chat-stage${x.url ? ' img' : ''}" title="${esc(x.file.name)}">${x.url ? `<img alt="" src="${x.url}">` : `<span class="ico">${svg('doc')}</span><span class="nm">${esc(x.file.name)}</span>`}<button type="button" data-unstage="${i}" aria-label="Хасах: ${esc(x.file.name)}" title="Хасах">${svg('close')}</button></div>`).join('');
+    typed();
+  }
+  function stage(files) {
+    const room = 10 - staged.length;
+    if (files.length > room) { note.textContent = 'Нэг удаад 10 хүртэл зураг, файл илгээнэ.'; note.hidden = false; }
+    files.slice(0, Math.max(0, room)).forEach(file => staged.push({ file, url: isPhoto(file) ? URL.createObjectURL(file) : '' }));
+    drawStaged(); input.focus();
+  }
+  function clearStaged() { staged.splice(0).forEach(x => x.url && URL.revokeObjectURL(x.url)); drawStaged(); }
+  tray.addEventListener('click', e => {
+    const b = e.target.closest('[data-unstage]'); if (!b) return;
+    const [x] = staged.splice(+b.dataset.unstage, 1); if (x?.url) URL.revokeObjectURL(x.url);
+    drawStaged(); input.focus();
+  });
   input.addEventListener('paste', e => {
     const files = clipFiles(e.clipboardData?.files);
     if (!files.length || !S.open) return;
-    e.preventDefault(); sendMany(files);
+    e.preventDefault(); stage(files);
   });
   thread.addEventListener('dragover', e => { if (S.open && [...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
   thread.addEventListener('drop', e => {
     const files = clipFiles(e.dataTransfer?.files);
     if (!files.length || !S.open) return;
-    e.preventDefault(); sendMany(files);
+    e.preventDefault(); stage(files);
   });
   async function sendFile(file, extra) {
     const cid = S.open; if (!cid || !S.me) return false;

@@ -1,10 +1,12 @@
 User-agent: *
 Allow: /
-Disallow: /manager.html
-Disallow: /senior-manager.html
-Disallow: /branch-director.html
-Disallow: /general-director.html
-Disallow: /teacher.html
-Disallow: /work.html
+# Staff and student pages carry <meta name="robots" content="noindex">; they stay crawlable so Google can see that tag
+# and drop them from results. Internal folders below are not for search.
+Disallow: /supabase/
+Disallow: /tests/
+Disallow: /tools/
+Disallow: /research/
+Disallow: /design/
+Disallow: /site-src/
 
 Sitemap: https://usult.mn/sitemap.xml

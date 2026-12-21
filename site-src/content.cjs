@@ -14,6 +14,7 @@ module.exports = {
     phone: '7772 1170',
     tel: '77721170',
     address: 'Peace Tower, 15 давхар, 1501 тоот, Улаанбаатар',
+    street: 'Peace Tower, 15 давхар, 1501 тоот',
     facebook: 'https://www.facebook.com/EDURISE.MN',
     messenger: 'https://m.me/EDURISE.MN',
     instagram: 'https://www.instagram.com/the.rise.official',
@@ -27,31 +28,31 @@ module.exports = {
   ],
   courses: [
     {
-      slug: 'ekskavator', track: 'heavy', name: 'Экскаватор оператор', image: 'course-excavator', imagePos: '55% 60%', alt: 'Уулын бэлд ажиллаж буй гинжит экскаватор',
+      slug: 'ekskavator', seoTitle: 'Экскаватор операторын сургалт — хүнд машины курс Улаанбаатар', seoLead: 'Экскаватор операторын курс Улаанбаатарт.', track: 'heavy', name: 'Экскаватор оператор', image: 'course-excavator', imagePos: '55% 60%', alt: 'Уулын бэлд ажиллаж буй гинжит экскаватор',
       description: 'Экскаваторын ажиллагааны үндсэн зарчим, техник ашиглах аюулгүй байдал болон операторын дадлагыг хослуулна.',
       topics: ['Техник, удирдлагын үндэс', 'Аюулгүй ажиллагаа', 'Бодит техник дээрх дадлага'],
       sample: { confirmed: false, price: 450000, days: 21, theory: 30, practice: 40, schedule: 'Өдөр 09:00 · Орой 18:30', next: '2026-11-24', machine: 'гинжит экскаватор' }
     },
     {
-      slug: 'damp', track: 'heavy', name: 'Дамп оператор', image: 'course-dump-truck', imagePos: '45% 45%', alt: 'Уурхайн шар дамп машин',
+      slug: 'damp', seoTitle: 'Дамп операторын сургалт — хүнд машины курс Улаанбаатар', seoLead: 'Дамп (самосвал) операторын курс Улаанбаатарт.', track: 'heavy', name: 'Дамп оператор', image: 'course-dump-truck', imagePos: '45% 45%', alt: 'Уурхайн шар дамп машин',
       description: 'Дампын ажиллагаа, техник ашиглах суурь мэдлэг болон аюулгүй ажиллах дадлаа хөгжүүлнэ.',
       topics: ['Техник ашиглалтын үндэс', 'Аюулгүй ажиллагааны дадал', 'Операторын дадлага'],
       sample: { confirmed: false, price: 420000, days: 18, theory: 24, practice: 36, schedule: 'Өдөр 09:00 · Орой 18:30', next: '2026-12-01', machine: 'дамп' }
     },
     {
-      slug: 'kovsh', track: 'heavy', name: 'Ковш оператор', image: 'course-wheel-loader', imagePos: '50% 62%', alt: 'Нар жаргах үеийн дугуйт ковш',
+      slug: 'kovsh', seoTitle: 'Ковш операторын сургалт — хүнд машины курс Улаанбаатар', seoLead: 'Ковш (дугуйт ачигч) операторын курс Улаанбаатарт.', track: 'heavy', name: 'Ковш оператор', image: 'course-wheel-loader', imagePos: '50% 62%', alt: 'Нар жаргах үеийн дугуйт ковш',
       description: 'Ковшны бүтэц, ажиллагааны үндсэн ойлголт, аюулгүй ажиллагаа болон бодит техник дээрх дадлагатай танилцана.',
       topics: ['Техникийн бүтэц ба үзлэг', 'Аюулгүй ажиллах суурь дүрэм', 'Операторын дадлага'],
       sample: { confirmed: false, price: 420000, days: 18, theory: 24, practice: 36, schedule: 'Өдөр 09:00 · Орой 18:30', next: '2026-12-01', machine: 'дугуйт ковш' }
     },
     {
-      slug: 'manikyur', track: 'beauty', name: 'Маникюр', image: 'course-manicure', imagePos: '55% 50%', alt: 'Маникюрын мастер хумс арчилж буй нь',
+      slug: 'manikyur', seoTitle: 'Маникюрын сургалт, курс Улаанбаатар', seoLead: 'Маникюр, хумсны дизайны курс Улаанбаатарт.', track: 'beauty', name: 'Маникюр', image: 'course-manicure', imagePos: '55% 50%', alt: 'Маникюрын мастер хумс арчилж буй нь',
       description: 'Хумсны арчилгаа, хэлбэр гаргалт, дизайн болон нарийн ажиллагааны ур чадварыг дадлагаар хөгжүүлнэ.',
       topics: ['Арчилгааны үндэс', 'Хэлбэр, дизайн', 'Мэргэжлийн дадлага'],
       sample: { confirmed: false, price: 250000, days: 14, schedule: 'Өдөр · Орой · Амралтын өдөр', next: '2026-11-24', materials: 'Багтсан' }
     },
     {
-      slug: 'sormuus', track: 'beauty', name: 'Сормуус', image: 'course-lash', imagePos: '50% 45%', alt: 'Сормуус суулгаж буй ойрын зураг',
+      slug: 'sormuus', seoTitle: 'Сормуус суулгах сургалт, курс Улаанбаатар', seoLead: 'Сормуус суулгах (lash) курс Улаанбаатарт.', track: 'beauty', name: 'Сормуус', image: 'course-lash', imagePos: '50% 45%', alt: 'Сормуус суулгаж буй ойрын зураг',
       description: 'Сормуусны нарийн ажиллагаа, техник болон үйлчлүүлэгчтэй ажиллах суурь дадлыг хөгжүүлнэ.',
       topics: ['Техникийн үндэс', 'Нарийвчлал ба зөв дадал', 'Мэргэжлийн дадлага'],
       sample: { confirmed: false, price: 240000, days: 10, schedule: 'Өдөр · Амралтын өдөр', next: '2026-11-29', materials: 'Багтсан' }

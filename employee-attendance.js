@@ -329,10 +329,10 @@
 
   // ───────────── morning question (owner request 2026-12-21): on a working day, the first time a staff member opens
   // their dashboard and has not checked in yet, ask whether to check in; «Тийм» opens this page.
-  // Not asked: the general director (does not punch), Saturday/Sunday and fixed public holidays, after the branch's
+  // Not asked: the general director (does not punch), Sunday and fixed public holidays (Saturday is a workday, owner 2026-12-21), after the branch's
   // work end, on a day of approved leave, or again after «Дараа» that day on that browser.
   const HOLIDAYS = ['01-01', '03-08', '06-01', '07-11', '07-12', '07-13', '07-14', '07-15', '11-26', '12-29'];
-  const workday = d => weekday(d) < 5 && !HOLIDAYS.includes(d.slice(5));
+  const workday = d => weekday(d) < 6 && !HOLIDAYS.includes(d.slice(5));
   const nowMin = () => toMin(clock(new Date().toISOString()));
   async function askCheckIn() {
     if (!window.RISE?.sb) return;

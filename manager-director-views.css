@@ -13,4 +13,34 @@
 .director-manager-income-row:hover,.director-manager-income-row:focus-visible{background:#fff;border-color:#c7c9cd}
 .director-manager-income-row>.director-manager-amount{flex:none;align-items:flex-end;text-align:right}
 /* Leave queue: on a narrow column the three status filters wrap onto a second row instead of overlapping */
-.director-leave-queue .director-segmented{flex-wrap:wrap}.director-leave-queue .director-segmented button{flex:1 1 auto}
+.director-leave-queue .director-segmented{flex-wrap:wrap}.director-leave-queue .director-segmented button{flex:1 1 auto}/* 2026-12-21: one person's goal sheet on Зорилго (manager-goals.js goalManagerSheet) */
+.goal-manager-sheet{display:flex;flex-direction:column;gap:14px;padding:18px;margin:0 0 16px;border:1px solid #ffffffd9;border-radius:20px;background:#fff;box-shadow:0 1px 2px #0000000a}
+.goal-manager-sheet>header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gms-avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#e9eaec;color:#41464e;font-size:17px;font-weight:600;flex:none}
+.gms-who{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.gms-who strong{font-size:20px;line-height:26px;font-weight:600;color:#202329}
+.gms-who span{font-size:13px;line-height:18px;color:#626973}
+.gms-who em{font-style:normal;color:#a15c00}
+.gms-actions{display:flex;gap:8px;flex-wrap:wrap}
+.gms-actions button{min-height:36px;padding:0 14px;border:1px solid #e1e3e7;border-radius:10px;background:#fff;color:#363c45;font:500 13px/18px inherit;cursor:pointer}
+.gms-actions button:hover,.gms-actions button:focus-visible{background:#f3f4f6}
+.gms-actions .gms-primary{background:#1d1f23;border-color:#1d1f23;color:#fff}
+.gms-actions .gms-primary:hover,.gms-actions .gms-primary:focus-visible{background:#33363c}
+.gms-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gms-tile{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;background:#f5f6f7}
+.gms-tile small,.gms-facts small{font-size:12px;line-height:16px;color:#68707a;font-weight:500}
+.gms-tile strong{font-size:24px;line-height:30px;font-weight:650;color:#1f2328;letter-spacing:-.3px}
+.gms-tile p{margin:0;font-size:12px;line-height:17px;color:#5d646e}
+.gms-tile p b{color:#1f2328;font-weight:600}
+.gms-left{color:#9a4b18!important}.gms-left.is-done{color:#1f7a43!important}
+.gms-track{height:6px;border-radius:6px;background:#e3e5e8;overflow:hidden}
+.gms-track span{display:block;height:100%;border-radius:inherit;background:#18c45a}
+.gms-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.gms-facts>div{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid #eceef0;border-radius:14px}
+.gms-facts strong{font-size:17px;line-height:23px;font-weight:600;color:#202329}
+.gms-facts span{font-size:12px;line-height:16px;color:#68707a}
+.goal-done-records .goal-table-head,.goal-done-records .goal-table-row{grid-template-columns:140px 1fr}
+.goal-payment-records .goal-table-row[role=link]{cursor:pointer}
+.goal-payment-records .goal-table-row[role=link]:hover,.goal-payment-records .goal-table-row[role=link]:focus-visible{background:#f2f5f3}
+.goal-row-open{margin-left:8px;color:#9aa0a8;font-weight:400}
+@media(max-width:760px){.gms-tiles{grid-template-columns:1fr}.gms-facts{grid-template-columns:1fr 1fr}.gms-actions{width:100%}.gms-actions button{flex:1}.gms-tile strong{font-size:20px;line-height:26px}}

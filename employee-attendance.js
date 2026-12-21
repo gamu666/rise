@@ -327,6 +327,47 @@
     box.querySelectorAll('[data-old]').forEach(b => b.onclick = () => { const t = trigger(); t?.onclick?.(); requestAnimationFrame(() => document.querySelector(`[data-support-tab="${b.dataset.old}"]`)?.click()); });
   }
 
+  // ───────────── morning question (owner request 2026-12-21): on a working day, the first time a staff member opens
+  // their dashboard and has not checked in yet, ask whether to check in; «Тийм» opens this page.
+  // Not asked: the general director (does not punch), Saturday/Sunday and fixed public holidays, after the branch's
+  // work end, on a day of approved leave, or again after «Дараа» that day on that browser.
+  const HOLIDAYS = ['01-01', '03-08', '06-01', '07-11', '07-12', '07-13', '07-14', '07-15', '11-26', '12-29'];
+  const workday = d => weekday(d) < 5 && !HOLIDAYS.includes(d.slice(5));
+  const nowMin = () => toMin(clock(new Date().toISOString()));
+  async function askCheckIn() {
+    if (!window.RISE?.sb) return;
+    const d = today();
+    if (!workday(d)) return;
+    const me = S.me || await RISE.profile();
+    if (!me || (me.level ?? 0) >= 4) return;
+    S.me = me;
+    const key = `rise-checkin-asked:${me.id}:${d}`;
+    try { if (localStorage.getItem(key)) return; } catch {}
+    const [att, leave, branch] = await Promise.all([
+      RISE.sb.from('attendance').select('check_in').eq('user_id', me.id).eq('day', d).maybeSingle(),
+      RISE.sb.from('leave_requests').select('id').eq('user_id', me.id).eq('status', 'approved').lte('start_day', d).gte('end_day', d).limit(1),
+      me.branch_id ? RISE.sb.from('branches').select('work_end').eq('id', me.branch_id).maybeSingle() : Promise.resolve({ data: null })
+    ]);
+    if (att.error || att.data?.check_in || leave.data?.length) return;
+    if (nowMin() >= toMin(String(branch.data?.work_end || '18:00').slice(0, 5))) return;
+    if (!page.hidden) return; // already on Цаг бүртгэл
+    const dlg = document.createElement('dialog');
+    dlg.className = 'att-ask'; dlg.setAttribute('aria-labelledby', 'att-ask-title');
+    const first = short(me.display_name).split(/\s+/).pop() || '';
+    dlg.innerHTML = `<form method="dialog"><span class="att-ask-icon" aria-hidden="true">☀️</span><h2 id="att-ask-title">Өглөөний мэнд${first ? ', ' + esc(first) : ''}!</h2>
+      <p>Өнөөдөр ирцээ бүртгүүлээгүй байна. Ирц бүртгүүлэх үү?</p>
+      <div class="att-actions"><button type="button" class="att-btn" value="later">Дараа</button><button type="button" class="att-btn dark" value="yes" autofocus>Тийм, бүртгүүлэх</button></div></form>`;
+    document.body.append(dlg);
+    dlg.querySelectorAll('button[value]').forEach(b => b.onclick = () => dlg.close(b.value));
+    dlg.addEventListener('close', () => {
+      if (dlg.returnValue === 'yes') show(); else { try { localStorage.setItem(key, '1'); } catch {} }
+      dlg.remove();
+    });
+    dlg.showModal();
+  }
+  const startAsk = () => setTimeout(() => askCheckIn().catch(e => console.warn('check-in question', e)), 600);
+  if (document.readyState === 'complete') startAsk(); else addEventListener('load', startAsk, { once: true });
+
   // the old popover stays closed for good on manager pages
   if (!teacher) document.querySelector('#attendance-popover')?.addEventListener('beforetoggle', e => { if (e.newState === 'open') e.preventDefault(); });
 })();

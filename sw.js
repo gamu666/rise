@@ -10,13 +10,24 @@ self.addEventListener('push', e => {
     data: { url: n.url || '/staff.html' }
   }));
 });
+// 2026-12-21: a click used to focus whatever usult.mn window came first — the sign-in page, the public site or a frame —
+// and the owner saw an empty grey screen. Now it goes to an open staff dashboard (and opens the part the notification is
+// about there), or opens a new window that signs in and then opens that part.
+const DASH = /\/(manager|senior-manager|branch-director|general-director|teacher|work)\.html$/;
+const partOf = tag => /^pay-/.test(tag) ? 'pay' : /^leave-/.test(tag) ? 'leave' : /^absent-/.test(tag) ? 'attendance'
+  : /^balance-/.test(tag) ? 'students' : /^task-/.test(tag) ? 'tasks' : '';
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || '/staff.html', self.location.origin).href;
+  const part = partOf(e.notification.tag || '');
+  const url = new URL((e.notification.data && e.notification.data.url) || '/staff.html', self.location.origin);
+  if (part) url.hash = 'open=' + part;
   e.waitUntil((async () => {
-    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const same = open.find(c => new URL(c.url).origin === self.location.origin);
-    if (same) { await same.focus(); return; }
-    await self.clients.openWindow(url);
+    const wins = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .filter(c => c.frameType !== 'nested' && new URL(c.url).origin === self.location.origin && DASH.test(new URL(c.url).pathname));
+    const dash = wins.find(c => c.focused) || wins.find(c => c.visibilityState === 'visible') || wins[0];
+    if (dash) {
+      try { await dash.focus(); dash.postMessage({ type: 'rise-open', part }); return; } catch { /* closed meanwhile: open a new one */ }
+    }
+    await self.clients.openWindow(url.href);
   })());
 });

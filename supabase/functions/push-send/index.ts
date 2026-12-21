@@ -1,6 +1,9 @@
 // THE RISE · push-send Edge Function (2026-12-19): phone and browser notifications for new chat messages and tasks.
 //   GET                      -> { publicKey }  the VAPID public key the pages subscribe with (rise-push.js)
 //   POST {type, id}          -> called by the database (private.push_hook) after a chat message or task is saved
+//   POST {type, id} where type is pay_lead / pay_class / leave (a row waits for a decision) or daily (id = today,
+//                            pg_cron 10:00 Ulaanbaatar): the database itself says who gets what (public.push_notes,
+//                            migrations/2026-12-21-reminders.sql); each note is claimed once, so a repeat sends nothing.
 // No secrets to set: on first use the function makes its own VAPID key pair and keeps it in private.push_keys.
 // A POST is not trusted for anything but "look at this row": the row is read again here, it must be under 10 minutes old,
 // and public.push_claim lets each message or task notify only once, so a stranger calling the URL cannot spam anyone.
@@ -60,34 +63,55 @@ async function forTask(id: string): Promise<[string[], Note] | null> {
   return [[t.assignee], { title: 'Шинэ даалгавар', body: cut((who?.display_name ? who.display_name + ': ' : '') + t.title, 180), tag: 'task-' + t.id, url: '/staff.html' }];
 }
 
+// Sends one note to every device of `users`; devices that are gone are forgotten.
+async function deliver(users: string[], note: Note) {
+  await vapid();
+  const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').in('user_id', users);
+  let sent = 0;
+  const gone: string[] = [];
+  await Promise.all((subs ?? []).map(async s => {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(note), { TTL: 86400, urgency: 'high' });
+      sent++;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410 || code === 403) gone.push(s.endpoint);  // turned off, removed, or made with an old key
+      else console.error('push failed', code, String((e as Error).message ?? e).slice(0, 200));
+    }
+  }));
+  if (gone.length) await admin.from('push_subscriptions').delete().in('endpoint', gone);
+  return { sent, removed: gone.length };
+}
+
+// Approvals, leave requests and the 10:00 run: the database lists the notes; each tag is sent once.
+async function notes(type: string, id: string) {
+  const { data, error } = await admin.rpc('push_notes', { p_kind: type, p_ref: id });
+  if (error) throw error;
+  let sent = 0;
+  for (const n of (data ?? []) as { users: string[]; title: string; body: string; tag: string }[]) {
+    const users = [...new Set(n.users ?? [])];
+    if (!users.length) continue;
+    const { data: first } = await admin.rpc('push_claim', { p_kind: type, p_ref: n.tag });
+    if (!first) continue;
+    sent += (await deliver(users, { title: cut(n.title, 80), body: cut(n.body, 180), tag: n.tag, url: '/staff.html' })).sent;
+  }
+  return { sent };
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
     if (req.method === 'GET') return reply({ publicKey: (await vapid()).public_key });
     if (req.method !== 'POST') return reply({ error: 'GET or POST' }, 405);
     const { type, id } = await req.json().catch(() => ({}));
-    if (!['message', 'task'].includes(type) || !/^[0-9a-f-]{1,40}$/i.test(String(id ?? ''))) return reply({ error: 'bad request' }, 400);
+    if (!['message', 'task', 'pay_lead', 'pay_class', 'leave', 'daily'].includes(type) || !/^[0-9a-f-]{1,40}$/i.test(String(id ?? ''))) return reply({ error: 'bad request' }, 400);
+    if (type !== 'message' && type !== 'task') return reply(await notes(type, String(id)));
     const found = type === 'message' ? await forMessage(String(id)) : await forTask(String(id));
     if (!found || !found[0].length) return reply({ sent: 0 });
     const { data: first } = await admin.rpc('push_claim', { p_kind: type, p_ref: String(id) + (type === 'task' ? ':' + found[0][0] : '') });
     if (!first) return reply({ sent: 0, repeat: true });
-    await vapid();
     const [users, note] = found;
-    const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').in('user_id', users);
-    let sent = 0;
-    const gone: string[] = [];
-    await Promise.all((subs ?? []).map(async s => {
-      try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(note), { TTL: 86400, urgency: 'high' });
-        sent++;
-      } catch (e) {
-        const code = (e as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410 || code === 403) gone.push(s.endpoint);  // turned off, removed, or made with an old key
-        else console.error('push failed', code, String((e as Error).message ?? e).slice(0, 200));
-      }
-    }));
-    if (gone.length) await admin.from('push_subscriptions').delete().in('endpoint', gone);
-    return reply({ sent, removed: gone.length });
+    return reply(await deliver(users, note));
   } catch (e) {
     console.error(e);
     return reply({ error: 'failed' }, 500);

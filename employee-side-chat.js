@@ -265,8 +265,8 @@
     const gif = !m.deleted_at && m.kind === 'text' && !file ? gifOf(m.body) : null;
     const text = gif ? `<span class="side-chat-photo side-chat-gif ready"${gif.w && gif.h ? ` style="aspect-ratio:${Math.max(0.5, Math.min(2.4, gif.w / gif.h)).toFixed(3)}"` : ''}><img alt="GIF" loading="lazy" referrerpolicy="no-referrer" src="${esc(gif.url)}"></span>`
       : file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ` class="tx${onlyEmoji(m.body) ? ' big' : ''}"` : ''}>${body}</p>`;
-    const can = canReact(m), canReply = m.id != null && !m.deleted_at;
-    const acts = can || canReply ? `<span class="side-chat-acts">${canReply ? `<button type="button" class="side-chat-act" data-act="reply" aria-label="Хариулах" title="Хариулах">${svg('reply')}</button>` : ''}${can ? `<button type="button" class="side-chat-act side-chat-react-btn" data-act="react" aria-label="Reaction дарах" title="Reaction" aria-haspopup="true" aria-expanded="false">${svg('smile')}</button>` : ''}</span>` : '';
+    const can = canReact(m), canReply = m.id != null && !m.deleted_at, canUnsend = canReply && mine && m.kind === 'text';
+    const acts = can || canReply ? `<span class="side-chat-acts">${canUnsend ? `<button type="button" class="side-chat-act side-chat-unsend" data-act="unsend" aria-label="Бүгдэд устгах" title="Бүгдэд устгах">${svg('trash')}</button>` : ''}${canReply ? `<button type="button" class="side-chat-act" data-act="reply" aria-label="Хариулах" title="Хариулах">${svg('reply')}</button>` : ''}${can ? `<button type="button" class="side-chat-act side-chat-react-btn" data-act="react" aria-label="Reaction дарах" title="Reaction" aria-haspopup="true" aria-expanded="false">${svg('smile')}</button>` : ''}</span>` : '';
     const cls = `side-chat-msg${mine ? ' mine' : ''}${m.kind === 'task' ? ' task' : ''}${group ? ' grouped' : ''}${first ? ' run-first' : ''}${last ? ' run-last' : ''}${!mine && mentionsMe(m.body) ? ' to-me' : ''}`;
     return sep + `<div class="${cls}" data-id="${m.id}"${can ? ` data-mid="${m.id}"` : ''}>${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}</span>` : ''}${quoteHtml(m, mine)}<div class="side-chat-bubble" title="${clock(m.created_at)}">${group && last ? face(m.sender_id, ' s side-chat-face') : ''}${file ? fileHtml(file) : ''}${text}${acts}</div>${can ? reactsHtml(m) : ''}${last ? `<time>${clock(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</time>` : ''}</div>`;
   }
@@ -299,7 +299,7 @@
     closeReactPicker(true); faces(msgsBox); emojify(msgsBox.querySelectorAll('p.tx > .t, .side-chat-welcome p > .t, .side-chat-react .e, .side-chat-quote .q')); photos(msgsBox, toBottom || atBottom);
   }
   msgsBox.addEventListener('click', async e => {
-    if (replyClick(e) || reactClick(e)) return;
+    if (unsendClick(e) || replyClick(e) || reactClick(e)) return;
     const shown = e.target.closest('[data-file]'); if (shown) return openFile(shown.dataset.file, shown.dataset.name, shown.classList.contains('side-chat-photo'));
     if (!e.target.closest('.side-chat-older')) return;
     const cid = S.open, items = S.msgs.get(cid) || [], h = msgsBox.scrollHeight;
@@ -560,6 +560,35 @@
     emojify(replyBar.querySelectorAll('.q'));
     replyBar.querySelector('[data-act=unreply]').onclick = () => { setReply(null); input.focus(); };
   }
+  // 2026-12-21 (owner request): unsend. The sender's trash button marks the message deleted for everyone; the first press
+  // only arms it (turns red, «Дахин дарвал…»), a second press within 4 s deletes, so a slip of the finger deletes nothing.
+  function unsendClick(e) {
+    const el = e.target.closest('[data-act=unsend]'); if (!el) return false;
+    unsend(el); return true;
+  }
+  async function unsend(el) {
+    const row = el.closest('.side-chat-msg'), id = Number(row?.dataset.id), cid = S.open;
+    const m = (S.msgs.get(cid) || []).find(x => x.id === id);
+    if (!m || m.deleted_at || m.sender_id !== S.me?.id) return true;
+    if (!el.classList.contains('sure')) {
+      el.classList.add('sure'); el.title = 'Дахин дарвал бүгдэд устгана'; el.setAttribute('aria-label', 'Дахин дарвал бүгдэд устгана');
+      note.textContent = 'Дахин дарвал зурвас бүх хүнд устгагдана.'; note.hidden = false;
+      clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('sure'); el.title = 'Бүгдэд устгах'; el.setAttribute('aria-label', 'Бүгдэд устгах'); note.hidden = true; }, 4000);
+      return true;
+    }
+    clearTimeout(el._t); note.hidden = true; closeReactPicker(true);
+    const { data, error } = await RISE.sb.from('messages').update({ deleted_at: new Date().toISOString(), attachment: null }).eq('id', id).eq('sender_id', S.me.id).select().single();
+    if (error || !data) { note.textContent = 'Устгаж чадсангүй. Дахин оролдоно уу.'; note.hidden = false; return true; }
+    const items = S.msgs.get(cid), i = items ? items.findIndex(x => x.id === id) : -1;
+    if (i >= 0) items[i] = data;
+    unsentPreview(data); if (S.replyTo?.id === id) setReply(null);
+    paint(cid); return true;
+  }
+  // the conversation list shows the last message; once that one is unsent it says so instead
+  function unsentPreview(m) {
+    const c = S.convs.find(x => x.id === m.conversation_id);
+    if (c && m.deleted_at && String(c.last_message_at) === String(m.created_at)) { c.last_message_preview = 'Устгасан зурвас'; drawList(); }
+  }
   function replyClick(e) {
     const el = e.target.closest('[data-act=reply],[data-act=jump]'); if (!el) return false;
     const row = el.closest('.side-chat-msg');
@@ -652,7 +681,8 @@
     const mid = Number(row.dataset.mid), mineEmoji = S.reacts.get(mid)?.get(S.me.id), btn = row.querySelector('.side-chat-react-btn');
     const tray = document.createElement('div');
     tray.className = 'side-chat-react-picker'; tray.setAttribute('role', 'group'); tray.setAttribute('aria-label', 'Reaction сонгох');
-    tray.innerHTML = `<button type="button" class="more" data-act="reply" aria-label="Хариулах">${svg('reply')}</button>` + QUICK.map(([e, label]) => `<button type="button" data-act="react-pick" data-emoji="${e}" aria-label="${label}" aria-pressed="${e === mineEmoji}"><span class="e">${e}</span></button>`).join('')
+    const mineRow = row.classList.contains('mine') && row.querySelector('[data-act=unsend]');
+    tray.innerHTML = (mineRow ? `<button type="button" class="more side-chat-unsend" data-act="unsend" aria-label="Бүгдэд устгах">${svg('trash')}</button>` : '') + `<button type="button" class="more" data-act="reply" aria-label="Хариулах">${svg('reply')}</button>` + QUICK.map(([e, label]) => `<button type="button" data-act="react-pick" data-emoji="${e}" aria-label="${label}" aria-pressed="${e === mineEmoji}"><span class="e">${e}</span></button>`).join('')
       + (typeof RiseEmoji !== 'undefined' ? `<button type="button" class="more" data-act="react-more" aria-label="Өөр emoji сонгох">${svg('plus')}</button>` : '');
     row.querySelector('.side-chat-bubble').append(tray);
     // below the message when there is no room above it
@@ -961,6 +991,7 @@
         addMessage(m);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => {
+        if (m.deleted_at) unsentPreview(m);
         const items = S.msgs.get(m.conversation_id); if (!items) return;
         const i = items.findIndex(x => x.id === m.id); if (i >= 0) { items[i] = m; paint(m.conversation_id); }
       })

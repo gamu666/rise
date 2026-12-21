@@ -744,11 +744,14 @@
     lastTap = { t: now, x: p.clientX, y: p.clientY };
   });
   // phones: holding a finger on a message opens the same choice
-  let hold;
+  // 2026-12-21: photos AND file cards open the choice too (file messages had no reply/delete/reaction on phones), and the
+  // tap that ends the hold no longer opens the photo or file underneath
+  let hold, heldAt = 0;
   msgsBox.addEventListener('touchstart', e => {
-    const row = e.target.closest('.side-chat-msg[data-mid]'); if (!row || e.target.closest('button:not(.side-chat-photo)')) return;
-    clearTimeout(hold); hold = setTimeout(() => { hold = null; openReactPicker(row); navigator.vibrate?.(10); }, 450);
+    const row = e.target.closest('.side-chat-msg[data-mid]'); if (!row || e.target.closest('button:not(.side-chat-photo):not(.side-chat-file)')) return;
+    clearTimeout(hold); hold = setTimeout(() => { hold = null; heldAt = Date.now(); openReactPicker(row); navigator.vibrate?.(10); }, 450);
   }, { passive: true });
+  msgsBox.addEventListener('click', e => { if (Date.now() - heldAt < 700 && e.target.closest('[data-file]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   ['touchend', 'touchmove', 'touchcancel'].forEach(n => msgsBox.addEventListener(n, () => clearTimeout(hold), { passive: true }));
   msgsBox.addEventListener('contextmenu', e => { if (e.target.closest('.side-chat-msg[data-mid]') && matchMedia('(hover: none)').matches) e.preventDefault(); });
   function liveReact({ eventType, new: r, old }) {

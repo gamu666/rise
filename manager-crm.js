@@ -442,6 +442,8 @@
       }
       busy(false); keep(data);
       dialog.close(); say((editing ? 'Хадгаллаа.' : 'Харилцагч нэмэгдлээ.') + (waitsPay(data) && data.pay_approval === 'pending' ? ' Төлбөр удирдлага батласны дараа орлогод тооцогдоно.' : ''));
+      // 2026-12-21 (owner): a person who just enrolled is offered a class straight away (manager-classes.js)
+      if (data.status === 'enrolled' && l?.status !== 'enrolled') window.RISE_CLASS_PLACE?.(data.id);
     }
     form.onsubmit = e => { e.preventDefault(); save(); };
     if (!editing) window.RISE_AI?.attach(form, { courses: COURSES, fill: p => {

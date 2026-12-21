@@ -94,8 +94,9 @@
     page.innerHTML = `<header class="library-header"><div><span class="library-eyebrow">СУРГАЛТЫН АНГИ</span><h1>Анги</h1><p>${leader() ? 'Анги нээж, багш хуваарилж, сурагчдын бүртгэл, төлбөрийг хянана.' : 'Сурагчаа ангид бүртгэж, нэвтрэх эрх, төлбөрийг нь хариуцна.'}</p></div>${leader() ? '<button type="button" class="library-upload" data-act="new"><span>+</span> Анги нээх</button>' : ''}</header>
       <div class="library-toolbar">${searchBox('Анги, сургалт, багшаар хайх…')}${lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${S.branches.filter(b => b.active !== false).map(b => `<option value="${b.id}" ${S.branch === String(b.id) ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}</div>
       <div class="library-categories" role="group" aria-label="Шүүлт">${[['active', 'Явагдаж байгаа'], ['closed', 'Хаагдсан']].map(([k, v]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${v} ${scope.filter(g => g.active === (k === 'active')).length}</button>`).join('')}</div>
+      ${unplaced().length ? `<div class="class-notice" role="status"><span><strong>${unplaced().length} элссэн сурагч ангид ороогүй</strong> Ангид оруулбал багш, сурагчийн хуудас, үлдэгдлийн хяналт ажиллана.</span><button type="button" class="library-upload" data-act="place">Ангид оруулах</button></div>` : ''}
       <div class="library-results crm-results">${shown.map(row).join('') || `<div class="library-empty"><h2>${none[0]}</h2><p>${none[1]}</p></div>`}</div>`;
-    on('[data-act=new]', () => groupForm(null)); on('[data-group]', b => { S.open = b.dataset.group; S.q = ''; render(); }); on('[data-filter]', b => { S.filter = b.dataset.filter; render(); });
+    on('[data-act=new]', () => groupForm(null)); on('[data-act=place]', () => placeDialog(unplaced())); on('[data-group]', b => { S.open = b.dataset.group; S.q = ''; render(); }); on('[data-filter]', b => { S.filter = b.dataset.filter; render(); });
     const br = page.querySelector('[data-branch]'); if (br) br.onchange = () => { S.branch = br.value; render(); };
   }
   function renderGroup(g) {
@@ -153,7 +154,29 @@
       saved => { S.open = saved.id; dialog.close(); render(); say(g ? 'Анги хадгалагдлаа.' : 'Анги нээгдлээ.'); });
   }
 
-  function studentForm(g) {
+  // 2026-12-21 (owner): enrolled people (Харилцагч → Элссэн) who are in no class yet. Until they are, teachers and students
+  // see empty pages and no balance can be followed, so the list page and the CRM (after an enrolment) offer a class.
+  const unplaced = () => S.leads.filter(l => !S.taken.has(l.id));
+  const groupsFor = l => S.groups.filter(g => g.active && (l.branch_id == null || g.branch_id === l.branch_id))
+    .sort((a, b) => (b.course === l.course) - (a.course === l.course) || String(b.starts || '').localeCompare(String(a.starts || '')));
+  function placeDialog(list, single = false) {
+    if (!list.length) return;
+    const row = l => { const gs = groupsFor(l);
+      return `<li class="class-place" data-lead="${l.id}"><span><strong>${esc(l.name)}</strong><small>${esc([l.course, l.amount ? money(l.amount) : '', l.enrolled_at ? day(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date(l.enrolled_at))) : ''].filter(Boolean).join(' · '))}</small></span>
+        ${gs.length ? `<select aria-label="Анги">${gs.map(g => `<option value="${g.id}">${esc(g.name + ' · ' + g.course)}</option>`).join('')}</select><button type="button" class="crm-secondary" data-pick>Оруулах</button>`
+          : `<em>Энэ салбарт явагдаж буй анги алга${leader() ? '' : ' — удирдлагаас анги нээхийг хүснэ үү'}.</em>${leader() ? '<button type="button" class="crm-secondary" data-newgroup>Анги нээх</button>' : ''}`}</li>`; };
+    open(single ? 'Ангид оруулах уу?' : 'Ангид оруулах', single ? 'Элссэн сурагчийг одоо ангид бүртгэвэл нэвтрэх эрх нь шууд гарна.' : list.length + ' элссэн сурагч ангид ороогүй байна.',
+      `<ul class="class-place-list">${list.map(row).join('')}</ul>${single ? '<button type="button" class="crm-secondary class-later" data-later>Дараа</button>' : ''}`);
+    dialog.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => { const li = b.closest('[data-lead]'), g = S.groups.find(x => x.id === li.querySelector('select').value); if (g) studentForm(g, li.dataset.lead); }; });
+    dialog.querySelectorAll('[data-newgroup]').forEach(b => { b.onclick = () => groupForm(null); });
+    dialog.querySelector('[data-later]')?.addEventListener('click', () => dialog.close());
+  }
+  window.RISE_CLASS_PLACE = async leadId => {
+    await load(); const l = S.leads.find(x => x.id === leadId);
+    if (l && !S.taken.has(l.id) && !dialog.open && !document.querySelector('dialog[open]')) placeDialog([l], true);
+  };
+
+  function studentForm(g, preset = '') {
     const leads = S.leads.filter(l => !S.taken.has(l.id) && (l.branch_id == null || l.branch_id === g.branch_id));
     open('Сурагч бүртгэх', g.name + ' · ' + g.course, `<form class="crm-form" novalidate>
       ${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
@@ -168,6 +191,7 @@
       f.paid_on.value = l?.enrolled_at ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date(l.enrolled_at)) : today();
       // a lead keeps its own manager
       if (f.manager) { f.manager.disabled = !!l?.owner_id; f.manager.value = l?.owner_id || (managersOf(g.branch_id).some(p => p.id === S.me.id) ? S.me.id : ''); } };
+    if (preset && f.lead && leads.some(l => l.id === preset)) { f.lead.value = preset; f.lead.onchange(); f.fee.focus(); }
     window.RISE_AI?.attach(form, { courses: COURSES, fill: p => {
       const digits = v => String(v || '').replace(/\D/g, ''), notes = [], same = digits(p.phone).length > 5 && leads.find(l => digits(l.phone) === digits(p.phone));
       // someone already in Харилцагч is registered from there, so their payment is not counted twice

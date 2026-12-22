@@ -261,7 +261,7 @@
     const group = !mine && c && c.kind !== 'direct';
     const showWho = group && (first || m.reply_to);
     const file = !m.deleted_at && m.attachment && m.attachment.path ? m.attachment : null;
-    const body = m.deleted_at ? '<i>Устгагдсан зурвас</i>' : m.kind === 'task' ? `<b>ДААЛГАВАР</b>${esc(m.body)}` : richText(m.body);
+    const body = m.deleted_at ? '<i>Устгагдсан зурвас</i>' : m.kind === 'task' ? `<b>Даалгавар</b>${esc(m.body)}` : richText(m.body);
     const gif = !m.deleted_at && m.kind === 'text' && !file ? gifOf(m.body) : null;
     const text = gif ? `<span class="side-chat-photo side-chat-gif ready"${gif.w && gif.h ? ` style="aspect-ratio:${Math.max(0.5, Math.min(2.4, gif.w / gif.h)).toFixed(3)}"` : ''}><img alt="GIF" loading="lazy" referrerpolicy="no-referrer" src="${esc(gif.url)}"></span>`
       : file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ` class="tx${onlyEmoji(m.body) ? ' big' : ''}"` : ''}>${body}</p>`;

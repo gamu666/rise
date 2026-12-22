@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const C = require(path.join(root, 'site-src', 'content.cjs'));
-const VERSION = 'site18';
+const VERSION = 'site20';
 // Address of the published site. Link previews need absolute URLs; change this if the site moves to its own domain.
 const SITE = 'https://usult.mn/';  // own domain since 2026-12-10 (was https://gamu666.github.io/rise/)
 
@@ -41,6 +41,8 @@ const PHOTOS = {
   'course-wheel-loader': [800, 1600, 1600, 1067],
   'course-manicure': [800, 1600, 1600, 1067],
   'course-lash': [800, 1600, 1600, 1067],
+  'track-welder': [800, 1600, 1600, 1029],
+  'track-calculator': [800, 1600, 1600, 1067],
   'practice-operator-cab': [700, 1200, 1200, 1766],
   'safety-hard-hats': [800, 1400, 1400, 933],
   'beauty-lash-artist': [800, 1600, 1600, 1067],
@@ -179,15 +181,26 @@ function tile(c, rel) {
 </article>`;
 }
 
-function helpTile() {
-  return `<article class="tile tile-help" data-reveal>
- <div class="tile-copy">
-  <p class="eyebrow">Зөвлөгөө</p>
-  <h3>Аль сургалт танд тохирох вэ?</h3>
-  <p class="tile-sub">Менежертэй ярилцаад өөрийн цаг, зорилгод тохирох сургалтаа сонгоорой.</p>
-  <div class="actions"><a class="btn" href="tel:${C.org.tel}">${icon('phone')}${C.org.phone}</a><a class="btn outline" href="${C.org.messenger}" target="_blank" rel="noopener">${icon('msg')}Messenger</a></div>
- </div>
+// All courses by direction (owner request 2026-12-22): one card per direction — photo, name, count — with its courses as
+// rows, so the whole list is seen at once instead of one screen-high photo per course. A course with a page opens it; a
+// new one without a page goes to the form with that course already chosen (site.js [data-pick-course]).
+const inTrack = id => [...C.courses.filter(c => c.track === id), ...C.signupOnly.filter(c => c.track === id)];
+function trackCard(t, rel) {
+  const list = inTrack(t.id);
+  const row = c => c.slug
+    ? `<li><a class="crow" href="${rel}surgalt/${c.slug}.html"><span class="crow-t"><strong>${esc(c.name)}</strong><small>${S(c.sample, c.sample.days + ' хоног')} · ${S(c.sample, money(c.sample.price))}-өөс</small><span class="crow-d">${esc(c.description)}</span></span><span class="crow-go">${icon('arrow')}</span></a></li>`
+    : `<li><a class="crow" href="#burtguuleh" data-pick-course="${esc(c.name)}"><span class="crow-t"><strong>${esc(c.name)}<em>Шинэ</em></strong><small>Үнийг менежерээс лавлах</small></span><span class="crow-reg">Бүртгүүлэх</span></a></li>`;
+  return `<article class="dir" data-track="${t.id}" data-reveal aria-labelledby="dir-${t.id}">
+ <div class="dir-ph">${img(t.image, '', '(max-width: 620px) 100vw, (max-width: 1180px) 50vw, 25vw', { rel, pos: t.imagePos })}<span class="veil" aria-hidden="true"></span><h3 id="dir-${t.id}">${esc(t.full)}</h3><p>${list.length} сургалт</p></div>
+ <ul class="crows">${list.map(row).join('')}</ul>
 </article>`;
+}
+
+function helpBar() {
+  return `<div class="dir-help" data-reveal>
+ <div><h3>Аль сургалт танд тохирох вэ?</h3><p>Менежертэй ярилцаад өөрийн цаг, зорилгод тохирох сургалтаа сонгоорой.</p></div>
+ <div class="actions"><a class="btn" href="tel:${C.org.tel}">${icon('phone')}${C.org.phone}</a><a class="btn outline" href="${C.org.messenger}" target="_blank" rel="noopener">${icon('msg')}Messenger</a></div>
+</div>`;
 }
 
 // Registration without a request step (owner request 2026-11-21): the visitor answers whether a manager already
@@ -199,13 +212,14 @@ function helpTile() {
 // and how the contract is signed, their buttons stay disabled with "Удахгүй" next to an "Алгасах" choice (owner
 // request), and the visitor gives a name and phone number — nothing on the page imitates e-Mongolia or a signature.
 function form(rel, selected) {
-  const choice = (value, name, about, on) => `<label class="acct-course"><input type="checkbox" name="course" value="${esc(value)}" data-name="${esc(name)}"${on ? ' checked' : ''}><strong>${esc(name)}</strong><span>${esc(about)}</span></label>`;
-  const courses = C.tracks.map(t => C.courses.filter(c => c.track === t.id).map(c => choice(c.slug, c.name, t.full, c.slug === selected)).join('')).join('') + C.signupOnly.map(n => choice(n, n, 'Мэргэжлийн сургалт')).join('');
+  const choice = (value, name, on) => `<label class="acct-course"><input type="checkbox" name="course" value="${esc(value)}" data-name="${esc(name)}"${on ? ' checked' : ''}><strong>${esc(name)}</strong></label>`;
+  const courses = C.tracks.map(t => `<div class="acct-group" role="group" aria-label="${esc(t.full)}"><p class="acct-legend">${esc(t.full)}</p><div class="acct-courses">${inTrack(t.id).map(c => choice(c.slug || c.name, c.name, !!selected && c.slug === selected)).join('')}</div></div>`).join('');
   const contact = `<div class="actions start"><a class="btn" href="tel:${C.org.tel}">${icon('phone')}Залгах</a><a class="btn outline" href="${C.org.messenger}" target="_blank" rel="noopener">${icon('msg')}Messenger</a></div>`;
   const soon = (mark, label, cls = '') => `<button class="btn${cls} acct-provider" type="button" disabled aria-disabled="true"><span class="mark" aria-hidden="true">${mark}</span>${label}<span class="acct-soon">Удахгүй</span></button>`;
   return `<form class="leadform acct" id="lead-form" novalidate data-reveal>
  <ol class="acct-steps" aria-hidden="true"><li class="on">Менежер</li><li>Сургалт</li><li>Хуваарь</li><li>e-Mongolia</li><li>Холбоо</li><li>Гэрээ</li></ol>
  <div class="acct-step" data-step="1">
+  <p class="acct-picked" data-picked role="status" hidden></p>
   <h3>Таныг хариуцсан менежер байгаа юу?</h3>
   <p>Танд зөвлөсөн менежер байвал шууд сонгоорой. Байхгүй бол салбараа сонгоход тэр салбарын менежер хариуцна.</p>
   <div class="acct-seg" role="radiogroup" aria-label="Хариуцсан менежер"><label><input type="radio" name="has" value="yes">Тийм, байгаа</label><label><input type="radio" name="has" value="no">Үгүй</label></div>
@@ -225,7 +239,7 @@ function form(rel, selected) {
  <div class="acct-step" data-step="2" hidden>
   <h3>Сургалтаа сонгоно уу</h3>
   <p>+ дээр дарж хэдэн ч сургалт нэмж болно.</p>
-  <div class="acct-courses" role="group" aria-label="Сургалт">${courses}</div>
+  ${courses}
   <p class="err" role="alert" hidden></p>
   <div class="acct-row"><button class="btn outline" type="button" data-back>Буцах</button><button class="btn" type="button" data-next>Үргэлжлүүлэх</button></div>
  </div>
@@ -310,7 +324,7 @@ function footer(rel, home) {
  <div class="shell">
   <div class="fgrid">
    <div class="foot-brand"><a href="${rel}index.html" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.webp" alt="THE RISE" width="99" height="33"></a><p class="tagline">Таны өсөлт — бидний зорилго.</p><p>${esc(C.org.intro)}</p></div>
-   <div><h4>Сургалт</h4><ul>${C.courses.map(c => `<li><a href="${rel}surgalt/${c.slug}.html">${esc(c.name)}</a></li>`).join('')}</ul></div>
+   <div><h4>Сургалт</h4><ul class="foot-courses">${C.courses.map(c => `<li><a href="${rel}surgalt/${c.slug}.html">${esc(c.name)}</a></li>`).join('')}${C.signupOnly.map(c => `<li><a href="#burtguuleh" data-pick-course="${esc(c.name)}">${esc(c.name)}</a></li>`).join('')}</ul></div>
    <div><h4>Холбоо барих</h4><ul><li><a href="tel:${C.org.tel}">${C.org.phone}</a></li><li><a href="${C.org.messenger}" target="_blank" rel="noopener">Messenger</a></li><li>${esc(C.org.address)}</li></ul></div>
    <div><h4>Нэвтрэх</h4><ul><li><a href="${rel}staff.html#student">Сурагч</a></li><li><a href="${rel}staff.html">Ажилтан</a></li><li><a href="${h}#burtguuleh">Бүртгүүлэх</a></li></ul></div>
   </div>
@@ -339,7 +353,7 @@ const portalMock = `<div class="mock" aria-hidden="true">
 </div>`;
 
 function home() {
-  const rel = '', n = C.courses.length, count = id => C.courses.filter(c => c.track === id).length;
+  const rel = '', n = C.courses.length + C.signupOnly.length;
   const rows = C.courses.map(c => `<tr><th scope="row"><a href="surgalt/${c.slug}.html">${esc(c.name)}</a><small>${esc(track(c.track).full)}</small></th><td class="num">${S(c.sample, money(c.sample.price))}</td><td>${S(c.sample, c.sample.days + ' хоног')}</td><td>${S(c.sample, c.sample.schedule)}</td><td>${next(c.sample)}</td></tr>`).join('');
   const principles = [
     ['01', 'Дадлага · Техник', 'Бодит техник дээр дадлага', 'Онолоо машины бүхээгт бататгаж, ажилдаа шууд хэрэглэх ур чадвар болгоно.', img('practice-operator-cab', 'Хүнд машины бүхээгт удирдлагын хөшүүрэг барьсан оператор', '(max-width: 900px) 100vw, 560px', { pos: '50% 30%' })],
@@ -347,7 +361,7 @@ function home() {
     ['03', 'Гоо сайхан · Нарийвчлал', 'Нарийн ур чадвар', 'Маникюр, сормуусны сургалтад загвар, үйлчлүүлэгч дээр дадлага хийнэ.', img('beauty-lash-artist', 'Сормуусны мастер үйлчлүүлэгчтэй ажиллаж буй нь', '(max-width: 900px) 100vw, 560px')],
     ['04', 'Систем · Самбар', 'Сурагчийн самбар', 'Хуваарь, хичээл, сургалтын явц, төлбөр, сертификатаа утаснаасаа нэг дор харна.', portalMock]
   ];
-  return head('THE RISE сургалт — хүнд машин, маникюр, сормуусны сургалт Улаанбаатар', 'THE RISE (Rise) мэргэжлийн сургалтын төв, Улаанбаатар: хүнд машины сургалт (экскаватор, дамп, ковш оператор), маникюр, сормуусны сургалт. Бодит техник дээр дадлага, сертификат. Үнэ, хуваарь ил тод — 7772 1170.', rel, 'home', 'hero-mining-shovel', 'home', 'Бүрэнхий үеийн уурхайд ажиллаж буй том экскаватор') + `
+  return head('THE RISE сургалт — хүнд машин, маникюр, сормуусны сургалт Улаанбаатар', 'THE RISE (Rise) мэргэжлийн сургалтын төв, Улаанбаатар: хүнд машины сургалт (экскаватор, дамп, ковш оператор), маникюр, сормуус, үсчин, сантехник, цахилгаан, гагнуур, нягтлан, нярав. Дадлага, сертификат — 7772 1170.', rel, 'home', 'hero-mining-shovel', 'home', 'Бүрэнхий үеийн уурхайд ажиллаж буй том экскаватор') + `
 ${header(rel, true)}
 <main id="main">
  <section class="hero" data-theme="dark" aria-labelledby="hero-title">
@@ -356,7 +370,7 @@ ${header(rel, true)}
   <div class="hero-copy">
    <p class="eyebrow">THE RISE · Мэргэжлийн сургалтын төв · Улаанбаатар</p>
    ${H('h1', 'hero-title', 'Таны өсөлт —', 'бидний зорилго.')}
-   <p class="hero-desc">Хүнд машин механизм, гоо сайхны мэргэжлийн сургалт.<span>Онол, бодит дадлага, сертификат — танхим болон онлайнаар.</span></p>
+   <p class="hero-desc">Хүнд машин, гоо сайхан, барилга засвар, санхүүгийн мэргэжлийн сургалт.<span>Онол, бодит дадлага, сертификат — танхим болон онлайнаар.</span></p>
    <div class="actions"><a class="btn white" href="#surgalt">Сургалт сонгох</a><a class="btn outline-white" href="#burtguuleh">Бүртгүүлэх</a></div>
   </div>
  </section>
@@ -365,11 +379,11 @@ ${header(rel, true)}
   <div class="statement-in" data-reveal>
    <p class="eyebrow">Бидний тухай</p>
    ${H('h2', 'about-title', 'Мэргэжлийг дадлагаар эзэмшинэ.')}
-   <p class="lead">THE RISE нь хүнд машин механизм болон гоо сайхны чиглэлээр онол, бодит дадлагыг хослуулсан мэргэжлийн сургалт явуулдаг.<span>Үнэ, хугацаа, хуваарь сургалт бүр дээр ил тод. Төгсөлтийн шалгалтад тэнцээд сертификатаа авна.</span></p>
+   <p class="lead">THE RISE нь хүнд машин, гоо сайхан, барилга засвар, санхүүгийн чиглэлээр онол, бодит дадлагыг хослуулсан мэргэжлийн сургалт явуулдаг.<span>Төгсөлтийн шалгалтад тэнцээд сертификатаа авна.</span></p>
   </div>
   <dl class="stats shell" data-reveal>
    <div><dt>${n}</dt><dd>мэргэжлийн сургалт</dd></div>
-   <div><dt>${C.tracks.length} чиглэл</dt><dd>хүнд машин, гоо сайхан</dd></div>
+   <div><dt>${C.tracks.length} чиглэл</dt><dd>машин, гоо сайхан, барилга, санхүү</dd></div>
    <div><dt>Онол + дадлага</dt><dd>бодит техник, загвар дээр</dd></div>
    <div><dt>Танхим · онлайн</dt><dd>хоёр хэлбэрээр</dd></div>
   </dl>
@@ -378,9 +392,10 @@ ${header(rel, true)}
  <section class="tiles-sec" id="surgalt" aria-labelledby="courses-title">
   <div class="sec-h shell" data-reveal>
    <p class="eyebrow">Сургалтууд</p>${H('h2', 'courses-title', 'Өөрийн замаа сонго.')}
-   <div class="chips" role="group" aria-label="Чиглэлээр шүүх"><button type="button" data-filter="all" aria-pressed="true">Бүгд <span>${n}</span></button>${C.tracks.map(t => `<button type="button" data-filter="${t.id}" aria-pressed="false">${esc(t.full)} <span>${count(t.id)}</span></button>`).join('')}</div>
+   <div class="chips" role="group" aria-label="Чиглэлээр шүүх"><button type="button" data-filter="all" aria-pressed="true">Бүгд <span>${n}</span></button>${C.tracks.map(t => `<button type="button" data-filter="${t.id}" aria-pressed="false">${esc(t.name)} <span>${inTrack(t.id).length}</span></button>`).join('')}</div>
   </div>
-  <div class="tiles">${C.courses.map(c => tile(c, rel)).join('')}${helpTile()}</div>
+  <div class="dirs">${C.tracks.map(t => trackCard(t, rel)).join('')}</div>
+  ${helpBar()}
  </section>
 
  <section class="principles" id="davuu" aria-labelledby="why-title">
@@ -401,7 +416,8 @@ ${header(rel, true)}
 
  <section class="price-sec" id="une" aria-labelledby="price-title">
   <div class="sec-h shell" data-reveal><p class="eyebrow">Үнэ ба хуваарь</p>${H('h2', 'price-title', 'Ил тод үнэ, хуваарь.')}</div>
-  <div class="shell"><div class="table" data-reveal><table><thead><tr><th scope="col">Сургалт</th><th scope="col">Үнэ (-аас)</th><th scope="col">Хугацаа</th><th scope="col">Цаг</th><th scope="col">Дараагийн анги</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+  <div class="shell"><div class="table" data-reveal><table><thead><tr><th scope="col">Сургалт</th><th scope="col">Үнэ (-аас)</th><th scope="col">Хугацаа</th><th scope="col">Цаг</th><th scope="col">Дараагийн анги</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="faq-more">${C.signupOnly.map(c => esc(c.name)).join(', ')} сургалтын үнэ, хуваарийг <a href="tel:${C.org.tel}">${C.org.phone}</a> дугаараас лавлаарай.</p></div>
  </section>
 
  ${faqSection('')}

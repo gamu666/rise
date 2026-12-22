@@ -75,21 +75,16 @@
     if (menu?.getAttribute('aria-expanded') === 'true') { setMenu(false); menu.focus(); }
   });
 
-  // Course filter. The advice tile always stays; it spans both columns when it would otherwise sit alone.
+  // Course directions: all cards, or one opened wide with its course descriptions (.solo in site.css).
   const filters = document.querySelectorAll('[data-filter]');
-  const help = document.querySelector('#surgalt .tile-help');
-  const layoutHelp = () => {
-    if (!help) return;
-    const shown = document.querySelectorAll('#surgalt .tile[data-track]:not([hidden])').length;
-    help.classList.toggle('span2', shown % 2 === 0);
-  };
+  const dirs = document.querySelector('.dirs');
   filters.forEach(b => b.addEventListener('click', () => {
     const f = b.dataset.filter;
     filters.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    document.querySelectorAll('#surgalt .tile').forEach(t => { t.classList.remove('pre'); if (t.dataset.track) t.hidden = f !== 'all' && t.dataset.track !== f; });
-    layoutHelp();
+    dirs?.classList.toggle('solo', f !== 'all');
+    dirs?.querySelectorAll('.dir').forEach(d => { d.classList.remove('pre'); d.hidden = f !== 'all' && d.dataset.track !== f; });
+    b.scrollIntoView({ block: 'nearest', inline: 'center' });
   }));
-  layoutHelp();
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -277,8 +272,19 @@
       msg.hidden = !S.loaded || shown > 0;
     }
     form.elements.managerQuery.addEventListener('input', filter);
+    // The course chosen before the form opened (a course page, or a link of a course without a page) is named on step 1.
+    const showPicked = () => { const p = $('[data-picked]'); if (p) { p.textContent = 'Сонгосон сургалт: ' + courseText(); p.hidden = !picked().length; } };
+    document.addEventListener('click', e => {
+      const name = e.target.closest?.('[data-pick-course]')?.dataset.pickCourse;
+      if (!name || !done.hidden) return;
+      $$('[name=course]').forEach(c => { c.checked = c.dataset.name === name; });
+      showPicked();
+      if (S.at > 2) show(2); else say('');
+    });
+    showPicked();
     form.addEventListener('change', e => { if (['manager', 'branch', 'course'].includes(e.target.name)) say('');
-      if (e.target.name === 'course' && picked().length > 2) { e.target.checked = false; say('2 хүртэл сургалт сонгоно. Өөрчлөх бол эхлээд нэгийг нь болиулна уу.'); } });
+      if (e.target.name === 'course' && picked().length > 2) { e.target.checked = false; say('2 хүртэл сургалт сонгоно. Өөрчлөх бол эхлээд нэгийг нь болиулна уу.'); }
+      if (e.target.name === 'course') showPicked(); });
     $$('[name=has]').forEach(r => r.addEventListener('change', () => {
       $$('[data-pick]').forEach(p => { p.hidden = p.dataset.pick !== has(); });
       say('');

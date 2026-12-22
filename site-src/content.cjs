@@ -58,6 +58,9 @@ module.exports = {
       sample: { confirmed: false, price: 240000, days: 10, schedule: 'Өдөр · Амралтын өдөр', next: '2026-11-29', materials: 'Багтсан' }
     }
   ],
+  // Courses offered in the registration form only (owner request 2026-12-22): no page, price or description until THE RISE
+  // gives them. Same names as RISE_COURSES in rise-real.js.
+  signupOnly: ['Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав', 'Нягтлан', 'Гагнуур'],
   // Shared policy lines shown on course pages.
   policy: {
     sample: { confirmed: false, installments: '2 удаа (50% / 50%)', requirements: '18-аас дээш нас, иргэний үнэмлэх' }

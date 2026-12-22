@@ -36,31 +36,28 @@ assert.equal(st.waiting, 50000);
 const sql = read('supabase/migrations/2026-12-13-two-branches.sql'), schema = read('supabase/schema.sql').replace(/\r\n/g, '\n');
 assert.ok(/update public\.branches set active = false where id = 3/.test(sql) && /where b\.id = p_branch and b\.active/.test(sql) && /from public\.branches b where b\.active/.test(sql));
 assert.ok(/revoke execute on function public\.team_ranking\(date, date\) from public, anon/.test(sql));
-// register_web and crm_stats were replaced later (2026-12-17 signup limits, payment approval): compare with the newest text
+// functions are replaced by later migrations: schema.sql must hold the text of the newest migration that has them
 const limits = read('supabase/migrations/2026-12-17-web-signup-limits.sql').replace(/\r\n/g, '\n');
-const approval = read('supabase/migrations/2026-12-17-payment-approval.sql').replace(/\r\n/g, '\n');
-for (const [name, text] of [['private.sync_channels', sql], ['public.register_web', limits], ['public.submit_web_lead', limits], ['private.web_signup_gate', limits], ['public.crm_stats', approval],
-  ['private.student_payments_before_insert', approval], ['private.leads_pay_approval', approval], ['public.pending_payments', approval], ['public.approve_payment', approval]]) {
-  const cut = t => { const a = t.indexOf('create or replace function ' + name); return a < 0 ? '' : t.slice(a, t.indexOf('end $$;', a)); };
-  assert.ok(cut(text).length > 200 && cut(text) === cut(schema), name + ' is the same in schema.sql and the migration');
-}
+const migrations = fs.readdirSync(path.join(__dirname, '../supabase/migrations')).sort().map(f => read('supabase/migrations/' + f).replace(/\r\n/g, '\n'));
+const newest = text => migrations.filter(f => f.includes(text)).at(-1) || '';
+const same = name => { const head = 'create or replace function ' + name, cut = t => { const a = t.indexOf(head); return a < 0 ? '' : t.slice(a, t.indexOf('end $$;', a)); };
+  assert.ok(cut(newest(head)).length > 200 && cut(newest(head)) === cut(schema), name + ' is the same in schema.sql and its newest migration'); };
+['private.sync_channels', 'public.register_web', 'public.submit_web_lead', 'private.web_signup_gate', 'public.crm_stats', 'private.student_payments_before_insert', 'private.leads_pay_approval',
+  'public.pending_payments', 'public.approve_payment', 'private.leads_credit_guard', 'private.lead_payments_sync', 'public.record_lead_payment', 'public.delete_lead_payment', 'public.offboard_staff', 'public.push_notes'].forEach(same);
+const approval = newest('create or replace view private.income');
 { const view = t => { const a = t.indexOf('create or replace view private.income'); return t.slice(a, t.indexOf(';', a)); };
   assert.ok(view(approval) === view(schema) && /p\.approval = 'approved'/.test(view(schema)) && /l\.pay_approval = 'approved'/.test(view(schema)), 'income counts approved money only'); }
 assert.ok(/perform private\.web_signup_gate\(\);/.test(limits) && /'10 minutes'\) >= 3/.test(limits) && /'1 hour'\) >= 100/.test(limits), 'website registrations are limited per address and site-wide');
 const income = read('supabase/migrations/2026-12-13-class-income.sql').replace(/\r\n/g, '\n');
 const daily = read('supabase/migrations/2026-12-14-daily-work.sql').replace(/\r\n/g, '\n');
-for (const name of ['private.leads_before_write', 'public.add_student', 'public.update_student', 'public.student_home', 'public.save_certificate', 'private.staff_file(']) {
-  const cut = t => { const a = t.indexOf('create or replace function ' + name); return t.slice(a, t.indexOf('end $$;', a)); };
-  assert.ok(cut(daily).length > 200 && cut(daily) === cut(schema), name + ' is the same in schema.sql and the daily work migration');
-}
+['private.leads_before_write', 'public.add_student', 'public.update_student', 'public.student_home', 'public.save_certificate', 'private.staff_file('].forEach(same);
 assert.ok(/paid_on > private\.ub_today\(\)/.test(daily) && /Төлсөн огноо/.test(read('manager-crm.js')) && /p_paid_on: f\.paid_on\.value/.test(read('manager-classes.js')), 'the paid day is asked and checked');
 assert.ok(/const markRead = cid => RISE\.sb\.rpc\('mark_read'[^;]*\.then\(/.test(read('employee-side-chat.js')), 'read marks are really sent');
 for (const name of ['public.team_ranking']) {
   const cut = t => { const a = t.indexOf('create or replace function ' + name); return t.slice(a, t.indexOf('end $$;', a)); };
   assert.ok(cut(income).length > 200 && cut(income) === cut(schema), name + ' is the same in schema.sql and the income migration');
 }
-// the view was replaced on 2026-12-17 (approved money only): the newest text is the one schema.sql must hold
-const approvalSql = read('supabase/migrations/2026-12-17-payment-approval.sql').replace(/\r\n/g, '\n');
-const view = approvalSql.slice(approvalSql.indexOf('create or replace view private.income'), approvalSql.indexOf('-- CRM figures for leaders'));
+// the income view: schema.sql holds the newest text, balance payments (2026-12-22) included
+const view = approval.slice(approval.indexOf('create or replace view private.income'), approval.indexOf('revoke all on private.income') + 'revoke all on private.income from public, anon, authenticated;'.length);
 assert.ok(schema.includes(view.trim()) && /not exists \(select 1 from public\.students s where s\.lead_id = l\.id\)/.test(view) && /revoke all on private\.income from public, anon, authenticated/.test(view), 'the server counts each payment once and keeps the view closed');
 console.log('PASS: real team only, own-account cache, markup-free names, two branches, protected leaderboard');

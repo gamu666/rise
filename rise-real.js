@@ -7,6 +7,13 @@
 // Approval (owner request 2026-12-17): only money a leader approved counts (approval / pay_approval = 'approved'); a
 // payment still waiting, or rejected, is kept aside in `waiting` and adds to no total. Rows from before the approval
 // columns existed have none and count as before.
+// The courses every staff form offers (Харилцагч, Анги). One person may take two: leads.course then holds both names
+// joined with « + » (owner request 2026-12-22).
+window.RISE_COURSES = {
+  list: ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав', 'Нягтлан', 'Гагнуур'],
+  split: v => String(v || '').split(' + ').map(x => x.trim()).filter(Boolean),
+  join: list => [...new Set(list.filter(Boolean))].join(' + ')
+};
 (() => {
   if (!window.RISE) return;
   const KEY = 'rise-real-v1', ZONE = 'Asia/Ulaanbaatar';
@@ -14,51 +21,59 @@
   const initial = name => ((String(name || '').trim().split(/\s+/).at(-1) || '?')[0] || '?').toUpperCase();
   // Names arrive from the public registration form and other screens put them into markup, so markup characters go here.
   const clean = v => String(v ?? '').replace(/[<>&"'`]/g, '').trim();
-  // l: the lead, if there is one; s: the registered student with their classes and payments, if there is one.
-  const toStudent = (l, s = null) => {
+  // l: the lead, if there is one; s: the registered student with their classes and payments, if there is one; later: the
+  // balance payments of a lead that is in no class yet (lead_payments).
+  const toStudent = (l, s = null, later = []) => {
     // someone entered later than they paid (an old student) joined on the day of the first payment
     const first = (s?.payments || []).map(p => p.paid_on + 'T12:00:00+08:00').sort()[0], joined = s?.created_at, earlier = first && joined && Date.parse(first) < Date.parse(joined) ? first : joined;
     const at = l?.enrolled_at || earlier || l?.created_at, name = clean(s?.name || l?.name) || 'Нэргүй';
     const list = (s?.classes || []).map(c => ({ groupId: c.group_id, certificate: c.certificate || null, course: clean(c.course) || '—', registered: ymd(l?.enrolled_at || c.joined_at || at), ends: c.ends ? String(c.ends).replaceAll('-', '.') : '', group: clean(c.name) }))
       .sort((a, b) => b.registered.localeCompare(a.registered));
+    // two courses chosen at enrolment, no class yet: both are listed
+    const chosen = s ? [] : clean(l.course).split(' + ').filter(Boolean);
+    if (chosen.length > 1) list.push(...chosen.map(course => ({ groupId: null, certificate: null, course, registered: ymd(at), ends: '', group: '' })));
     // a payment has a date, not a time: the time it was recorded is shown when that was the same day
     const ok = state => (state ?? 'approved') === 'approved';
-    const approved = s ? (s.payments || []).filter(p => ok(p.approval)).map(p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00', credit: p.credited_to }))
-      : Number(l.amount) > 0 && ok(l.pay_approval) ? [{ amount: Number(l.amount), recordedAt: at, credit: l.credited_to }] : [];
+    const row = p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00', credit: p.credited_to });
+    const approved = s ? (s.payments || []).filter(p => ok(p.approval)).map(row)
+      : (Number(l.amount) > 0 && ok(l.pay_approval) ? [{ amount: Number(l.amount), recordedAt: at, credit: l.credited_to }] : []).concat(later.filter(p => ok(p.approval)).map(row));
     // Money taken by someone who has since left the job stays their income (owner, 2026-12-18): it still counts as paid
     // for the student, but not in the new manager's income lists, which all read `payments`.
     const owner = s ? s.manager_id : l?.owner_id;
     const payments = approved.filter(p => !p.credit || p.credit === owner).map(({ credit, ...p }) => p);
     const waiting = s ? (s.payments || []).filter(p => !ok(p.approval)).reduce((n, p) => n + Number(p.amount), 0)
-      : Number(l.amount) > 0 && !ok(l.pay_approval) ? Number(l.amount) : 0;
+      : (Number(l.amount) > 0 && !ok(l.pay_approval) ? Number(l.amount) : 0) + later.filter(p => p.approval === 'pending').reduce((n, p) => n + Number(p.amount), 0);
     const paid = approved.reduce((n, p) => n + p.amount, 0);
     // someone who left a class owes nothing more there
-    const total = s ? Math.max(paid, (s.classes || []).filter(c => c.status !== 'left').reduce((n, c) => n + Number(c.fee || 0), 0)) : paid;
+    const total = s ? Math.max(paid, (s.classes || []).filter(c => c.status !== 'left').reduce((n, c) => n + Number(c.fee || 0), 0))
+      : Number(l.balance) > 0 || later.length ? paid + waiting + Number(l.balance || 0) : paid; // prepaid: what is still owed counts in the total
     return { id: l ? 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase() : String(s.login).toUpperCase(), leadId: l?.id || null, name, initial: initial(name),
       studentId: s?.id || null, groupId: list[0]?.groupId || null, certificate: list[0]?.certificate || null, course: list[0]?.course || clean(l?.course) || '—', registered: ymd(at), enrolledAt: at, ends: list[0]?.ends || '', total, paid, status: 'Суралцаж байгаа', group: list[0]?.group || '',
       phone: clean(s?.phone || l?.phone), rd: '', payments, waiting, ...(list.length > 1 ? { enrollments: list } : {}) };
   };
   // Everyone this account may see, one row per person: who is responsible, the branch and the mapped student.
-  const enrolments = ({ leads, registered, members, groups, payments, methods, certificates = [] }) => {
+  const enrolments = ({ leads, registered, members, groups, payments, methods, certificates = [], leadPayments = [] }) => {
     const group = new Map(groups.map(g => [g.id, g])), byLead = new Map(), of = (rows, id) => rows.filter(r => r.student_id === id);
     const full = registered.map(s => ({ ...s, classes: of(members, s.id).map(m => ({ ...group.get(m.group_id), group_id: m.group_id, certificate: certificates.find(c => c.group_id === m.group_id && c.student_id === s.id) || null, fee: m.fee, status: m.status, joined_at: m.joined_at })),
       payments: of(payments, s.id).map(p => ({ ...p, method: methods[p.method] || methods.other })) }));
     full.forEach(s => { if (s.lead_id) byLead.set(s.lead_id, s); });
-    const lead = new Map(leads.map(l => [l.id, l]));
+    const lead = new Map(leads.map(l => [l.id, l])), later = new Map();
+    leadPayments.forEach(p => { if (!later.has(p.lead_id)) later.set(p.lead_id, []); later.get(p.lead_id).push({ ...p, method: methods[p.method] || methods.other }); });
     return [...full.map(s => ({ owner: s.manager_id, branch: s.branch_id, student: toStudent(lead.get(s.lead_id) || null, s) })),
-      ...leads.filter(l => !byLead.has(l.id)).map(l => ({ owner: l.owner_id, branch: l.branch_id, student: toStudent(l) }))]
+      ...leads.filter(l => !byLead.has(l.id)).map(l => ({ owner: l.owner_id, branch: l.branch_id, student: toStudent(l, null, later.get(l.id)) }))]
       .sort((a, b) => String(b.student.enrolledAt).localeCompare(String(a.student.enrolledAt)));
   };
   async function loadRows() {
     const { pull, METHODS } = RISE_CLASSES, sb = RISE.sb;
-    const [leads, registered, members, groups, payments, certificates] = await Promise.all([
+    const [leads, registered, members, groups, payments, certificates, leadPayments] = await Promise.all([
       pull(() => sb.from('leads').select('*').eq('status', 'enrolled').order('enrolled_at', { ascending: false }).order('id')),
       pull(() => sb.from('students').select('id,lead_id,login,name,phone,branch_id,manager_id,created_at').order('id')),
       pull(() => sb.from('class_members').select('group_id,student_id,status,fee,joined_at').order('student_id').order('group_id')),
       pull(() => sb.from('class_groups').select('id,name,course,ends').order('id')),
       pull(() => sb.from('student_payments').select('*').order('paid_on').order('id')),
-      pull(() => sb.from('certificate_orders').select('group_id,student_id,status,fee').order('student_id').order('group_id'))]);
-    return enrolments({ leads, registered, members, groups, payments, certificates, methods: METHODS });
+      pull(() => sb.from('certificate_orders').select('group_id,student_id,status,fee').order('student_id').order('group_id')),
+      RISE_CLASSES.leadPayments()]);
+    return enrolments({ leads, registered, members, groups, payments, certificates, leadPayments, methods: METHODS });
   }
   // Leaders also get their team: active lower positions of their branch (the general director: everyone) with each
   // person's enrolments. manager-team-demo.js hands it to Манай баг, Зорилго, Сурагчид and Багийн амжилт.

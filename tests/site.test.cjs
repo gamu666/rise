@@ -12,7 +12,7 @@ for (const c of C.courses) {
   const html = fs.readFileSync(file, 'utf8');
   const title = /<title>(.*?)<\/title>/.exec(html)[1];
   assert.ok(!titles.has(title), 'duplicate title ' + title); titles.add(title);
-  assert.ok(html.includes(`<input type="radio" name="course" value="${c.slug}" data-name="${c.name}" checked>`), c.slug + ' form preselects its course');
+  assert.ok(html.includes(`<input type="checkbox" name="course" value="${c.slug}" data-name="${c.name}" checked>`), c.slug + ' form preselects its course');
   assert.ok(html.includes(`data-page="${c.slug}">`), c.slug + ' page names itself for the website counter');
   assert.ok(home.includes(`surgalt/${c.slug}.html`), 'home links to ' + c.slug);
   // Unconfirmed sample values must stay marked so they cannot be mistaken for confirmed data.

@@ -33,7 +33,7 @@ const ICON = {
 const svg = (name, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${extra}>${ICON[name]}</svg>`;
 const closeX = `<button class="x" type="button" data-close aria-label="Хаах"><svg viewBox="0 0 12 12">${ICON.x}</svg></button>`;
 
-const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус'];
+const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав', 'Нягтлан', 'Гагнуур'];
 const SOURCES = { facebook: 'Facebook', messenger: 'Messenger', instagram: 'Instagram', web: 'Вэб сайт', phone: 'Утас', walk_in: 'Биеэр ирсэн', referral: 'Танилаар', other: 'Бусад' };
 const LSTATUS = { new: ['Шинэ', 'info'], contacted: ['Холбогдсон', ''], interested: ['Сонирхсон', 'warn'], enrolled: ['Элссэн', 'ok'], lost: ['Татгалзсан', 'bad'] };
 
@@ -425,7 +425,7 @@ function leadForm(l) {
     <form id="lead-form">
       <div class="row"><label class="field"><span>Нэр</span><input class="input" name="name" required maxlength="120" value="${esc(l?.name)}"></label>
       <label class="field"><span>Утас</span><input class="input" name="phone" inputmode="tel" maxlength="20" value="${esc(l?.phone)}" placeholder="8 оронтой"></label></div>
-      <div class="row"><label class="field"><span>Сургалт</span><select class="input" name="course"><option value="">Сонгоогүй</option>${COURSES.map(c => `<option ${l?.course === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      <div class="row"><label class="field"><span>Сургалт</span><select class="input" name="course"><option value="">Сонгоогүй</option>${COURSES.concat(l?.course && !COURSES.includes(l.course) ? [l.course] : []).map(c => `<option ${l?.course === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
       <label class="field"><span>Эх сурвалж</span><select class="input" name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
       <div class="row"><label class="field"><span>Төлөв</span><select class="input" name="status">${Object.entries(LSTATUS).map(([k, v]) => `<option value="${k}" ${(l?.status || 'new') === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <label class="field"><span>Төлбөр (элссэн бол)</span><input class="input" name="amount" type="number" min="0" step="1000" value="${esc(l?.amount ?? '')}" placeholder="₮"></label></div>

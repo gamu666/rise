@@ -687,11 +687,25 @@ create trigger leads_before_write before insert or update on public.leads
 -- Whose income an enrolment amount is when that is not the lead's current owner: set only by offboard_staff (someone left
 -- the job and their leads went to others, 2026-12-18). Staff can neither set nor change it.
 alter table public.leads add column if not exists credited_to uuid references public.profiles (id) on delete set null;
+-- Prepayment and balance (owner request 2026-12-22, migrations/2026-12-22-lead-balance.sql): amount is what was paid at
+-- enrolment, balance what is still owed, balance_due the promised day. balance_paid (approved lead_payments) is kept by
+-- the server only.
+alter table public.leads add column if not exists balance numeric(12, 0) check (balance is null or balance >= 0);
+alter table public.leads add column if not exists balance_due date;
+alter table public.leads add column if not exists balance_paid numeric(12, 0) not null default 0;
 create or replace function private.leads_credit_guard() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is not null and coalesce(current_setting('rise.offboard', true), '') <> 'on' then
     new.credited_to := case when tg_op = 'UPDATE' then old.credited_to end;
+  end if;
+  if auth.uid() is not null and coalesce(current_setting('rise.balance', true), '') <> 'on' then
+    new.balance_paid := case when tg_op = 'UPDATE' then old.balance_paid else 0 end;
+    -- in a class the fee and the balance live there (class_members, student_payments)
+    if tg_op = 'UPDATE' and new.balance > 0 and new.balance is distinct from old.balance
+       and exists (select 1 from public.students s where s.lead_id = new.id) then
+      raise exception 'Энэ хүн ангид бүртгэгдсэн. Үлдэгдлийг Анги хэсэгт бүртгэнэ үү.';
+    end if;
   end if;
   return new;
 end $$;
@@ -1491,6 +1505,32 @@ create index if not exists student_payments_pending_idx on public.student_paymen
 -- Payments change only through functions, so staff cannot set it.
 alter table public.student_payments add column if not exists credited_to uuid references public.profiles (id) on delete set null;
 
+-- ───────────── balance payments of an enrolled person who is in no class yet (owner request 2026-12-22): the prepayment is
+-- leads.amount on its own day; each later part is a row here with its own day and approval. add_student moves the rows into
+-- student_payments, so the same money is never counted twice. Written only by the functions below.
+create table if not exists public.lead_payments (
+  id uuid primary key default gen_random_uuid(),
+  lead_id uuid not null references public.leads (id) on delete cascade,
+  amount numeric(12, 0) not null check (amount > 0),
+  paid_on date not null,
+  method text not null check (method in ('transfer', 'cash', 'card', 'qpay', 'loan', 'other')),
+  recorded_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  approval text not null default 'pending' check (approval in ('pending', 'approved', 'rejected')),
+  approved_by uuid references public.profiles (id) on delete set null,
+  approved_at timestamptz,
+  reject_reason text check (reject_reason is null or char_length(reject_reason) <= 200),
+  credited_to uuid references public.profiles (id) on delete set null
+);
+create index if not exists lead_payments_lead_idx on public.lead_payments (lead_id);
+alter table public.lead_payments enable row level security;
+-- whoever sees the lead sees its payments (the leads policies apply inside this check)
+drop policy if exists lead_payments_read on public.lead_payments;
+create policy lead_payments_read on public.lead_payments for select to authenticated
+  using (exists (select 1 from public.leads l where l.id = lead_id));
+revoke insert, update, delete, truncate on public.lead_payments from authenticated;
+revoke all on public.lead_payments from anon;
+
 -- Income, one row per approved payment. A person in a class counts with the payments recorded there, everyone else with the amount
 -- typed when the lead was marked Элссэн, so the same money is never counted twice. Only functions read this view.
 -- Money taken by someone who later left the job stays theirs (credited_to, 2026-12-18).
@@ -1499,6 +1539,10 @@ create or replace view private.income as
     from public.leads l
    where l.status = 'enrolled' and l.amount > 0 and l.pay_approval = 'approved'
      and not exists (select 1 from public.students s where s.lead_id = l.id)
+  union all
+  select coalesce(p.credited_to, l.owner_id), l.branch_id, p.amount, p.paid_on
+    from public.lead_payments p join public.leads l on l.id = p.lead_id
+   where l.status = 'enrolled' and p.approval = 'approved'
   union all
   select coalesce(p.credited_to, s.manager_id), s.branch_id, p.amount, p.paid_on
     from public.student_payments p join public.students s on s.id = p.student_id
@@ -1863,6 +1907,22 @@ begin
             coalesce(p_paid_on, case when p_paid = l.amount then (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date end, private.ub_today()),
             p_method, auth.uid());
   end if;
+  if p_lead is not null then
+    -- balance payments made before the class come along with their own day and approval; the class keeps the balance from here
+    if p_fee < coalesce(p_paid, 0) + (select coalesce(sum(p.amount), 0) from public.lead_payments p where p.lead_id = p_lead and p.approval <> 'rejected') then
+      raise exception 'Төлсөн дүн нийт төлбөрөөс их байна.';
+    end if;
+    perform set_config('rise.pay_ok', 'on', true);
+    insert into public.student_payments (group_id, student_id, amount, paid_on, method, recorded_by, created_at, approval, approved_by, approved_at, reject_reason, credited_to)
+    select g.id, v_sid, p.amount, p.paid_on, p.method, p.recorded_by, p.created_at, p.approval, p.approved_by, p.approved_at, p.reject_reason, p.credited_to
+      from public.lead_payments p where p.lead_id = p_lead;
+    perform set_config('rise.pay_ok', 'off', true);
+    delete from public.lead_payments where lead_id = p_lead;
+    perform set_config('rise.balance', 'on', true);
+    update public.leads set balance = null, balance_due = null, balance_paid = 0
+     where id = p_lead and (balance is not null or balance_due is not null or balance_paid <> 0);
+    perform set_config('rise.balance', 'off', true);
+  end if;
   return jsonb_build_object('id', v_sid, 'login', v_login, 'password', v_pwd);
 end $$;
 
@@ -2179,6 +2239,12 @@ begin
   end if;
   if (select m.fee from public.class_members m where m.group_id = p_group and m.student_id = p_student)
      > (select coalesce(sum(p.amount), 0) from public.student_payments p where p.group_id = p_group and p.student_id = p_student and p.approval <> 'rejected') then
+    raise exception 'Сургалтын төлбөр дутуу байна.';
+  end if;
+  -- the second course of a two-course enrolment has fee 0: its price is inside the first class (2026-12-22)
+  if exists (select 1 from public.class_members m where m.group_id = p_group and m.student_id = p_student and m.fee = 0)
+     and exists (select 1 from public.class_members m where m.student_id = p_student and m.group_id <> p_group and m.status <> 'left'
+                   and m.fee > (select coalesce(sum(p.amount), 0) from public.student_payments p where p.group_id = m.group_id and p.student_id = p_student and p.approval <> 'rejected')) then
     raise exception 'Сургалтын төлбөр дутуу байна.';
   end if;
   if p_paid_on is null or p_paid_on > private.ub_today() then raise exception 'Төлсөн огноогоо шалгана уу.'; end if;
@@ -2506,10 +2572,18 @@ begin
     select jsonb_build_object('kind', 'lead', 'id', l.id, 'name', l.name, 'course', l.course, 'amount', l.amount,
              'paid_on', (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date, 'method', null,
              'manager', o.display_name, 'branch', b.name, 'branch_id', l.branch_id, 'created_at', l.updated_at,
-             'state', l.pay_approval, 'reason', l.pay_reject_reason) x
+             'state', l.pay_approval, 'reason', l.pay_reject_reason, 'balance', l.balance) x
       from public.leads l left join public.profiles o on o.id = l.owner_id left join public.branches b on b.id = l.branch_id
      where l.status = 'enrolled' and l.amount > 0 and l.pay_approval <> 'approved' and private.can_approve(l.branch_id)
        and not exists (select 1 from public.students s where s.lead_id = l.id)
+    union all
+    select jsonb_build_object('kind', 'lead_payment', 'id', p.id, 'name', l.name, 'course', l.course, 'amount', p.amount,
+             'paid_on', p.paid_on, 'method', p.method, 'manager', coalesce(o.display_name, r.display_name),
+             'branch', b.name, 'branch_id', l.branch_id, 'created_at', p.created_at, 'state', p.approval, 'reason', p.reject_reason, 'balance', l.balance)
+      from public.lead_payments p join public.leads l on l.id = p.lead_id
+      left join public.profiles o on o.id = l.owner_id left join public.profiles r on r.id = p.recorded_by
+      left join public.branches b on b.id = l.branch_id
+     where l.status = 'enrolled' and p.approval <> 'approved' and private.can_approve(l.branch_id)
     union all
     select jsonb_build_object('kind', 'payment', 'id', p.id, 'name', s.name, 'course', g.name, 'amount', p.amount,
              'paid_on', p.paid_on, 'method', p.method, 'manager', coalesce(o.display_name, r.display_name),
@@ -2521,7 +2595,8 @@ begin
     limit 500) t), '[]'::jsonb);
 end $$;
 
--- Approve (p_ok true) or reject with a reason (p_ok false) one payment. p_kind: 'lead' (enrolment amount) or 'payment'.
+-- Approve (p_ok true) or reject with a reason (p_ok false) one payment. p_kind: 'lead' (enrolment amount), 'lead_payment'
+-- (balance paid before a class) or 'payment' (class payment).
 create or replace function public.approve_payment(p_kind text, p_id uuid, p_ok boolean, p_reason text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_reason text := nullif(btrim(coalesce(p_reason, '')), '');
@@ -2532,6 +2607,11 @@ begin
     update public.leads l set pay_approval = case when p_ok then 'approved' else 'rejected' end,
            pay_approved_by = auth.uid(), pay_approved_at = now(), pay_reject_reason = case when p_ok then null else left(v_reason, 200) end
      where l.id = p_id and l.status = 'enrolled' and private.can_approve(l.branch_id);
+  elsif p_kind = 'lead_payment' then
+    update public.lead_payments p set approval = case when p_ok then 'approved' else 'rejected' end,
+           approved_by = auth.uid(), approved_at = now(), reject_reason = case when p_ok then null else left(v_reason, 200) end
+      from public.leads l
+     where p.id = p_id and l.id = p.lead_id and private.can_approve(l.branch_id);
   elsif p_kind = 'payment' then
     update public.student_payments p set approval = case when p_ok then 'approved' else 'rejected' end,
            approved_by = auth.uid(), approved_at = now(), reject_reason = case when p_ok then null else left(v_reason, 200) end
@@ -2547,6 +2627,61 @@ end $$;
 
 revoke execute on function public.pending_payments(), public.approve_payment(text, uuid, boolean, text) from public, anon;
 grant execute on function public.pending_payments(), public.approve_payment(text, uuid, boolean, text) to authenticated;
+
+-- ───────────── balance payments (owner request 2026-12-22)
+-- leads.balance goes down with every payment that is not refused, and comes back when one is refused or removed.
+create or replace function private.lead_payments_sync() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_lead uuid := case when tg_op = 'DELETE' then old.lead_id else new.lead_id end;
+  v_was numeric := 0; v_is numeric := 0;
+begin
+  if tg_op <> 'INSERT' and old.approval <> 'rejected' then v_was := old.amount; end if;
+  if tg_op <> 'DELETE' and new.approval <> 'rejected' then v_is := new.amount; end if;
+  perform set_config('rise.balance', 'on', true);
+  update public.leads l set balance = greatest(0, coalesce(l.balance, 0) + v_was - v_is),
+         balance_paid = (select coalesce(sum(p.amount), 0) from public.lead_payments p where p.lead_id = v_lead and p.approval = 'approved')
+   where l.id = v_lead;
+  perform set_config('rise.balance', 'off', true);
+  return null;
+end $$;
+drop trigger if exists lead_payments_sync on public.lead_payments;
+create trigger lead_payments_sync after insert or delete or update of approval, amount on public.lead_payments
+  for each row execute function private.lead_payments_sync();
+
+create or replace function public.record_lead_payment(p_lead uuid, p_amount numeric, p_day date, p_method text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare l public.leads; r public.lead_payments; v_ok boolean;
+begin
+  -- the lead row is locked, so two people recording at the same moment cannot both pass the balance check
+  select * into l from public.leads x where x.id = p_lead and (x.owner_id = auth.uid() or private.can_see_branch(x.branch_id)) for update;
+  if l.id is null or coalesce(private.me_level(), 0) < 1 then raise exception 'Энэ хүний төлбөрийг бүртгэх эрхгүй.'; end if;
+  if l.status <> 'enrolled' then raise exception 'Үлдэгдэл төлбөрийг элссэн хүнд бүртгэнэ.'; end if;
+  if exists (select 1 from public.students s where s.lead_id = p_lead) then raise exception 'Энэ хүн ангид бүртгэгдсэн. Төлбөрийг Анги хэсэгт бүртгэнэ үү.'; end if;
+  if p_day is null or p_day > private.ub_today() then raise exception 'Төлсөн огноогоо шалгана уу.'; end if;
+  if p_amount is null or p_amount <= 0 then raise exception 'Төлбөрийн дүнгээ шалгана уу.'; end if;
+  if p_amount > coalesce(l.balance, 0) then
+    raise exception '%', case when coalesce(l.balance, 0) = 0 then 'Төлбөр бүрэн төлөгдсөн байна.'
+                              else 'Үлдэгдэл ' || private.money(l.balance) || ' байна. Дүнгээ шалгана уу.' end;
+  end if;
+  v_ok := private.can_approve(l.branch_id);
+  insert into public.lead_payments (lead_id, amount, paid_on, method, recorded_by, approval, approved_by, approved_at)
+  values (p_lead, p_amount, p_day, p_method, auth.uid(), case when v_ok then 'approved' else 'pending' end,
+          case when v_ok then auth.uid() end, case when v_ok then now() end) returning * into r;
+  select * into l from public.leads x where x.id = p_lead;
+  return jsonb_build_object('lead', to_jsonb(l), 'payment', to_jsonb(r));
+end $$;
+
+-- A wrong entry is removed by a leader, as with class payments.
+create or replace function public.delete_lead_payment(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.lead_payments p using public.leads l
+   where p.id = p_id and l.id = p.lead_id and private.can_see_branch(l.branch_id);
+  if not found then raise exception 'Буруу бүртгэсэн төлбөрийг зөвхөн удирдлага устгана.'; end if;
+end $$;
+revoke execute on function public.record_lead_payment(uuid, numeric, date, text), public.delete_lead_payment(uuid) from public, anon;
+grant execute on function public.record_lead_payment(uuid, numeric, date, text), public.delete_lead_payment(uuid) to authenticated;
 
 
 -- 2026-12-17: two-step sign-in (password + 6-digit code from an authenticator app) for leaders.
@@ -2931,6 +3066,8 @@ begin
   -- income already taken stays with the person who took it
   update public.student_payments p set credited_to = p_user
     from public.students s where s.id = p.student_id and s.manager_id = p_user and p.credited_to is null;
+  update public.lead_payments p set credited_to = p_user
+    from public.leads l where l.id = p.lead_id and l.owner_id = p_user and p.credited_to is null;
   update public.leads set credited_to = p_user where owner_id = p_user and status = 'enrolled' and credited_to is null;
 
   for m in select * from jsonb_array_elements(coalesce(p_moves, '[]'::jsonb)) loop
@@ -3137,7 +3274,7 @@ declare
   workday boolean := extract(isodow from today) < 7
     and to_char(today, 'MM-DD') <> all ('{01-01,03-08,06-01,07-11,07-12,07-13,07-14,07-15,11-26,12-29}');
   out jsonb := '[]';
-  l public.leads; p public.student_payments; r public.leave_requests;
+  l public.leads; p public.student_payments; lp public.lead_payments; r public.leave_requests;
   who text; b record; n int; s numeric; txt text; ids uuid[];
 begin
   if p_kind = 'pay_lead' then
@@ -3148,6 +3285,15 @@ begin
       'title', 'Төлбөр батлах', 'body', concat_ws(' · ', nullif(who, ''), l.name, private.money(l.amount)), 'tag', 'pay-' || l.id));
 
   elsif p_kind = 'pay_class' then
+    -- the same kind carries a balance paid before a class (lead_payments), so push-send needs no new version
+    select * into lp from public.lead_payments where id = p_ref::uuid;
+    if found then
+      if lp.approval <> 'pending' or lp.created_at < now() - interval '10 minutes' then return out; end if;
+      select x.name, x.branch_id, private.short_name(pr.display_name) into txt, n, who
+        from public.leads x left join public.profiles pr on pr.id = lp.recorded_by where x.id = lp.lead_id;
+      return jsonb_build_array(jsonb_build_object('users', to_jsonb(array_remove(private.pay_deciders(n::smallint), lp.recorded_by)),
+        'title', 'Төлбөр батлах', 'body', concat_ws(' · ', nullif(who, ''), txt, 'үлдэгдэл төлбөр ' || private.money(lp.amount)), 'tag', 'pay-' || lp.id));
+    end if;
     select * into p from public.student_payments where id = p_ref::uuid;
     if not found or p.approval <> 'pending' or p.created_at < now() - interval '10 minutes' then return out; end if;
     select s.name, s.branch_id, private.short_name(pr.display_name) into txt, n, who
@@ -3175,6 +3321,7 @@ begin
                  where pf.active and not pf.hidden and pf.level < 4 and coalesce(br.active, true)),
        came as (select count(*) c from public.attendance a join staff on staff.id = a.user_id where a.day = today and a.check_in is not null),
        wp as (select (select count(*) from public.leads where status = 'enrolled' and pay_approval = 'pending')
+                   + (select count(*) from public.lead_payments where approval = 'pending')
                    + (select count(*) from public.student_payments where approval = 'pending') c),
        wl as (select count(*) c from public.leave_requests where status = 'pending')
   select concat('Өчигдөр: орлого ', private.money(yi.s), ', ', nl.c, ' шинэ харилцагч, ', ne.c, ' элсэлт. ',
@@ -3210,7 +3357,10 @@ begin
        where ld.status = 'enrolled' and ld.pay_approval = 'pending' and ld.updated_at < now() - interval '24 hours'
       union all
       select private.pay_deciders(st.branch_id), sp.amount from public.student_payments sp join public.students st on st.id = sp.student_id
-       where sp.approval = 'pending' and sp.created_at < now() - interval '24 hours') x
+       where sp.approval = 'pending' and sp.created_at < now() - interval '24 hours'
+      union all
+      select private.pay_deciders(ld.branch_id), bp.amount from public.lead_payments bp join public.leads ld on ld.id = bp.lead_id
+       where ld.status = 'enrolled' and bp.approval = 'pending' and bp.created_at < now() - interval '24 hours') x
     group by x.users
   loop
     out := out || jsonb_build_object('users', to_jsonb(b.users), 'title', 'Батлагдаагүй төлбөр',
@@ -3226,12 +3376,17 @@ begin
 
   -- ── 4. unpaid balances, to the responsible manager (Mondays, or any day one is past due)
   for b in
-    select st.manager_id, count(*) c, sum(m.fee - coalesce(pd.s, 0)) s, count(*) filter (where m.due_date <= today) late
+    select x.manager_id, count(*) c, sum(x.owed) s, count(*) filter (where x.due_date <= today) late from (
+    select st.manager_id, m.fee - coalesce(pd.s, 0) owed, m.due_date
       from public.class_members m join public.students st on st.id = m.student_id
       left join lateral (select sum(amount) s from public.student_payments sp
                           where sp.group_id = m.group_id and sp.student_id = m.student_id and sp.approval <> 'rejected') pd on true
      where m.status = 'active' and st.active and st.manager_id is not null and m.fee > coalesce(pd.s, 0)
-     group by st.manager_id
+    union all
+    -- enrolled with a prepayment, in no class yet
+    select ld.owner_id, ld.balance, ld.balance_due from public.leads ld
+     where ld.status = 'enrolled' and ld.balance > 0 and ld.owner_id is not null) x
+     group by x.manager_id
   loop
     if extract(isodow from today) = 1 or b.late > 0 then
       out := out || jsonb_build_object('users', to_jsonb(array[b.manager_id]), 'title', 'Төлбөрийн үлдэгдэл',
@@ -3266,6 +3421,8 @@ begin
 end $$;
 drop trigger if exists student_payments_push on public.student_payments;
 create trigger student_payments_push after insert on public.student_payments for each row execute function private.push_on_class_pay();
+drop trigger if exists lead_payments_push on public.lead_payments;
+create trigger lead_payments_push after insert on public.lead_payments for each row execute function private.push_on_class_pay();
 
 create or replace function private.push_on_leave() returns trigger
 language plpgsql security definer set search_path = '' as $$

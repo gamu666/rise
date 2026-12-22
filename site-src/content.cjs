@@ -27,8 +27,8 @@ module.exports = {
   tracks: [
     { id: 'heavy', name: 'Хүнд машин', full: 'Хүнд машин механизм', image: 'course-dump-truck', imagePos: '45% 45%' },
     { id: 'beauty', name: 'Гоо сайхан', full: 'Гоо сайхан', image: 'course-manicure', imagePos: '55% 50%' },
-    { id: 'trades', name: 'Барилга, засвар', full: 'Барилга, засвар', image: 'safety-hard-hats', imagePos: '50% 50%' },
-    { id: 'finance', name: 'Санхүү, бүртгэл', full: 'Санхүү, бүртгэл', image: 'safety-hard-hats', imagePos: '50% 50%' }
+    { id: 'trades', name: 'Барилга, засвар', full: 'Барилга, засвар', image: 'track-welder', imagePos: '50% 35%' },
+    { id: 'finance', name: 'Санхүү, бүртгэл', full: 'Санхүү, бүртгэл', image: 'track-calculator', imagePos: '50% 60%' }
   ],
   courses: [
     {

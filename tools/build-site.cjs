@@ -41,6 +41,8 @@ const PHOTOS = {
   'course-wheel-loader': [800, 1600, 1600, 1067],
   'course-manicure': [800, 1600, 1600, 1067],
   'course-lash': [800, 1600, 1600, 1067],
+  'track-welder': [800, 1600, 1600, 1029],
+  'track-calculator': [800, 1600, 1600, 1067],
   'practice-operator-cab': [700, 1200, 1200, 1766],
   'safety-hard-hats': [800, 1400, 1400, 933],
   'beauty-lash-artist': [800, 1600, 1600, 1067],

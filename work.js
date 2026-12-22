@@ -293,7 +293,7 @@ function msgHtml(m, prev) {
   if (m.kind === 'task') {
     const t = S.tasks.find(x => x.id === m.task_id);
     const st = !t ? '' : isDone(t) ? '<span class="chip ok">Дууссан</span>' : t.status === 'cancelled' ? '<span class="chip">Цуцлагдсан</span>' : overdue(t) ? '<span class="chip bad">Хоцорсон</span>' : '<span class="chip info">Хийгдэж байна</span>';
-    inner = `<div class="taskmsg"><div class="k">ДААЛГАВАР</div><h4>${esc(m.body)}</h4><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap">${st}${t ? dueChip(t) : ''}</div>
+    inner = `<div class="taskmsg"><div class="k">Даалгавар</div><h4>${esc(m.body)}</h4><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap">${st}${t ? dueChip(t) : ''}</div>
       ${t ? `<div class="actions"><button class="btn sm alt" data-task="${t.id}">Дэлгэрэнгүй</button>${t.assignee === S.me.id && t.status === 'todo' ? `<button class="btn sm" data-tick="${t.id}">Дууссан</button>` : ''}</div>` : ''}</div>`;
   } else inner = `<div class="bubble">${esc(m.body)}</div>`;
   return sep + `<div class="msg ${mine ? 'mine' : ''} ${m.deleted_at ? 'deleted' : ''}" data-mid="${m.id}">${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}</span>` : ''}${inner}<span class="at">${fmtTime(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</span></div>`;

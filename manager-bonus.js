@@ -24,16 +24,18 @@
   const rankOf = name => { try { return JSON.parse(sessionStorage.getItem(window.RISE_REAL?.TEAM_KEY) || 'null')?.team?.find(m => m.name === name)?.rank; } catch { return undefined; } };
   const person = (name, branch, list) => {
     const r = ruleOf(branch), got = income(list), pct = Math.min(100, Math.round(got / r.threshold * 100)), done = got >= r.threshold;
-    return `<div class="bonus-head"><span>САРЫН УРАМШУУЛАЛ</span><strong>${done ? '🎉 ' + money(r.amount) + ' урамшуулал авлаа' : money(r.amount) + ' авахад ' + money(r.threshold - got) + ' дутуу'}</strong></div>
-      <div class="bonus-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(name)} урамшуулалд хүрэх явц"><span style="width:${pct}%"></span></div>
+    return `<div class="bonus-head"><span>Сарын урамшуулал</span><strong>${done ? '🎉 ' + money(r.amount) + ' урамшуулал авлаа' : money(r.amount) + ' авахад ' + money(r.threshold - got) + ' дутуу'}</strong></div>
+      <div class="bonus-track" data-near="${near(done ? 100 : Math.min(99, pct))}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(name)} урамшуулалд хүрэх явц"><span style="width:${pct}%"></span></div>
       <small>${esc(name)} · энэ сар ${money(got)} / ${money(r.threshold)} (${pct}%)</small>`;
   };
+  // how close to the bonus: reached, almost there (80%+), on the way (40%+), just started, nothing yet
+  const near = pct => pct >= 100 ? 'done' : pct >= 80 ? 'close' : pct >= 40 ? 'way' : pct > 0 ? 'start' : 'none';
   const team = rows => {
     const list = rows.filter(m => m.rank === 1).map(m => ({ m, r: ruleOf(m.branch), got: income(m.students) })).sort((a, b) => b.got - a.got);
     if (!list.length) return '';
     const reached = list.filter(x => x.got >= x.r.threshold), r = list[0].r;
-    return `<div class="bonus-head"><span>САРЫН УРАМШУУЛАЛ · ${money(r.threshold)} → ${money(r.amount)}</span><strong>${reached.length} / ${list.length} менежер хүрсэн</strong></div>
-      <div class="bonus-people">${list.map(x => { const pct = Math.min(100, Math.round(x.got / x.r.threshold * 100)); return `<span class="${x.got >= x.r.threshold ? 'done' : ''}" title="${esc(x.m.name)}: ${money(x.got)}">${esc(x.m.name)} <b>${x.got >= x.r.threshold ? '🎉' : pct + '%'}</b></span>`; }).join('')}</div>
+    return `<div class="bonus-head"><span>Сарын урамшуулал <small>${money(r.threshold)} хүрвэл ${money(r.amount)}</small></span><strong>${reached.length} / ${list.length} менежер хүрсэн</strong></div>
+      <div class="bonus-people">${list.map(x => { const pct = Math.min(100, Math.round(x.got / x.r.threshold * 100)); return `<span data-near="${near(x.got >= x.r.threshold ? 100 : Math.min(99, pct))}" title="${esc(x.m.name)}: ${money(x.got)}"><i>${esc(x.m.name)}</i> <b>${x.got >= x.r.threshold ? '🎉 ' : ''}${pct}%</b><u style="--p:${pct}%"></u></span>`; }).join('')}</div>
       <small>Ахлах менежер, удирдлага хамаарахгүй.</small>`;
   };
   function draw() {

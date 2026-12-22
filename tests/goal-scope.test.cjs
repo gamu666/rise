@@ -16,7 +16,7 @@ assert.equal(owner().days.find(x=>x.day===d).count,2,'a payment today by someone
 context.window.RISE_ROLE_SHOW_GOAL('a');assert.equal(owner().managerRows.length,1);assert.equal(owner().selectedManager.id,'a');assert.equal(owner().targets.revenue[0],2000000);assert.equal(stats().pct,50);
 context.window.RISE_ROLE_RETURN_BRANCH();assert.equal(owner().managerRows.length,3,'back returns to where the leader came from (all branches)');
 vm.runInContext("goalOwner='branch:0'",context);context.window.RISE_ROLE_SHOW_GOAL('a');assert.equal(owner().days.find(x=>x.day===d).tasks,1,'finished tasks of the person count on their day');context.window.RISE_ROLE_RETURN_BRANCH();assert.equal(owner().managerRows.length,2);assert.equal(owner().targets.revenue[0],3000000);assert.equal(stats().pct,50);
-assert.ok(goalSource.includes('ownerContext.targets?.[metric]?.[i]||target'));assert.ok(goalSource.includes('goal-payment-records'));assert.ok(source.includes('choices=level===4?branchChoices:'));
+assert.ok(goalSource.includes('ownerContext.targets?.[metric]?.[i]||('));assert.ok(goalSource.includes('goal-payment-records'));assert.ok(source.includes('choices=level===4?branchChoices:'));
 // the general director's Сурагчид lists managers with their income (the hook it calls is defined) and opens their goal detail
 assert.ok(directorSource.includes('window.RISE_DIRECTOR_STUDENT_SUMMARY=()=>'));assert.ok(directorSource.includes("row.onclick=()=>window.RISE_ROLE_SHOW_GOAL?.(m.id)"));
 // a branch director opens on the branch total, drills into one manager and comes back with one button (2026-12-14)

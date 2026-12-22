@@ -161,7 +161,7 @@
     const tabs = [lvl() < 4 && ['mine', 'Миний цаг'], lvl() >= 2 && ['team', lvl() >= 4 ? 'Ажилтнуудын ирц' : 'Багийн ирц'], leaveAvailable() && ['leave', teacher ? 'Чөлөө, сурагчийн хүсэлт' : 'Чөлөөний хүсэлт'], approvalsAvailable() && ['approvals', 'Ирсэн хүсэлтүүд']].filter(Boolean);
     const body = S.tab === 'leave' ? '<div class="att-leave"></div>' : S.tab === 'approvals' ? '<div class="att-approvals"></div>'
       : S.problem ? problemHtml() : !S.me ? '<p class="att-empty">Ачаалж байна…</p>' : S.tab === 'team' ? (S.person && S.people.some(p => p.id === S.person) ? personHtml() : teamHtml()) : mineHtml();
-    page.innerHTML = `<header class="att-head"><div><span class="att-eyebrow">${lvl() >= 4 || S.tab === 'team' || S.tab === 'approvals' ? 'ИРЦИЙН ХЯНАЛТ' : 'МИНИЙ АЖЛЫН ЦАГ'}</span><h1>Цаг бүртгэл</h1><p>${esc(dayTitle(today()))}</p></div>
+    page.innerHTML = `<header class="att-head"><div><span class="att-eyebrow">${lvl() >= 4 || S.tab === 'team' || S.tab === 'approvals' ? 'Ирцийн хяналт' : 'Миний ажлын цаг'}</span><h1>Цаг бүртгэл</h1><p>${esc(dayTitle(today()))}</p></div>
       ${tabs.length > 1 ? `<div class="att-pills" role="group" aria-label="Цаг бүртгэлийн хэсэг">${tabs.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t}</button>`).join('')}</div>` : ''}</header>
       <div class="att-body">${body}</div>`;
     page.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.note = S.officeNote = S.hoursNote = ''; S.person = null; if (LOCAL_TABS.includes(S.tab)) render(); else load(); });

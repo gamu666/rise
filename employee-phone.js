@@ -38,8 +38,35 @@
   top.addEventListener('click', e => {
     const b = e.target.closest('[data-top]'); if (!b) return;
     if (b.dataset.top === 'notif') { const n = find('notif') || originals().find(x => nameOf(x) === 'Мэдэгдэл'); if (n) { scrollTo(0, 0); n.click(); draw(); } }
-    else if (find('chat')) press('chat'); else document.querySelector('.side-chat')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    else openChat();
   });
+  // 2026-12-22 the chat opens over the whole screen like Instagram's messages (it sat as a card at the bottom of every
+  // page, with the writing box under the menu bar). The bars step aside; the arrow, Escape or the phone's back closes it.
+  const chatPanel = () => document.querySelector('.side-chat');
+  function openChat() {
+    const p = chatPanel(); if (!p) return; sheet?.open && sheet.close();
+    const head = p.querySelector('.side-chat-head');
+    if (head && !head.querySelector('.phone-chat-close')) {
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'side-chat-icon phone-chat-close'; x.setAttribute('aria-label', 'Зурвас хаах');
+      x.innerHTML = svg('<path d="m15 18-6-6 6-6"/>'); x.onclick = () => closeChat(); head.prepend(x);
+    }
+    if (document.body.classList.contains('phone-chat-on')) return;
+    // a parent of the panel has a blur filter, which would pin a fixed box to that parent instead of the screen,
+    // so the panel sits directly in <body> while open and goes back to its own place after
+    if (p.parentElement !== document.body) { chatHome = [p.parentElement, p.nextSibling]; document.body.append(p); }
+    document.body.classList.add('phone-chat-on'); try { history.pushState({ riseChat: 1 }, ''); } catch {}
+  }
+  let chatHome = null;
+  function closeChat(fromHistory) {
+    if (!document.body.classList.contains('phone-chat-on')) return;
+    document.body.classList.remove('phone-chat-on');
+    const p = chatPanel(); if (p && chatHome) { chatHome[0].insertBefore(p, chatHome[1] && chatHome[1].parentElement === chatHome[0] ? chatHome[1] : null); chatHome = null; }
+    if (!fromHistory && history.state?.riseChat) try { history.back(); } catch {}
+    draw();
+  }
+  addEventListener('popstate', () => closeChat(true));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('phone-chat-on') && !document.querySelector('.side-chat-thread:not([hidden])')) closeChat(); });
+  addEventListener('resize', () => { if (!matchMedia('(max-width:760px)').matches) closeChat(); });
 
   // Stories: read from the server (own open tasks, today's check-in) and from what the dashboard already loaded (goal, income).
   let stories = [], me = null;
@@ -121,7 +148,7 @@
   const sheet = document.createElement('dialog'); sheet.className = 'phone-sheet'; sheet.setAttribute('aria-label', 'Бүх цэс');
   document.body.append(bar, sheet); document.body.classList.add('has-phone-bar');
 
-  const press = key => { sheet.open && sheet.close(); const b = originals().find(x => keyOf(x) === key); if (!b) return; if (key !== 'chat') scrollTo(0, 0); b.click(); draw(); };
+  const press = key => { sheet.open && sheet.close(); if (key === 'chat' && chatPanel()) return openChat(); const b = originals().find(x => keyOf(x) === key); if (!b) return; closeChat(); scrollTo(0, 0); b.click(); draw(); };
   const item = (b, label) => { const n = countOf(b); return `<button type="button" data-go="${esc(keyOf(b))}"${isOn(b) ? ' aria-current="page"' : ''}><span class="phone-icon">${iconOf(b)}${n ? `<i class="phone-count">${n > 99 ? '99+' : n}</i>` : ''}</span><span>${esc(label || nameOf(b))}</span></button>`; };
   function draw() {
     const all = originals(), main = MAIN.map(k => all.find(b => keyOf(b) === k)).filter(Boolean), rest = all.filter(b => !main.includes(b));
@@ -143,7 +170,7 @@
     if (e.target === sheet || e.target.closest('.phone-close')) { sheet.close(); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.go) press(b.dataset.go);
-    else if (b.hasAttribute('data-chat')) { sheet.close(); document.querySelector('.side-chat').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    else if (b.hasAttribute('data-chat')) { sheet.close(); openChat(); }
     else if (b.hasAttribute('data-photo')) { sheet.close(); document.querySelector('#profile-photo, .teacher-profile-menu input[type=file]')?.click(); }
     else if (b.hasAttribute('data-out')) document.querySelector('#logout, #teacher-logout')?.click();
   });

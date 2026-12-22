@@ -336,3 +336,22 @@
  :root body.teacher-page.has-phone-bar .teacher-main:has(.ai-home:not([hidden])) :is(.ai-home,.hub-view,.browser-stage,.work-hub,.teacher-main>div){height:auto!important;min-height:0!important}
  :root body.teacher-page.has-phone-bar .teacher-main .ai-home>.ai-composer{margin-top:8px!important}
 }
+@media (max-width:760px){
+ /* keyboard open (iPhone): the full-screen chat fits the visible area so the writing box sits right above the keyboard */
+ body.phone-chat-on .side-chat{top:var(--ph-vv-top,0px)!important;bottom:auto!important;height:var(--ph-vv-h,100dvh)!important}
+ body.ph-kb-open.phone-chat-on .side-chat .side-chat-compose{padding-bottom:8px!important}
+ /* typing on a page: the tab bar steps aside instead of floating over the keyboard */
+ body.ph-kb-open .phone-bar{display:none!important}
+ /* landscape / rounded corners: nothing under the camera notch at the sides */
+ body .phone-top{padding-left:max(var(--ph-edge),env(safe-area-inset-left,0px))!important;padding-right:max(8px,env(safe-area-inset-right,0px))!important}
+ body .phone-bar{padding-left:env(safe-area-inset-left,0px)!important;padding-right:env(safe-area-inset-right,0px)!important}
+}
+@media (max-width:760px){
+ /* replying to a message: the bar above the writing box, readable sizes */
+ body.phone-chat-on .side-chat-replying{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 4px 6px 16px!important;border-top:.5px solid var(--ph-line);background:#fff!important}
+ body.phone-chat-on .side-chat-replying[hidden]{display:none!important}
+ body.phone-chat-on .side-chat-replying small{display:flex;align-items:center;gap:4px;font-size:13px!important;line-height:18px!important;font-weight:600!important;color:var(--ph-ink)!important}
+ body.phone-chat-on .side-chat-replying small svg{width:14px;height:14px}
+ body.phone-chat-on .side-chat-replying .q{font-size:15px!important;line-height:20px!important;color:var(--ph-ink2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ body.phone-chat-on .side-chat-replying .side-chat-copy{flex:1;min-width:0}
+}

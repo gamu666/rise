@@ -1,0 +1,30 @@
+{
+  "name": "THE RISE",
+  "short_name": "THE RISE",
+  "description": "THE RISE — сурагчийн апп",
+  "lang": "mn",
+  "start_url": "/staff.html?app=student",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/assets/app/student-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/app/student-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/app/student-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/student"
+}

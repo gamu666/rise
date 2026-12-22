@@ -463,3 +463,9 @@ em{font-style:normal}
  .student-week small,.student-week span{font-size:13px}
  .student-text-link{font-size:15px}
 }
+/* iPhone (2026-12-22): header clears the status bar in the home-screen app; tab bar steps aside while typing */
+@media(max-width:859px){
+ .student-header{padding-top:env(safe-area-inset-top,0px)}
+ .student-header-inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+ body.ph-kb-open .student-nav{display:none}
+}

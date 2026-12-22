@@ -1,0 +1,30 @@
+{
+  "name": "RISE Ажилтан",
+  "short_name": "RISE Ажилтан",
+  "description": "THE RISE — ажилтны апп",
+  "lang": "mn",
+  "start_url": "/staff.html?app=staff",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/assets/app/staff-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/app/staff-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/app/staff-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/staff"
+}

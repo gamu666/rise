@@ -1,0 +1,14 @@
+/* Touch gestures (phone-gestures.js, 2026-12-22): back arrow at the left edge, pull-to-refresh ring, swipe-to-reply */
+.ph-edge-back,.ph-pull{position:fixed;z-index:2000;pointer-events:none;opacity:0;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#111213;box-shadow:0 2px 12px rgba(0,0,0,.16);transition:opacity .15s}
+.ph-edge-back{left:0;top:0}
+.ph-pull{left:50%;top:calc(env(safe-area-inset-top,0px) + 56px)}
+.ph-edge-back svg,.ph-pull svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ph-edge-back.is-ready,.ph-pull.is-ready{background:#111213;color:#fff}
+.ph-pull.is-loading svg{animation:ph-spin .8s linear infinite}
+@keyframes ph-spin{to{transform:rotate(360deg)}}
+.side-chat-msg.ph-swiping>.side-chat-bubble,.side-chat-msg.ph-swiping>:not(.side-chat-acts){transform:translateX(var(--ph-swipe,0px));transition:none}
+.side-chat-msg>.side-chat-bubble{transition:transform .2s}
+.side-chat-msg.ph-swiping{position:relative}
+.side-chat-msg.ph-swiping::before{content:"";position:absolute;left:8px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#efefef url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111213' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E") center/16px no-repeat;opacity:var(--ph-swipe-o,0);transform:scale(.8)}
+.side-chat-msg.ph-swipe-ready::before{transform:scale(1)}
+@media (prefers-reduced-motion:reduce){.ph-pull.is-loading svg{animation:none}}

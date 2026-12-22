@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const C = require(path.join(root, 'site-src', 'content.cjs'));
-const VERSION = 'site18';
+const VERSION = 'site20';
 // Address of the published site. Link previews need absolute URLs; change this if the site moves to its own domain.
 const SITE = 'https://usult.mn/';  // own domain since 2026-12-10 (was https://gamu666.github.io/rise/)
 
@@ -238,7 +238,7 @@ function form(rel, selected) {
  </div>
  <div class="acct-step" data-step="2" hidden>
   <h3>Сургалтаа сонгоно уу</h3>
-  <p>Хамт суралцах бол 2 хүртэл сургалт сонгож болно.</p>
+  <p>+ дээр дарж хэдэн ч сургалт нэмж болно.</p>
   ${courses}
   <p class="err" role="alert" hidden></p>
   <div class="acct-row"><button class="btn outline" type="button" data-back>Буцах</button><button class="btn" type="button" data-next>Үргэлжлүүлэх</button></div>

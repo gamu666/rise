@@ -3,6 +3,7 @@
 --    promised day. Existing rows have no balance, so nothing changes for them.
 --  • record_lead_payment records a later part (lead_payments) with its own day; a manager's entry waits for approval like
 --    every other payment, then counts as income on that day. add_student moves these rows into the class.
+--  • leads.course has room for any number of courses, on the website form too.
 --  • the approval list, approvals, reminders, offboarding and the income view know the new rows.
 -- Re-runnable, one transaction. The same text lives in schema.sql.
 begin;
@@ -10,6 +11,76 @@ begin;
 alter table public.leads add column if not exists balance numeric(12, 0) check (balance is null or balance >= 0);
 alter table public.leads add column if not exists balance_due date;
 alter table public.leads add column if not exists balance_paid numeric(12, 0) not null default 0;
+
+-- a person may take any number of courses, joined with ' + ' in leads.course: room for all the names
+alter table public.leads drop constraint if exists leads_course_check;
+alter table public.leads add constraint leads_course_check check (course is null or char_length(course) <= 400);
+
+create or replace function public.submit_web_lead(p_name text, p_phone text, p_course text, p_time text default null)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_phone text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
+begin
+  if char_length(btrim(coalesce(p_name, ''))) < 2 or v_phone !~ '^[0-9]{8}$' then
+    raise exception 'Нэр, 8 оронтой утасны дугаараа шалгана уу.';
+  end if;
+  perform private.web_signup_gate();
+  if (select count(*) from public.leads where phone = v_phone and created_at > now() - interval '1 day') >= 3 then
+    return true;  -- already received; do not create duplicates
+  end if;
+  insert into public.leads (name, phone, course, source, preferred_time)
+  values (left(btrim(p_name), 120), v_phone, left(nullif(btrim(coalesce(p_course, '')), ''), 400), 'web', left(p_time, 40));
+  return true;
+end $$;
+
+create or replace function public.register_web(p_name text, p_phone text, p_course text, p_manager uuid,
+                                                p_branch smallint, p_schedule jsonb)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare
+  v_phone text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
+  v_course text := left(nullif(btrim(coalesce(p_course, '')), ''), 400);
+  v_owner uuid;
+  v_branch smallint;
+  v_days constant text[] := array['Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня'];
+  v_seen int[] := '{}';
+  v_plan jsonb := '[]'::jsonb;
+  v_text text[] := '{}';
+  e jsonb; d int; f text; t text;
+begin
+  if char_length(btrim(coalesce(p_name, ''))) < 2 or v_phone !~ '^[0-9]{8}$' then
+    raise exception 'Нэр, 8 оронтой утасны дугаараа шалгана уу.';
+  end if;
+  if v_course is null then raise exception 'Сургалтаа сонгоно уу.'; end if;
+  if p_manager is not null then
+    select p.id, p.branch_id into v_owner, v_branch from public.profiles p
+     where p.id = p_manager and p.active and not p.hidden and p.role in ('manager', 'senior_manager');
+    if v_owner is null then raise exception 'Сонгосон менежер олдсонгүй. Жагсаалтаас дахин сонгоно уу.'; end if;
+  else
+    select b.id into v_branch from public.branches b where b.id = p_branch and b.active;
+    if v_branch is null then raise exception 'Суралцах салбараа сонгоно уу.'; end if;
+  end if;
+  if p_schedule is null or jsonb_typeof(p_schedule) <> 'array' or jsonb_array_length(p_schedule) not between 1 and 7 then
+    raise exception 'Суралцах өдрөө сонгоно уу.';
+  end if;
+  for e in select value from jsonb_array_elements(p_schedule) order by value->>'d' loop
+    d := case when e->>'d' ~ '^[0-6]$' then (e->>'d')::int end;
+    f := e->>'from'; t := e->>'to';
+    if d is null or d = any (v_seen)
+       or coalesce(f, '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or coalesce(t, '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+       or t <= f then
+      raise exception 'Хуваарийн өдөр, цагаа шалгана уу.';
+    end if;
+    v_seen := v_seen || d;
+    v_plan := v_plan || jsonb_build_array(jsonb_build_object('d', d, 'from', f, 'to', t));
+    v_text := v_text || (v_days[d + 1] || ' ' || f || '–' || t);
+  end loop;
+  perform private.web_signup_gate();
+  if (select count(*) from public.leads where phone = v_phone and created_at > now() - interval '1 day') >= 3 then
+    return true;  -- already received today; do not create duplicates
+  end if;
+  insert into public.leads (name, phone, course, source, branch_id, owner_id, preferred_time, schedule)
+  values (left(btrim(p_name), 120), v_phone, v_course, 'web', v_branch, v_owner, array_to_string(v_text, ', '), v_plan);
+  return true;
+end $$;
 
 create or replace function private.leads_credit_guard() returns trigger
 language plpgsql security definer set search_path = '' as $$

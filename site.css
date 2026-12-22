@@ -307,6 +307,10 @@ body.draft .s{text-decoration:underline dotted 2px;text-underline-offset:4px}
 .acct-courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .acct .acct-course{position:relative;display:grid;gap:4px;padding:14px 16px;border:1px solid #d2d2d7;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .2s,box-shadow .2s}
 .acct-course strong{font-size:15px;font-weight:600}
+/* any number of courses: + adds one, a tick marks the added ones */
+.acct-course strong{padding-right:28px}
+.acct .acct-course::before{content:"";position:absolute;top:calc(50% - 11px);right:12px;width:22px;height:22px;border-radius:50%;background:#f0f0f2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%231d1d1f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 6.5v9M6.5 11h9'/%3E%3C/svg%3E") center/22px}
+.acct .acct-course:has(input:checked)::before{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 11.3l2.8 2.8L15 8.4'/%3E%3C/svg%3E") center/22px}
 .acct .acct-course:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .acct-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .acct .acct-days label{position:relative;display:grid;place-items:center;min-height:46px;border:1px solid #d2d2d7;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
@@ -353,7 +357,7 @@ body.draft .s{text-decoration:underline dotted 2px;text-underline-offset:4px}
 .acct-next li.wait::before{box-sizing:border-box;border:1.5px solid #c7c7cc;background:none}
 @media (max-width:560px){
  .acct-courses{gap:8px}
- .acct .acct-course{padding:12px 13px;align-content:start}
+ .acct .acct-course{padding:12px 13px;align-content:center}
  /* the small letter mark would wrap onto a line of its own: the label and "Удахгүй" are enough */
  .acct-provider .mark{display:none}
  /* six labels do not fit on a phone: every bar stays, only the current step is named */

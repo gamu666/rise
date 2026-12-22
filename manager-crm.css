@@ -316,6 +316,16 @@ dialog.crm-dialog .crm-pays .crm-secondary[type=submit]{width:100%;background:#f
 .crm-total{margin:0;font-size:12px;line-height:1.5;color:#4f4a58}
 .crm-owes{display:block;font-size:11px;color:#6f4b00}
 @media (max-width:600px){.crm-pays .crm-three{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}.crm-pays .crm-three label:first-child{grid-column:1/-1}}
+/* any number of courses or classes: a row for each, and the + that adds one (2026-12-22) */
+.crm-more{display:grid;gap:8px}
+.crm-more[hidden],.crm-add[hidden]{display:none!important}
+.crm-more-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
+.crm-more-row select{width:100%;min-width:0}
+dialog.crm-dialog .crm-form button.crm-add,dialog.crm-dialog .crm-form button.crm-remove{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0;border:1px solid #d9d6df!important;border-radius:12px;background:#fff!important;color:#29272f!important;box-shadow:none!important;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+dialog.crm-dialog .crm-form button.crm-add{justify-self:start;padding:0 16px 0 12px}
+dialog.crm-dialog .crm-form button.crm-remove{width:44px;padding:0}
+.crm-add svg,.crm-remove svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.crm-more .crm-dialog-meta{margin:0}
 /* phones: amount, approval and balance may need two lines in the status pill */
 @media (max-width:760px){.crm-row .crm-status{max-width:calc(100% - 48px);box-sizing:border-box;white-space:normal;line-height:1.4}}
 .crm-lead-foot>span{white-space:normal;line-height:1.4}

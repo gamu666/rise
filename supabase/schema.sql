@@ -611,7 +611,7 @@ create table if not exists public.leads (
   updated_at timestamptz not null default now(),
   name text not null check (char_length(btrim(name)) between 1 and 120),
   phone text check (phone is null or phone ~ '^[0-9+ ]{6,20}$'),
-  course text check (course is null or char_length(course) <= 80),
+  course text check (course is null or char_length(course) <= 400), -- several courses are joined with ' + '
   source text not null default 'other'
     check (source in ('web', 'facebook', 'messenger', 'instagram', 'phone', 'walk_in', 'referral', 'other')),
   branch_id smallint references public.branches (id),
@@ -856,7 +856,7 @@ begin
     return true;  -- already received; do not create duplicates
   end if;
   insert into public.leads (name, phone, course, source, preferred_time)
-  values (left(btrim(p_name), 120), v_phone, left(nullif(btrim(coalesce(p_course, '')), ''), 80), 'web', left(p_time, 40));
+  values (left(btrim(p_name), 120), v_phone, left(nullif(btrim(coalesce(p_course, '')), ''), 400), 'web', left(p_time, 40));
   return true;
 end $$;
 
@@ -886,7 +886,7 @@ create or replace function public.register_web(p_name text, p_phone text, p_cour
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare
   v_phone text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
-  v_course text := left(nullif(btrim(coalesce(p_course, '')), ''), 80);
+  v_course text := left(nullif(btrim(coalesce(p_course, '')), ''), 400);
   v_owner uuid;
   v_branch smallint;
   v_days constant text[] := array['Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня'];

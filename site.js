@@ -277,13 +277,12 @@
     document.addEventListener('click', e => {
       const name = e.target.closest?.('[data-pick-course]')?.dataset.pickCourse;
       if (!name || !done.hidden) return;
-      $$('[name=course]').forEach(c => { c.checked = c.dataset.name === name; });
+      $$('[name=course]').forEach(c => { if (c.dataset.name === name) c.checked = true; });
       showPicked();
       if (S.at > 2) show(2); else say('');
     });
     showPicked();
     form.addEventListener('change', e => { if (['manager', 'branch', 'course'].includes(e.target.name)) say('');
-      if (e.target.name === 'course' && picked().length > 2) { e.target.checked = false; say('2 хүртэл сургалт сонгоно. Өөрчлөх бол эхлээд нэгийг нь болиулна уу.'); }
       if (e.target.name === 'course') showPicked(); });
     $$('[name=has]').forEach(r => r.addEventListener('change', () => {
       $$('[data-pick]').forEach(p => { p.hidden = p.dataset.pick !== has(); });

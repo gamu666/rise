@@ -194,6 +194,11 @@
 
   async function signOut() {
     pageUid = null; try { sessionStorage.removeItem(PAGE); } catch {}
+    // This device stops getting the account's notifications (rise-push.js) once it signs out.
+    try {
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration('/') : null, sub = await reg?.pushManager?.getSubscription();
+      if (sub) await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    } catch { /* offline or not supported: the next account to sign in here takes the device over */ }
     try { await sb.auth.signOut({ scope: 'local' }); } catch { /* offline: local session is cleared anyway */ }
     try { localStorage.removeItem('rise-auth'); } catch {}
   }
@@ -228,7 +233,7 @@
     let state; try { const { data: { session } } = await sb.auth.getSession(); if (!session) return; state = await myEmail(); } catch { return; }
     if (!state || state.verified) return;
     const box = document.createElement('dialog'); box.id = 'rise-email-gate'; box.setAttribute('aria-labelledby', 'rise-email-title');
-    box.innerHTML = `<style>#rise-email-gate{width:min(440px,calc(100vw - 32px));box-sizing:border-box;margin:auto;padding:28px;border:1px solid #fff;border-radius:24px;background:#f8fafc;color:#17181c;font:400 14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 24px 70px #17181c38}#rise-email-gate::backdrop{background:#17181c59;backdrop-filter:blur(8px)}#rise-email-gate h2{margin:0 0 8px;font-size:20px;line-height:1.3;font-weight:600;color:inherit}#rise-email-gate p{margin:0 0 14px;color:#50545e}#rise-email-gate label{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:#30333b}#rise-email-gate input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:0 0 12px;padding:10px 14px;border:1px solid #d6d9e0;border-radius:12px;background:#fff;color:#17181c;font:inherit;font-size:15px}#rise-email-gate input:focus{outline:2px solid #17181c;outline-offset:1px}#rise-email-gate input[name=code]{letter-spacing:.3em}#rise-email-gate .go{width:100%;min-height:44px;border:0;border-radius:12px;background:#17181c!important;color:#fff!important;box-shadow:none!important;font:600 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}#rise-email-gate .go:disabled{opacity:.6;cursor:default}#rise-email-gate .link{display:inline;margin:12px 8px 0 0;padding:0;border:0;background:none;color:#50545e;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}#rise-email-gate .err{margin:10px 0 0;color:#b42318;font-size:13px}#rise-email-gate .go:focus-visible,#rise-email-gate .link:focus-visible{outline:2px solid #17181c;outline-offset:3px}</style>
+    box.innerHTML = `<style>#rise-email-gate{width:min(440px,calc(100vw - 32px));box-sizing:border-box;margin:auto;padding:28px;border:1px solid #fff;border-radius:24px;background:#f8fafc;color:#17181c;font:400 14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 24px 70px #17181c38}#rise-email-gate::backdrop{background:#17181c59;backdrop-filter:blur(8px)}#rise-email-gate h2{margin:0 0 8px;font-size:20px;line-height:1.3;font-weight:600;color:inherit}#rise-email-gate p{margin:0 0 14px;color:#50545e}#rise-email-gate label{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:#30333b}#rise-email-gate input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:0 0 12px;padding:10px 14px;border:1px solid #d6d9e0;border-radius:12px;background:#fff;color:#17181c;font:inherit;font-size:15px}#rise-email-gate input:focus{outline:2px solid #17181c;outline-offset:1px}#rise-email-gate input[name=code]{letter-spacing:.3em}#rise-email-gate .go{width:100%;min-height:44px;text-align:center;border:0;border-radius:12px;background:#17181c!important;color:#fff!important;box-shadow:none!important;font:600 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}#rise-email-gate .go:disabled{opacity:.6;cursor:default}#rise-email-gate .link{display:inline;margin:12px 8px 0 0;padding:0;border:0;background:none;color:#50545e;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}#rise-email-gate .err{margin:10px 0 0;color:#b42318;font-size:13px}#rise-email-gate .go:focus-visible,#rise-email-gate .link:focus-visible{outline:2px solid #17181c;outline-offset:3px}</style>
       <h2 id="rise-email-title">Имэйл хаягаа баталгаажуулна уу</h2>
       <p data-step="email">Нууц үгээ мартах эсвэл утсаа алдах үед имэйлээр код авч дансаа сэргээнэ. Үргэлжлүүлэхийн тулд өөрийн имэйлийг оруулаад баталгаажуулна уу.</p>
       <p data-step="code" hidden>Код илгээлээ: <strong data-to></strong>. Имэйлдээ ирсэн 6 оронтой кодыг оруулна уу (Spam хавтсыг ч шалгаарай).</p>
@@ -249,6 +254,6 @@
   }
   addEventListener('load', () => setTimeout(emailGate, 1200));
 
-  window.RISE = { sb, URL, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, student, enter, signIn, changePassword, checkStrength, signOut,
+  window.RISE = { sb, URL, KEY, LEVEL_ROLE, ROLE_LABEL, toEmail, normLogin, message, profile, student, enter, signIn, changePassword, checkStrength, signOut,
     isTwoStep, twoStepNeed, twoStepStart, twoStepVerify, account, myEmail, emailSend, emailConfirm, resetSend, resetFinish, phoneSend, phoneFinish };
 })();

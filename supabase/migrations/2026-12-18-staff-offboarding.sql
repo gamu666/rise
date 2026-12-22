@@ -1,6 +1,6 @@
 -- Someone leaves the job (owner request 2026-12-18): the general director marks them «Ажлаас чөлөөлөгдсөн» and hands
 -- their open leads, students and class groups to colleagues in one step (offboard_staff). The account is kept closed, not
--- deleted; money they already took stays their income (credited_to). Re-runnable; run after 2026-12-18-chat-delete.sql.
+-- deleted; money they already took stays their income (credited_to). Re-runnable; run after 2026-12-21-reminders.sql.
 -- Same text in schema.sql.
 begin;
 

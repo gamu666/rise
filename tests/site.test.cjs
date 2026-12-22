@@ -128,4 +128,21 @@ assert.ok(/p\.active and not p\.hidden and p\.role in \('manager', 'senior_manag
 assert.ok(/p\.display_name !~ '\^Салбар \[0-9\]\+ · '/.test(opts), 'accounts still named with the seeded placeholder are not listed publicly');
 assert.ok(/msg\.textContent = none \?/.test(reg) && /\$\('\.acct-search'\)\.hidden = none;/.test(reg), 'an empty manager list points the visitor to the branch choice');
 assert.ok(/grant execute on function public\.register_web\(text, text, text, uuid, smallint, jsonb\) to anon, authenticated;/.test(mig), 'anon may register');
+// Course directions (owner request 2026-12-22): the home page shows every course once, inside the card of its direction;
+// a course without a page goes to the form with its name chosen; counts are the real numbers.
+{
+  const all = [...C.courses, ...C.signupOnly];
+  const cards = home.match(/<article class="dir"[\s\S]*?<\/article>/g) || [];
+  assert.equal(cards.length, C.tracks.length, 'one card per direction');
+  C.tracks.forEach((t, i) => {
+    const mine = all.filter(c => c.track === t.id);
+    assert.equal((cards[i].match(/class="crow"/g) || []).length, mine.length, t.id + ' lists its courses');
+    assert.ok(cards[i].includes(`${mine.length} сургалт</p>`) && home.includes(`${t.name} <span>${mine.length}</span>`), t.id + ' count');
+    mine.forEach(c => assert.ok(cards[i].includes(c.slug ? `surgalt/${c.slug}.html` : `data-pick-course="${c.name}"`), c.name + ' is in its card'));
+  });
+  assert.ok(all.every(c => C.tracks.some(t => t.id === c.track)), 'every course has a direction');
+  assert.ok(home.includes(`<dt>${all.length}</dt><dd>мэргэжлийн сургалт</dd>`) && home.includes(`Бүгд <span>${all.length}</span>`), 'total count');
+  const shared = /list: \[([^\]]*)\]/.exec(fs.readFileSync(path.join(root, 'rise-real.js'), 'utf8').split('RISE_COURSES')[1])[1];
+  pages.forEach(html => all.forEach(c => assert.ok(html.includes(`data-name="${c.name}"`) && shared.includes(`'${c.name}'`), c.name + ' is in the form and in the staff list')));
+}
 console.log('PASS: site build, ' + C.courses.length + ' course pages, sample markers, step registration form, confirmed-only success');

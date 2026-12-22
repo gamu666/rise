@@ -20,11 +20,15 @@ module.exports = {
     instagram: 'https://www.instagram.com/the.rise.official',
     instagramHandle: 'the.rise.official',
     followers: '16K',
-    intro: 'Хүнд машин механизм, гоо сайхны мэргэжлийн сургалт — танхим болон онлайнаар.'
+    intro: 'Хүнд машин, гоо сайхан, барилга засвар, санхүүгийн мэргэжлийн сургалт — танхим болон онлайнаар.'
   },
+  // Directions (owner request 2026-12-22): every course belongs to one; the home page, the form and the footer group by them.
+  // image = photo of the direction card on the home page.
   tracks: [
-    { id: 'heavy', name: 'Хүнд машин', full: 'Хүнд машин механизм' },
-    { id: 'beauty', name: 'Beauty', full: 'Гоо сайхан' }
+    { id: 'heavy', name: 'Хүнд машин', full: 'Хүнд машин механизм', image: 'course-dump-truck', imagePos: '45% 45%' },
+    { id: 'beauty', name: 'Гоо сайхан', full: 'Гоо сайхан', image: 'course-manicure', imagePos: '55% 50%' },
+    { id: 'trades', name: 'Барилга, засвар', full: 'Барилга, засвар', image: 'track-welder', imagePos: '50% 35%' },
+    { id: 'finance', name: 'Санхүү, бүртгэл', full: 'Санхүү, бүртгэл', image: 'track-calculator', imagePos: '50% 60%' }
   ],
   courses: [
     {
@@ -58,9 +62,16 @@ module.exports = {
       sample: { confirmed: false, price: 240000, days: 10, schedule: 'Өдөр · Амралтын өдөр', next: '2026-11-29', materials: 'Багтсан' }
     }
   ],
-  // Courses offered in the registration form only (owner request 2026-12-22): no page, price or description until THE RISE
-  // gives them. Same names as RISE_COURSES in rise-real.js.
-  signupOnly: ['Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав', 'Нягтлан', 'Гагнуур'],
+  // Courses open for registration without a page of their own (owner request 2026-12-22): no price or description until
+  // THE RISE gives them, so the site shows only the name and sends the visitor to the form. Same names as RISE_COURSES in rise-real.js.
+  signupOnly: [
+    { name: 'Үсчин', track: 'beauty' },
+    { name: 'Сантехник', track: 'trades' },
+    { name: 'Цахилгаан', track: 'trades' },
+    { name: 'Гагнуур', track: 'trades' },
+    { name: 'Нягтлан', track: 'finance' },
+    { name: 'Нярав', track: 'finance' }
+  ],
   // Shared policy lines shown on course pages.
   policy: {
     sample: { confirmed: false, installments: '2 удаа (50% / 50%)', requirements: '18-аас дээш нас, иргэний үнэмлэх' }

@@ -363,3 +363,4 @@ html body #hub-students#hub-students .students-card{padding:12px 14px!important}
 html body .goal-bonus{border:1px solid var(--ui-hair)!important}
 html body .goals-design .goal-periods>button{grid-template-columns:56px minmax(0,1fr)!important;gap:12px!important;padding:14px 12px 14px 18px!important}
 html body .goals-design .goal-periods .goal-ring{width:56px!important;height:56px!important}
+html body .goal-records .goal-demo{padding:18px 20px!important;margin:0!important;font-size:14px!important}

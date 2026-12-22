@@ -134,6 +134,7 @@ function render() {
   // 2026-12-18: the Чат page shows the dashboards' chat (employee-side-chat.js) full size instead of the older one here
   const chatHost = $('#work-chat-host'), shared = S.route === 'chat' && chatHost && window.RiseSideChat;
   if (chatHost) chatHost.hidden = !shared; $('#view').hidden = !!shared;
+  document.body.dataset.route = S.route; // phone layout per page (work.css)
   renderNav(); if (shared) { if (S.chatOpen && S.conv) RiseSideChat.open(S.conv); } else VIEWS[S.route](); renderRail();
 }
 addEventListener('hashchange', route);
@@ -500,7 +501,7 @@ VIEWS.stats = async () => {
 
 // ───────────────────────── accounts (general director)
 VIEWS.accounts = async () => {
-  $('#view').innerHTML = `<div class="page-head"><div><h1>Данс</h1><p>Ажилтны нэвтрэх эрх, албан тушаал, нууц үг.</p></div><button class="btn" id="new-acc">${svg('plus')} Данс нээх</button></div><div id="acc-body"><div class="card empty"><div class="spinner" style="margin:auto"></div></div></div>`;
+  $('#view').innerHTML = `<a class="back-link" href="general-director.html" aria-label="Самбар руу буцах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Самбар</a><div class="page-head"><div><h1>Данс</h1><p>Ажилтны нэвтрэх эрх, албан тушаал, нууц үг.</p></div><button class="btn" id="new-acc">${svg('plus')} Данс нээх</button></div><div id="acc-body"><div class="card empty"><div class="spinner" style="margin:auto"></div></div></div>`;
   $('#new-acc').onclick = () => accountForm();
   const { data, error } = await sb.rpc('admin_accounts');
   const body = $('#acc-body'); if (!body || S.route !== 'accounts') return;

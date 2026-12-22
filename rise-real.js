@@ -23,11 +23,15 @@
       .sort((a, b) => b.registered.localeCompare(a.registered));
     // a payment has a date, not a time: the time it was recorded is shown when that was the same day
     const ok = state => (state ?? 'approved') === 'approved';
-    const payments = s ? (s.payments || []).filter(p => ok(p.approval)).map(p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00' }))
-      : Number(l.amount) > 0 && ok(l.pay_approval) ? [{ amount: Number(l.amount), recordedAt: at }] : [];
+    const approved = s ? (s.payments || []).filter(p => ok(p.approval)).map(p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00', credit: p.credited_to }))
+      : Number(l.amount) > 0 && ok(l.pay_approval) ? [{ amount: Number(l.amount), recordedAt: at, credit: l.credited_to }] : [];
+    // Money taken by someone who has since left the job stays their income (owner, 2026-12-18): it still counts as paid
+    // for the student, but not in the new manager's income lists, which all read `payments`.
+    const owner = s ? s.manager_id : l?.owner_id;
+    const payments = approved.filter(p => !p.credit || p.credit === owner).map(({ credit, ...p }) => p);
     const waiting = s ? (s.payments || []).filter(p => !ok(p.approval)).reduce((n, p) => n + Number(p.amount), 0)
       : Number(l.amount) > 0 && !ok(l.pay_approval) ? Number(l.amount) : 0;
-    const paid = payments.reduce((n, p) => n + p.amount, 0);
+    const paid = approved.reduce((n, p) => n + p.amount, 0);
     // someone who left a class owes nothing more there
     const total = s ? Math.max(paid, (s.classes || []).filter(c => c.status !== 'left').reduce((n, c) => n + Number(c.fee || 0), 0)) : paid;
     return { id: l ? 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase() : String(s.login).toUpperCase(), leadId: l?.id || null, name, initial: initial(name),

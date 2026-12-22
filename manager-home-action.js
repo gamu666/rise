@@ -17,6 +17,8 @@
  addEventListener('keydown',e=>{if(e.key!=='Escape'||!docked||!docked.open||document.querySelector('dialog:modal'))return;if(!docked.contains(e.target)&&e.target!==document.body)return;e.preventDefault();e.stopPropagation();docked.close();},true);
  window.RISE_HOME_DOCK=(dialog,from)=>{
   if(!homeShown())return false;
+  // phones: the home area is too low for a form, so it opens as a bottom sheet (phone-design.css) like the other forms
+  if(document.body.classList.contains('has-phone-bar')&&matchMedia('(max-width:760px)').matches)return false;
   if(docked&&docked!==dialog){const old=docked;undock();if(old.open)old.close();}
   if(docked!==dialog){if(dialog.open)dialog.close();flow.append(dialog);dialog.classList.add('home-docked');docked=dialog;}
   if(!dialog.riseDock){dialog.riseDock=true;const modal=dialog.showModal.bind(dialog);

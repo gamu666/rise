@@ -257,7 +257,6 @@
  :root body.has-phone-bar .ai-home .home-registration-description{grid-column:2;grid-row:2;font-size:15px!important;line-height:20px!important;margin:0!important;color:var(--ph-ink2)!important;align-self:start}
  :root body.has-phone-bar .ai-home .home-registration-arrow{grid-column:3;grid-row:1/3;width:20px!important;height:20px!important;position:static!important;margin:0!important;color:var(--ph-ink3)}
 }
-}
 @media (max-width:760px){
  :root body.teacher-page.has-phone-bar .teacher-main{min-height:calc(100dvh - var(--ph-top) - var(--ph-tab) - var(--ph-safe-t) - var(--ph-safe-b))!important}
  :root body.teacher-page.has-phone-bar,:root body.teacher-page.has-phone-bar :is(.teacher-shell,.teacher-layout,.teacher-app){background:var(--ph-page)!important}
@@ -354,4 +353,108 @@
  body.phone-chat-on .side-chat-replying small svg{width:14px;height:14px}
  body.phone-chat-on .side-chat-replying .q{font-size:15px!important;line-height:20px!important;color:var(--ph-ink2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
  body.phone-chat-on .side-chat-replying .side-chat-copy{flex:1;min-width:0}
+}
+
+/* ===== Windows and forms on phones: every dialog is one bottom sheet, with the same sizes as the pages ===== */
+@media (max-width:760px){
+ :root body.has-phone-bar>dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg){position:fixed;inset:auto 0 0 0;width:100%;max-width:none;max-height:calc(var(--ph-vv-h,100dvh) - var(--ph-safe-t) - 24px);margin:0;box-sizing:border-box;padding:20px var(--ph-edge) calc(20px + var(--ph-safe-b));border-radius:16px 16px 0 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+ :root body.has-phone-bar.ph-kb-open>dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg){bottom:var(--ph-kb,0px);padding-bottom:20px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) h2{font-size:20px;line-height:28px;padding-right:48px;margin-bottom:4px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(p,label,.crm-dialog-meta){font-size:15px;line-height:20px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(small,em,label>span,legend,.crm-event-meta,.crm-error){font-size:13px;line-height:18px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea){font-size:17px;line-height:22px;min-height:48px;padding:12px;border-radius:12px;box-sizing:border-box;width:100%}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) textarea{min-height:96px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(button,a.crm-secondary){min-height:44px;font-size:15px;line-height:20px;border-radius:12px;box-sizing:border-box}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(.save-button,.dialog-submit,.registration-submit,button[type=submit]){min-height:50px;font-size:17px;line-height:22px;font-weight:600;border-radius:12px;width:100%}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(.dialog-close,.planner-close,.role-dialog-close,.chat-manage-close,button[aria-label="Хаах"]){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:7px!important;box-sizing:border-box;background:var(--action-red,#ff3b30) content-box!important;border-radius:50%!important;box-shadow:none!important}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg)>.dialog-close{position:absolute;top:12px;right:9px}
+ :root body.has-phone-bar .leave-form :is(label,.leave-duration>span){font-size:15px;line-height:20px}
+ :root body.has-phone-bar .leave-form .leave-save{min-height:50px;font-size:17px;line-height:22px;border-radius:12px}
+ :root body.has-phone-bar .students-filter-popover button{min-height:44px;font-size:17px;line-height:22px}
+ :root body.has-phone-bar .goal-bonus :is(.bonus-head>span,small){font-size:13px;line-height:18px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg)>form{margin-top:12px}
+ :root body.has-phone-bar dialog:is(.crm-dialog,#certificate-dialog,#certificate-payment-dialog,#graduation-dialog,#goal-dialog,#task-dialog) :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea){border:1px solid var(--ph-line);background-color:#fff}
+ :root body.has-phone-bar .planner-dialog div>span{font-size:13px;line-height:18px}
+ :root body.has-phone-bar #attendance-popover :is(.leave-panel,.leave-form,section) p{font-size:13px;line-height:18px}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-people{max-height:none;margin:0;padding:0}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-person{min-height:56px;gap:12px;padding:6px 0;font-size:15px!important;line-height:20px}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-person>input{width:24px!important;height:24px;order:3;margin-left:auto!important}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-search{margin:4px 0 8px!important;height:44px!important}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-search input{height:44px!important;min-height:44px;border:0;background:none}
+ :root body.has-phone-bar #attendance-popover header p{font-size:13px;line-height:18px}
+}
+
+/* ===== Lists with content: files, attendance office, teacher pages ===== */
+@media (max-width:760px){
+ :root body.has-phone-bar .library-file{min-height:64px;gap:12px;padding:10px 0;border:0;border-bottom:.5px solid var(--ph-line);border-radius:0;background:none}
+ :root body.has-phone-bar .library-file-copy strong{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .library-file-copy span{font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .library-file .library-download{width:44px!important;height:44px!important;min-width:44px;min-height:44px;border-radius:50%}
+ :root body.has-phone-bar .library-file .library-download+.library-download{margin-left:-8px}
+ :root body.has-phone-bar .att-page :is(.att-hint,.att-office p,.att-office li,.att-office li small,.att-office li label,.att-who i){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar #attendance-leave-view p{font-size:13px;line-height:18px}
+ :root body.teacher-page.has-phone-bar{background:#fff!important}
+ html:has(>body.teacher-page.has-phone-bar){background:#fff!important}
+ :root body.teacher-page.has-phone-bar :is(.teacher-schedule-item>span,.teacher-schedule-item>small,.teacher-tag,.teacher-sub,.teacher-person small,.teacher-avatar,.teacher-course-cover>span,.teacher-course-meta>span,.teacher-main footer>span,.teacher-bubble small,.teacher-bubble-delete,.teacher-table td,.teacher-chat-group-title){font-size:13px!important;line-height:18px!important}
+ :root body.teacher-page.has-phone-bar :is(.teacher-schedule-item>strong,.teacher-person strong,.teacher-course-copy p,.teacher-course-link,.teacher-course-link>span){font-size:15px!important;line-height:20px!important}
+ :root body.teacher-page.has-phone-bar :is(.teacher-main,#teacher-dialog) .teacher-segment{border-radius:12px;padding:2px}
+ :root body.teacher-page.has-phone-bar :is(.teacher-main,#teacher-dialog) .teacher-segment button{min-height:44px;font-size:15px!important;line-height:20px;padding:0 14px;border-radius:10px}
+ :root body.teacher-page.has-phone-bar :is(.teacher-main,#teacher-dialog) .teacher-button{min-height:44px;font-size:15px!important;line-height:20px;border-radius:12px}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-table button{min-height:44px;font-size:15px}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-input{min-height:44px;border:0!important;border-radius:12px;background-color:var(--ph-fill)!important}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-chat-search{height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--ph-fill)}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-chat-search input{height:44px;min-height:44px}
+ :root body.teacher-page.has-phone-bar .teacher-avatar{width:44px;height:44px;flex:none}
+ :root body.teacher-page.has-phone-bar .teacher-bubble-delete{display:inline-block;min-height:44px;padding:13px 4px!important;margin:-13px 0}
+ :root body.teacher-page.has-phone-bar .teacher-preview-copy>a{display:inline-flex;align-items:center;min-height:44px}
+ :root body.teacher-page.has-phone-bar #teacher-dialog>header{align-items:center;margin-bottom:12px}
+ :root body.teacher-page.has-phone-bar #teacher-dialog>header h2{margin:0}
+ :root body.teacher-page.has-phone-bar #teacher-dialog :is(h3,.teacher-form-title){font-size:17px;line-height:22px}
+ :root body.teacher-page.has-phone-bar #teacher-dialog .teacher-roll li{min-height:56px;padding:6px 8px 6px 12px;border-radius:12px}
+ :root body.teacher-page.has-phone-bar #teacher-dialog .teacher-roll .teacher-segment button{padding:0 12px;width:auto}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-back{min-height:44px;font-size:15px!important;line-height:20px;padding:0 8px 0 0}
+ :root body.teacher-page.has-phone-bar #teacher-content :is(p,.teacher-chat small,span>small){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .library-categories.crm-views button{flex:1 1 auto;padding:0 8px!important}
+ :root body.has-phone-bar .crm-table-wrap :is(th,td,th>button,td>strong,button>span){font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .crm-grid-wrap td{height:48px;padding-top:0;padding-bottom:0}
+ :root body.has-phone-bar .crm-table-wrap th>button{min-height:44px;min-width:44px;font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .crm-board-wrap header>h3,:root body.has-phone-bar .crm-lead-card>strong{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .crm-board-wrap :is(header>b,.crm-lead-card>span,.crm-lead-foot>span,.crm-lead-foot>i,.crm-col-empty,.crm-col-sum){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .crm-stats :is(.crm-scope,.crm-kpi>span,.crm-kpi>small,.crm-delta>span,.crm-legend>span,summary,th,td,.crm-card-head>span,.crm-funnel-label,.crm-funnel-row b,.crm-funnel-row small,.crm-note,.crm-none,.crm-col-bar>b,.crm-col-bar>small,.crm-hbar2>span,.crm-hbar2>b,.crm-hbar2>small,.crm-heat>small,.crm-heat-key>span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .crm-stats summary{min-height:44px;display:flex;align-items:center}
+ :root body.has-phone-bar :is(.goal-today-reference,.goal-task-record>span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .goal-task-record>strong{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .notif-expanded button{min-height:44px;font-size:15px}
+ :root body.has-phone-bar .planner-dialog .planner-task-kind,:root body.has-phone-bar .planner-dialog time{font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .students-toolbar>.students-clear{grid-row:5!important;justify-self:end}
+ :root body.has-phone-bar .students-roster>.students-card{margin:0!important;width:100%}
+ :root body.has-phone-bar .students-panels{padding:0 0 16px!important}
+ :root body.has-phone-bar .students-card .students-card-name strong{font-size:17px!important;line-height:22px!important}
+ :root body.has-phone-bar :is(.students-card,.students-panels,#students-record-dialog) :is(.students-tags>span,.student-eyebrow,.student-eyebrow>span,.student-course-percent,.student-course-dates,.student-wallet-tab>span,.student-wallet-label,.student-wallet-caption,.student-payment-footer>span,.student-payment-history span,.student-payment-history time,.student-payment-history small,.student-history-total>span,.student-deadline-summary span,.student-deadline-summary small,.student-deadline-summary button,.student-deadline-date strong,.student-deadline-fill>span,.student-deadline-range>span,.student-certificate-status-box span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) :is(.student-card-heading>span,.student-wallet-tab>strong,.student-history-button,.student-certificate-choose,.student-payment-history strong,.student-history-total>strong){font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) :is(.student-photo-button,.student-wallet-return){min-width:44px;min-height:44px}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) .student-history-button{min-height:44px}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) .student-certificate-choose{min-height:50px;border-radius:12px;font-size:17px!important;line-height:22px!important}
+ :root body.has-phone-bar .toast{font-size:15px;line-height:20px}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) .student-certificate-action .student-certificate-choose{height:auto!important;min-height:50px!important;max-height:none!important}
+ :root body.has-phone-bar .role-manager-option>i{font-size:13px!important}
+ :root body.has-phone-bar .role-manager-search input{min-height:44px}
+ :root body.has-phone-bar .goal-bonus :is(.bonus-people>span,.bonus-people b),:root body.has-phone-bar [class*=gms-] :is(small,p,p>b,div>span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .gms-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ :root body.has-phone-bar .gms-actions>.gms-primary{grid-column:1/-1}
+ :root body.has-phone-bar .gms-actions>button{min-height:44px!important;width:auto;font-size:15px!important;line-height:20px!important;border-radius:12px}
+ :root body.has-phone-bar #hub-students.student-cards-layout #certificate-order.student-certificate-choose,:root body.has-phone-bar #students-record-dialog #certificate-order.student-certificate-choose{min-height:50px;font-size:17px;line-height:22px}
+ :root body.has-phone-bar .director-segmented button{min-height:44px;font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .director-leave-actions button{min-height:44px;font-size:15px!important;line-height:20px!important;border-radius:12px}
+ :root body.has-phone-bar :is([class*=leadership],.leave-status,.director-leave-queue) :is(small,span:not(:has(strong)),time),:root body.has-phone-bar .leave-status,:root body.has-phone-bar .leadership-kicker{font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar [class*=leadership] span>strong{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .director-back{min-height:44px;font-size:15px}
+ :root body.has-phone-bar .class-back{min-height:44px;font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .crm-table-wrap tr[data-member]{padding:12px 0!important}
+ :root body.has-phone-bar .crm-table-wrap tr[data-member] td{height:auto}
+ :root body.has-phone-bar dialog li>:is(span,b){font-size:13px;line-height:18px}
+ :root body.has-phone-bar dialog .crm-form h3,:root body.has-phone-bar dialog section>h3{font-size:17px;line-height:22px}
+ :root body.has-phone-bar #hub-team.team-workspace{padding:16px var(--ph-edge) 24px!important}
+ :root body.has-phone-bar #hub-team input{min-height:44px;border:0!important;border-radius:12px;background:var(--ph-fill)!important}
+ :root body.has-phone-bar [class*=director-manager] div>span{font-size:13px!important;line-height:18px!important}
 }

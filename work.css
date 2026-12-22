@@ -339,3 +339,4 @@ dialog::backdrop{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-ba
   .task .tick{z-index:0}
   .task.done .tick{background:none}.task.done .tick::before{background:var(--ok);border-color:var(--ok)}
 }
+@media(max-width:760px){.legend>span,.bars-x>span{font-size:13px;line-height:18px}}

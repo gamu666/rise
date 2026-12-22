@@ -81,7 +81,8 @@
   const median = list => { if (!list.length) return null; const s = [...list].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const hoursText = h => h == null ? '—' : h < 1 ? Math.max(1, Math.round(h * 60)) + ' мин' : h < 48 ? (Math.round(h * 10) / 10) + ' цаг' : Math.round(h / 24) + ' хоног';
 
-  const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус'];
+  const COURSES = RISE_COURSES.list; // one list for every form (rise-real.js)
+  const plusIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', minusIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const SOURCES = { facebook: 'Facebook', messenger: 'Messenger', instagram: 'Instagram', web: 'Вэб сайт', phone: 'Утас', walk_in: 'Биеэр ирсэн', referral: 'Танилаар', other: 'Бусад' };
   const STATUS = { new: 'Шинэ', contacted: 'Холбогдсон', interested: 'Сонирхсон', enrolled: 'Элссэн', lost: 'Татгалзсан' };
   const OPEN = ['new', 'contacted', 'interested'];
@@ -130,6 +131,13 @@
   // An enrolment amount that a leader has not approved yet (or rejected) adds to no income total.
   const waitsPay = l => l.status === 'enrolled' && Number(l.amount) > 0 && (l.pay_approval ?? 'approved') !== 'approved';
   const payMark = l => waitsPay(l) ? (l.pay_approval === 'rejected' ? ' · Татгалзсан' : ' · Батлалт хүлээж буй') : '';
+  // Prepayment and balance (owner request 2026-12-22): amount = paid at enrolment, balance_paid = approved later parts,
+  // balance = still owed. For someone in a class the server clears the balance: Анги keeps it from there.
+  const paidOf = l => Number(l.amount || 0) + Number(l.balance_paid || 0);
+  const owes = l => l.status === 'enrolled' ? Number(l.balance || 0) : 0;
+  const payText = l => l.status === 'enrolled' && l.amount ? ' · ' + money(paidOf(l)) + payMark(l) + (owes(l) ? ' · Үлдэгдэл ' + money(owes(l)) : '') : payMark(l);
+  // money already counted as income, and money still waiting for a leader
+  const counted = l => (waitsPay(l) ? 0 : Number(l.amount || 0)) + Number(l.balance_paid || 0);
   const nameOf = id => S.people.get(id)?.display_name || '—';
   const branchName = b => b ? S.branches.find(x => x.id === b)?.name || 'Салбар ' + b : 'Салбаргүй';
   const branchOptions = value => S.branches.filter(b => b.active !== false).map(b => `<option value="${b.id}" ${value === String(b.id) ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
@@ -144,7 +152,8 @@
       if (!S.me) { S.problem = 'session'; return; }
       if (S.me.level < 1) { S.problem = 'role'; return; }
       const [people, leads, branches] = await Promise.all([
-        RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden').eq('active', true),
+        // people who left stay in the map so their names still show in a lead's history (owners() lists only active ones)
+        RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden'),
         // every lead, 1000 at a time: with only the newest 1000 the counts and lists were wrong once there were more
         RISE_CLASSES.pull(() => RISE.sb.from('leads').select('*').order('created_at', { ascending: false }).order('id')).then(data => ({ data }), error => ({ error })),
         RISE.sb.from('branches').select('*').order('id')
@@ -212,14 +221,14 @@
   function signInAgain() { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff.html'; }
 
   // ───────────── list and table (one filter bar, two layouts)
-  const FILTERS = [['open', 'Идэвхтэй'], ['mine', 'Минийх'], ['free', 'Хариуцагчгүй'], ['enrolled', 'Элссэн'], ['lost', 'Татгалзсан'], ['all', 'Бүгд']];
-  const matches = (l, f) => f === 'all' ? true : f === 'open' ? OPEN.includes(l.status) : f === 'mine' ? l.owner_id === S.me.id : f === 'free' ? !l.owner_id : l.status === f;
+  const FILTERS = [['open', 'Идэвхтэй'], ['mine', 'Минийх'], ['free', 'Хариуцагчгүй'], ['enrolled', 'Элссэн'], ['owes', 'Үлдэгдэлтэй'], ['lost', 'Татгалзсан'], ['all', 'Бүгд']];
+  const matches = (l, f) => f === 'all' ? true : f === 'owes' ? owes(l) > 0 : f === 'open' ? OPEN.includes(l.status) : f === 'mine' ? l.owner_id === S.me.id : f === 'free' ? !l.owner_id : l.status === f;
   const inBranch = l => !S.branch || (S.branch === 'null' ? l.branch_id == null : String(l.branch_id) === S.branch);
   const searchText = l => (l.name + ' ' + (l.phone || '') + ' ' + (l.course || '') + ' ' + (l.note || '')).toLowerCase();
   const branchSelect = () => lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${branchOptions(S.branch)}<option value="null" ${S.branch === 'null' ? 'selected' : ''}>Салбаргүй</option></select>` : '';
   const toolbar = () => `<div class="library-toolbar"><label class="library-search">${searchIcon}<input type="search" data-q placeholder="Нэр, утас, сургалтаар хайх…" aria-label="Харилцагч хайх" value="${esc(S.q)}"></label>${branchSelect()}</div>`;
   const COLS = [['name', 'Нэр'], ['phone', 'Утас'], ['course', 'Сургалт'], ['source', 'Эх сурвалж'], ['status', 'Төлөв'], ['owner', 'Хариуцагч'], ['created', 'Бүртгэсэн'], ['amount', 'Төлбөр']];
-  const sortValue = (l, k) => k === 'owner' ? (l.owner_id ? short(nameOf(l.owner_id)) : '') : k === 'created' ? l.created_at : k === 'amount' ? Number(l.amount || 0)
+  const sortValue = (l, k) => k === 'owner' ? (l.owner_id ? short(nameOf(l.owner_id)) : '') : k === 'created' ? l.created_at : k === 'amount' ? paidOf(l)
     : k === 'status' ? Object.keys(STATUS).indexOf(l.status) : k === 'source' ? (SOURCES[l.source] || l.source || '') : String(l[k] || '').toLowerCase();
   // Thousands of leads (CRM speed-up 2026-12-17): the list and the table draw one page of PAGE rows; filters, search,
   // sorting and the counts still use every lead. Drawing all 3,000 rows took 1–1.5 s per click or keystroke.
@@ -246,19 +255,19 @@
     if (asTable) {
       const { key, dir } = S.sort, rows = pageRows;
       content = rows.length ? `<div class="crm-table-wrap crm-grid-wrap"><table class="crm-table crm-grid"><thead><tr>${COLS.map(([k, v]) => `<th scope="col" aria-sort="${key === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"${k === 'amount' ? ' class="num"' : ''}><button type="button" data-sort="${k}">${v}<span aria-hidden="true">${key === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</span></button></th>`).join('')}</tr></thead>
-        <tbody>${rows.map(l => `<tr data-lead="${l.id}" tabindex="0"><td><strong>${esc(l.name)}</strong></td><td>${esc(l.phone || '—')}</td><td>${esc(l.course || '—')}</td><td>${esc(SOURCES[l.source] || l.source)}</td><td><span class="crm-status s-${l.status}">${STATUS[l.status]}</span></td><td>${l.owner_id ? esc(short(nameOf(l.owner_id))) : '<span class="crm-muted">Хариуцагчгүй</span>'}</td><td>${esc(when(l.created_at))}</td><td class="num">${l.amount ? money(l.amount) : '—'}</td></tr>`).join('')}</tbody></table></div>` : empty;
+        <tbody>${rows.map(l => `<tr data-lead="${l.id}" tabindex="0"><td><strong>${esc(l.name)}</strong></td><td>${esc(l.phone || '—')}</td><td>${esc(l.course || '—')}</td><td>${esc(SOURCES[l.source] || l.source)}</td><td><span class="crm-status s-${l.status}">${STATUS[l.status]}</span></td><td>${l.owner_id ? esc(short(nameOf(l.owner_id))) : '<span class="crm-muted">Хариуцагчгүй</span>'}</td><td>${esc(when(l.created_at))}</td><td class="num">${paidOf(l) ? money(paidOf(l)) : '—'}${owes(l) ? `<small class="crm-owes">Үлдэгдэл ${money(owes(l))}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>` : empty;
     } else {
       content = pageRows.map(l => `<button type="button" class="crm-row" data-lead="${l.id}">
       <span class="crm-avatar s-${l.status}" aria-hidden="true">${esc(initials(l.name))}</span>
       <span class="crm-copy"><strong>${esc(l.name)}</strong><span>${esc([l.course, SOURCES[l.source] || l.source, when(l.created_at)].filter(Boolean).join(' · '))}</span></span>
       ${l.owner_id ? `<span class="crm-owner">${esc(short(nameOf(l.owner_id)))}</span>` : '<span class="crm-owner free">Хариуцагчгүй</span>'}
-      <span class="crm-status s-${l.status}${waitsPay(l) ? ' wait' : ''}">${STATUS[l.status]}${l.status === 'enrolled' && l.amount ? ' · ' + money(l.amount) : ''}${payMark(l)}</span>
+      <span class="crm-status s-${l.status}${waitsPay(l) ? ' wait' : ''}">${STATUS[l.status]}${payText(l)}</span>
     </button>`).join('') || empty;
     }
     const enrolled = scope.filter(l => l.status === 'enrolled');
     return toolbar() + `<div class="library-categories" role="group" aria-label="Шүүлт">${FILTERS.map(([k, label]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${label} ${scope.filter(l => matches(l, k)).length}</button>`).join('')}</div>
       <div class="library-results crm-results" aria-live="polite">${content}${pagerHtml(total)}</div>
-      <footer class="library-footer"><span>${scope.length} харилцагч · ${enrolled.length} элссэн${enrolled.length ? ' · ' + money(enrolled.filter(l => !waitsPay(l)).reduce((n, l) => n + Number(l.amount || 0), 0)) : ''}${enrolled.some(waitsPay) ? ' · батлалт хүлээж буй ' + money(enrolled.filter(waitsPay).reduce((n, l) => n + Number(l.amount || 0), 0)) : ''}</span><span>Шинэчлэгдэх бүрд автоматаар орж ирнэ</span></footer>`;
+      <footer class="library-footer"><span>${scope.length} харилцагч · ${enrolled.length} элссэн${enrolled.length ? ' · ' + money(enrolled.reduce((n, l) => n + counted(l), 0)) : ''}${enrolled.some(owes) ? ' · үлдэгдэл ' + money(enrolled.reduce((n, l) => n + owes(l), 0)) : ''}${enrolled.some(waitsPay) ? ' · батлалт хүлээж буй ' + money(enrolled.filter(waitsPay).reduce((n, l) => n + Number(l.amount || 0), 0)) : ''}</span><span>Шинэчлэгдэх бүрд автоматаар орж ирнэ</span></footer>`;
   }
   function wireSearch() {
     const q = page.querySelector('[data-q]');
@@ -285,9 +294,9 @@
     const q = S.q.trim().toLowerCase();
     const scope = S.leads.filter(inBranch).filter(l => S.who === 'all' || (S.who === 'mine' ? l.owner_id === S.me.id : !l.owner_id)).filter(l => !q || searchText(l).includes(q));
     const card = l => `<button type="button" class="crm-lead-card" draggable="true" data-lead="${l.id}" aria-label="${esc(l.name)}, ${STATUS[l.status]}"><strong>${esc(l.name)}</strong><span>${esc([l.course, SOURCES[l.source] || l.source].filter(Boolean).join(' · '))}</span>
-      <span class="crm-lead-foot"><span>${esc(age(l.created_at))}${l.status === 'enrolled' && l.amount ? ' · ' + money(l.amount) : ''}${payMark(l)}</span>${l.owner_id ? `<i title="${esc(short(nameOf(l.owner_id)))}" data-staff-face="${esc(l.owner_id)}">${esc(initials(nameOf(l.owner_id)))}</i>` : '<i class="free" title="Хариуцагчгүй">?</i>'}</span></button>`;
+      <span class="crm-lead-foot"><span>${esc(age(l.created_at))}${payText(l)}</span>${l.owner_id ? `<i title="${esc(short(nameOf(l.owner_id)))}" data-staff-face="${esc(l.owner_id)}">${esc(initials(nameOf(l.owner_id)))}</i>` : '<i class="free" title="Хариуцагчгүй">?</i>'}</span></button>`;
     const cols = Object.keys(STATUS).map(st => {
-      const items = scope.filter(l => l.status === st), sum = items.filter(l => !waitsPay(l)).reduce((n, l) => n + Number(l.amount || 0), 0);
+      const items = scope.filter(l => l.status === st), sum = items.reduce((n, l) => n + counted(l), 0);
       return `<section class="crm-col" data-col="${st}" aria-label="${STATUS[st]}"><header><span class="crm-col-dot s-${st}" aria-hidden="true"></span><h3>${STATUS[st]}</h3><b>${items.length}</b></header>
         ${st === 'enrolled' && sum ? `<p class="crm-col-sum">${money(sum)}</p>` : ''}
         <div class="crm-col-list">${items.slice(0, 60).map(card).join('') || '<p class="crm-col-empty">Хоосон</p>'}${items.length > 60 ? `<p class="crm-col-empty">Бусад ${items.length - 60} нь Жагсаалтад</p>` : ''}</div></section>`;
@@ -343,19 +352,26 @@
     const editing = !!l, isLeader = leader(), people = isLeader ? owners() : [];
     const claim = editing && !l.owner_id && !isLeader;
     const meta = editing ? [SOURCES[l.source] || l.source, when(l.created_at), l.created_by ? 'Бүртгэсэн: ' + short(nameOf(l.created_by)) : 'Вэб сайтаас', l.preferred_time ? 'Тохиромжтой цаг: ' + l.preferred_time : ''].filter(Boolean).join(' · ') : 'Шинэ харилцагч бүртгэх';
-    const status = opt.status || l?.status || 'new';
+    const status = opt.status || l?.status || 'new', chosen = RISE_COURSES.split(l?.course ?? opt.course);
+    // a name saved earlier that is not on the list any more stays selectable
+    const courseOptions = value => COURSES.concat(value && !COURSES.includes(value) ? [value] : []).map(c => `<option ${value === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
     dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="Хаах">×</button>
       <h2 id="crm-dialog-title">${editing ? esc(l.name) : 'Харилцагч нэмэх'}</h2><p class="crm-dialog-meta">${esc(meta)}</p>
       ${editing && waitsPay(l) ? `<p class="crm-pay-note${l.pay_approval === 'rejected' ? ' rejected' : ''}">${l.pay_approval === 'rejected' ? 'Төлбөрийг удирдлага татгалзсан' + (l.pay_reject_reason ? ': ' + esc(l.pay_reject_reason) : '') + '. Дүн, огноог засаж хадгалбал дахин батлалтад орно.' : 'Төлбөр удирдлагын батлалт хүлээж байна. Батлагдсаны дараа орлогод тооцогдоно.'}</p>` : ''}
       ${editing ? '' : `<div class="crm-kind" role="radiogroup" aria-label="Шинэ эсвэл хуучин"><button type="button" role="radio" aria-checked="true" data-kind="new"><strong>Шинэ</strong><small>Анх удаа ирж байгаа</small></button><button type="button" role="radio" aria-checked="false" data-kind="old"><strong>Хуучин</strong><small>Цаасан дээр бүртгэгдсэн</small></button></div>`}
-      <form class="crm-form" novalidate>
+      ${editing && l.status === 'enrolled' ? '<section class="crm-pays" aria-label="Төлбөр" hidden></section>' : ''}
+      <form class="crm-form" data-lead-form novalidate>
         <div class="crm-two"><label>Овог, нэр<input name="name" required maxlength="120" value="${esc(l?.name ?? opt.name)}" autocomplete="off"></label>
         <label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(l?.phone ?? opt.phone)}" placeholder="8 оронтой"></label></div>
-        <div class="crm-two"><label>Сургалт<select name="course"><option value="">Сонгоогүй</option>${COURSES.concat(l?.course && !COURSES.includes(l.course) ? [l.course] : []).map(c => `<option ${(l?.course ?? opt.course) === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-        <label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
-        <div class="crm-two"><label>Төлөв<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-        <label><span>Төлбөр (элссэн бол)</span><input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label></div>
-        <label data-paid ${status === 'enrolled' ? '' : 'hidden'}><span>Төлсөн огноо</span><input name="paid_on" type="date" max="${today()}" value="${l?.enrolled_at ? dayOf(l.enrolled_at) : today()}"></label>
+        <div class="crm-more" data-courses><label>Сургалт<select name="course"><option value="">Сонгоогүй</option>${courseOptions(chosen[0])}</select></label>
+        <button type="button" class="crm-add" data-add-course>${plusIcon}Сургалт нэмэх</button></div>
+        <div class="crm-two"><label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>Төлөв<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+        <div class="crm-two"><label>Урьдчилгаа / төлсөн дүн<input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label>
+        <label>Үлдэгдэл төлбөр<input name="balance" type="number" min="0" step="1000" inputmode="numeric" value="${Number(l?.balance) > 0 ? Number(l.balance) : ''}" placeholder="Бүрэн төлсөн бол хоосон"></label></div>
+        <div class="crm-two" data-paid ${status === 'enrolled' ? '' : 'hidden'}><label><span>Төлсөн огноо</span><input name="paid_on" type="date" max="${today()}" value="${l?.enrolled_at ? dayOf(l.enrolled_at) : today()}"></label>
+        <label data-due>Үлдэгдэл төлөх огноо<input name="balance_due" type="date" value="${esc(l?.balance_due || '')}"></label></div>
+        <p class="crm-total" data-total hidden></p>
         ${isLeader ? `<label>Хариуцагч<select name="owner"><option value="">Хариуцагчгүй</option>${people.map(p => `<option value="${p.id}" ${l?.owner_id === p.id ? 'selected' : ''}>${esc(short(p.display_name))} — ${ROLE[p.role] || ''}${lvl() === 4 && p.branch_id ? ' · ' + branchName(p.branch_id) : ''}</option>`).join('')}</select></label>` : ''}
         <label>${editing ? 'Шинэ тэмдэглэл' : 'Тэмдэглэл'}<textarea name="note" rows="3" maxlength="2000" placeholder="Юу ярилцсан, дараагийн алхам…">${esc(opt.note)}</textarea></label>
         ${editing ? '<section class="crm-history" aria-label="Түүх"><h3>Түүх</h3><ol class="crm-history-list"><li class="crm-history-empty">Ачаалж байна…</li></ol></section>' : ''}
@@ -363,7 +379,7 @@
         <div class="crm-actions">${editing && l.phone ? `<a class="crm-secondary" href="tel:${esc(String(l.phone).replace(/[^\d+]/g, ''))}">Залгах</a>` : ''}${claim ? '<button type="button" class="crm-secondary" data-act="claim">Би хариуцъя</button>' : ''}${editing && isLeader ? '<button type="button" class="crm-secondary danger" data-act="delete">Устгах</button>' : ''}</div>
         <button type="submit" class="save-button">${editing ? 'Хадгалах' : 'Нэмэх'}</button>
       </form>`;
-    const form = dialog.querySelector('form'), error = dialog.querySelector('.crm-error');
+    const form = dialog.querySelector('form[data-lead-form]'), error = form.querySelector('.crm-error');
     const fail = text => { error.textContent = text; error.hidden = false; };
     dialog.querySelector('.dialog-close').onclick = () => dialog.close();
     // 2026-12-17 (owner): a new form first asks «Шинэ» or «Хуучин». «Хуучин» is a student who enrolled earlier and is on
@@ -381,8 +397,7 @@
         kind.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.kind === which)));
         hint.hidden = !paper;
         form.status.value = paper ? 'enrolled' : status; form.status.disabled = paper; form.status.onchange();
-        paid.querySelector('span').textContent = paper ? 'Элссэн, төлсөн огноо (цаасан дээрх)' : 'Төлсөн огноо';
-        form.amount.closest('label').querySelector('span').textContent = paper ? 'Төлсөн дүн' : 'Төлбөр (элссэн бол)';
+        paid.querySelector('span').textContent = paper ? 'Цаасан дээрх төлсөн огноо' : 'Төлсөн огноо';
         form.paid_on.value = paper ? '' : today(); form.paid_on.required = paper;
         form.name.focus({ preventScroll: true });
       };
@@ -396,16 +411,44 @@
         known.querySelector('button').onclick = () => openLead(twin);
       });
     }
-    form.status.onchange = () => { form.querySelector('[data-paid]').hidden = form.status.value !== 'enrolled'; };
+    // «+ Сургалт нэмэх» (owner, 2026-12-22): any number of courses, each only once
+    const courseBox = form.querySelector('[data-courses]'), addCourse = courseBox.querySelector('[data-add-course]'), courseSelects = () => [...courseBox.querySelectorAll('select')];
+    const pairCourses = () => {
+      const all = courseSelects(), taken = all.map(s => s.value).filter(Boolean);
+      all.forEach(s => [...s.options].forEach(o => { o.disabled = !!o.value && o.value !== s.value && taken.includes(o.value); }));
+      addCourse.hidden = all.length >= COURSES.length;
+    };
+    const moreCourse = value => {
+      const row = document.createElement('div'); row.className = 'crm-more-row';
+      row.innerHTML = `<select aria-label="Нэмэлт сургалт"><option value="">Сургалт сонгоно уу</option>${courseOptions(value)}</select><button type="button" class="crm-remove" aria-label="Энэ сургалтыг хасах">${minusIcon}</button>`;
+      row.querySelector('button').onclick = () => { row.remove(); pairCourses(); addCourse.focus({ preventScroll: true }); };
+      addCourse.before(row); pairCourses(); return row.querySelector('select');
+    };
+    chosen.slice(1).forEach(moreCourse);
+    addCourse.onclick = () => moreCourse('').focus();
+    courseBox.addEventListener('change', pairCourses); pairCourses();
+    // the balance adds up with what was paid, and its promised day shows with it
+    let laterPaid = Number(l?.balance_paid) || 0; // the section above replaces this with every part that is not refused
+    const totals = () => {
+      const on = form.status.value === 'enrolled', owed = Number(form.balance.value) || 0, line = form.querySelector('[data-total]');
+      form.querySelector('[data-paid]').hidden = !on; form.querySelector('[data-due]').hidden = !owed;
+      line.hidden = !owed; line.textContent = 'Нийт төлбөр: ' + money((Number(form.amount.value) || 0) + laterPaid + owed);
+    };
+    form.status.onchange = form.amount.oninput = form.balance.oninput = totals; totals();
     const busy = on => form.querySelectorAll('button').forEach(b => { b.disabled = on; });
     async function save(extra = {}) {
       error.hidden = true;
       // The note is not a lead column any more: it becomes a new history entry, so earlier notes stay.
       const typed = form.note.value.trim(), note = paper ? ['Цаасан бүртгэлээс оруулсан.', typed].filter(Boolean).join('\n') : typed;
-      const row = { name: form.name.value.trim(), phone: form.phone.value.replace(/[^\d+ ]/g, '').trim() || null, course: form.course.value || null, source: form.source.value, status: form.status.value, amount: form.amount.value === '' ? null : Number(form.amount.value), ...extra };
+      const row = { name: form.name.value.trim(), phone: form.phone.value.replace(/[^\d+ ]/g, '').trim() || null, course: RISE_COURSES.join(courseSelects().map(s => s.value)) || null, source: form.source.value, status: form.status.value, amount: form.amount.value === '' ? null : Number(form.amount.value), ...extra };
+      // sent only when changed here, so a payment recorded on another device meanwhile is not undone
+      const owed = Number(form.balance.value) || 0, due = owed ? form.balance_due.value || null : null;
+      if (owed !== (Number(l?.balance) || 0)) row.balance = owed || null;
+      if (due !== (l?.balance_due || null)) row.balance_due = due;
+      if (owed < 0 || row.amount < 0) return fail('Төлбөрийн дүнгээ шалгана уу.');
       if (!row.name) return fail('Нэрээ бичнэ үү.');
       if (row.phone && !/^[0-9+ ]{6,20}$/.test(row.phone)) return fail('Утасны дугаараа шалгана уу.');
-      if (row.status === 'enrolled' && !row.amount) return fail('Элссэн бол төлбөрийн дүнг оруулна уу.');
+      if (row.status === 'enrolled' && !row.amount) return fail('Элссэн бол урьдчилгаа эсвэл төлсөн дүнг оруулна уу.');
       if (paper && !form.paid_on.value) { form.paid_on.focus(); return fail('Цаасан дээрх элссэн, төлсөн огноог оруулна уу.'); }
       // the day the money was paid decides which day, week and month the income belongs to
       if (row.status === 'enrolled') {
@@ -448,9 +491,10 @@
     form.onsubmit = e => { e.preventDefault(); save(); };
     if (!editing) window.RISE_AI?.attach(form, { courses: COURSES, fill: p => {
       const digits = v => String(v || '').replace(/\D/g, ''), notes = [];
-      form.name.value = p.name || ''; form.phone.value = p.phone || ''; form.course.value = COURSES.includes(p.course) ? p.course : '';
+      form.name.value = p.name || ''; form.phone.value = p.phone || ''; form.course.value = COURSES.includes(p.course) ? p.course : ''; courseBox.querySelectorAll('.crm-more-row').forEach(r => r.remove()); pairCourses();
       if (SOURCES[p.source]) form.source.value = p.source;
       form.status.value = p.paid > 0 ? 'enrolled' : status; form.amount.value = p.paid > 0 ? p.paid : '';
+      form.balance.value = p.paid > 0 && p.total_fee > p.paid ? p.total_fee - p.paid : '';
       form.paid_on.value = p.paid_on && p.paid_on <= today() ? p.paid_on : today(); form.status.onchange();
       form.note.value = [p.note, p.total_fee > 0 ? 'Тохирсон нийт төлбөр: ' + p.total_fee.toLocaleString('en-US') + '₮' : ''].filter(Boolean).join('\n');
       const same = digits(p.phone).length > 5 && S.leads.find(x => digits(x.phone) === digits(p.phone));
@@ -469,6 +513,59 @@
     dialog.showModal();
     if (opt.problem) { fail(opt.problem); form.note.focus(); } else if (opt.status === 'enrolled') form.amount.focus(); else (form.name.value && !form.phone.value ? form.phone : form.name).focus();
     if (editing) loadHistory(l, dialog.querySelector('.crm-history-list'));
+    if (editing && l.status === 'enrolled') loadPays(l, form, sum => { laterPaid = sum; totals(); });
+  }
+
+  // ───────────── the payments of one enrolled person: the prepayment, later parts, and the box that records the balance
+  async function loadPays(l, form, changed) {
+    const box = dialog.querySelector('.crm-pays');
+    const [placed, later] = await Promise.all([
+      RISE.sb.from('students').select('id').eq('lead_id', l.id).limit(1),
+      RISE.sb.from('lead_payments').select('*').eq('lead_id', l.id).order('paid_on').order('created_at')]);
+    if (!box?.isConnected) return;
+    if (placed.data?.length) { // the class holds the fee and the balance from here
+      form.balance.value = ''; form.balance.disabled = true; form.balance.placeholder = 'Анги хэсэгт бүртгэнэ'; form.balance.oninput(); return;
+    }
+    const list = later.data || [], owed = Number(l.balance) || 0, live = list.filter(p => p.approval !== 'rejected').reduce((n, p) => n + Number(p.amount), 0);
+    changed(live);
+    if (!owed && !list.length) { box.hidden = true; return; }
+    const state = (s, why) => s === 'pending' ? ' · Батлалт хүлээж буй' : s === 'rejected' ? ' · Татгалзсан' + (why ? ': ' + esc(why) : '') : '';
+    const line = (label, day, method, amount, s, why, id) => `<li><span>${esc([label, String(day || '').replaceAll('-', '.'), method].filter(Boolean).join(' · '))}${state(s, why)}</span><b>${money(amount)}</b>${id && leader() ? `<button type="button" data-remove="${id}" aria-label="${money(amount)} төлбөрийг хасах">Хасах</button>` : ''}</li>`;
+    box.innerHTML = `<h3>Төлбөр · ${money(Number(l.amount || 0) + live)} / ${money(Number(l.amount || 0) + live + owed)}</h3>
+      <ul class="class-payments">${line('Урьдчилгаа', l.enrolled_at ? dayOf(l.enrolled_at) : '', '', l.amount, l.pay_approval, l.pay_reject_reason)}${list.map(p => line('Үлдэгдэл', p.paid_on, METHOD[p.method], p.amount, p.approval, p.reject_reason, p.id)).join('')}</ul>
+      ${owed ? `<p class="crm-pays-owed"><span>Үлдэгдэл${l.balance_due ? ' · ' + esc(String(l.balance_due).replaceAll('-', '.')) + ' хүртэл' : ''}</span><b>${money(owed)}</b></p>
+      <form class="crm-form" novalidate><div class="crm-three"><label>Төлсөн үлдэгдэл<input name="amount" type="number" min="1" step="1000" inputmode="numeric" value="${owed}"></label><label>Огноо<input name="day" type="date" max="${today()}" value="${today()}"></label><label>Арга<select name="method">${Object.entries(METHOD).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div>
+      <p class="crm-error" role="alert" hidden></p><button type="submit" class="crm-secondary">Үлдэгдэл төлбөр бүртгэх</button></form>` : '<p class="crm-pays-owed"><span>Төлбөр бүрэн төлөгдсөн</span></p>'}`;
+    box.hidden = false;
+    // the lead's new row goes into the list and this form; what is typed in the other fields stays
+    const keep = lead => {
+      Object.assign(l, lead); const i = S.leads.findIndex(x => x.id === l.id); if (i >= 0) S.leads[i] = l;
+      form.balance.value = Number(l.balance) > 0 ? Number(l.balance) : ''; form.balance_due.value = l.balance_due || ''; form.balance.oninput();
+      window.RISE_REFRESH_REAL?.(); return loadPays(l, form, changed);
+    };
+    const pay = box.querySelector('form'), lock = on => box.querySelectorAll('button').forEach(b => { b.disabled = on; });
+    if (pay) pay.onsubmit = async e => {
+      e.preventDefault();
+      const err = pay.querySelector('.crm-error'), stop = text => { err.textContent = text; err.hidden = false; lock(false); }, amount = Number(pay.amount.value);
+      err.hidden = true;
+      if (!(amount > 0)) return stop('Төлсөн дүнгээ оруулна уу.');
+      if (amount > owed) return stop('Үлдэгдэл ' + money(owed) + ' байна. Дүнгээ шалгана уу.');
+      if (!pay.day.value || pay.day.value > today()) return stop('Төлсөн огноогоо шалгана уу.');
+      lock(true);
+      const { data, error } = await RISE.sb.rpc('record_lead_payment', { p_lead: l.id, p_amount: amount, p_day: pay.day.value, p_method: pay.method.value });
+      if (error) return stop(problemText(error));
+      say('Үлдэгдэл төлбөр бүртгэгдлээ.' + (data.payment.approval === 'pending' ? ' Удирдлага батласны дараа орлогод тооцогдоно.' : ''));
+      keep(data.lead);
+    };
+    // first press asks, second press removes (leaders only, as in Анги)
+    box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Хасах уу?'; return; }
+      lock(true);
+      const { error } = await RISE.sb.rpc('delete_lead_payment', { p_id: b.dataset.remove });
+      if (error) { lock(false); say(problemText(error)); return; }
+      const { data } = await RISE.sb.from('leads').select('*').eq('id', l.id).single();
+      say('Төлбөрийн бүртгэл хасагдлаа.'); keep(data || {});
+    }; });
   }
 
   // ───────────── history: notes (kept, never overwritten) plus status and owner changes logged by the database
@@ -569,7 +666,7 @@
       </div>
       <div class="crm-two-cards">
         <section class="crm-card"><div class="crm-card-head"><h3>Эх сурвалж</h3><span>харилцагч · элсэлт · хөрвөлт</span></div>${rankHtml(D.created, l => SOURCES[l.source] || l.source)}</section>
-        <section class="crm-card"><div class="crm-card-head"><h3>Сургалт</h3><span>харилцагч · элсэлт · хөрвөлт</span></div>${rankHtml(D.created, l => l.course || 'Сонгоогүй')}</section>
+        <section class="crm-card"><div class="crm-card-head"><h3>Сургалт</h3><span>харилцагч · элсэлт · хөрвөлт</span></div>${rankHtml(D.created, l => l.course ? RISE_COURSES.split(l.course) : 'Сонгоогүй')}</section>
       </div>
       <div class="crm-two-cards">
         <section class="crm-card"><div class="crm-card-head"><h3>Хэзээ хандаж байна</h3><span>гараг × цаг, Улаанбаатарын цагаар</span></div>${heatHtml(D)}</section>
@@ -614,7 +711,7 @@
   function rankHtml(list, keyOf) {
     if (!list.length) return '<p class="crm-none">Энэ хугацаанд шинэ харилцагч алга</p>';
     const groups = new Map();
-    list.forEach(l => { const k = keyOf(l), g = groups.get(k) || { name: k, leads: 0, enrolled: 0 }; g.leads++; if (l.status === 'enrolled') g.enrolled++; groups.set(k, g); });
+    list.forEach(l => [keyOf(l)].flat().forEach(k => { const g = groups.get(k) || { name: k, leads: 0, enrolled: 0 }; g.leads++; if (l.status === 'enrolled') g.enrolled++; groups.set(k, g); }));
     const rows = [...groups.values()].sort((a, b) => b.leads - a.leads || b.enrolled - a.enrolled || a.name.localeCompare(b.name, 'mn')), max = rows[0].leads;
     return `<div class="crm-ranks">${rows.map(r => `<div class="crm-hbar2" tabindex="0" aria-label="${esc(r.name)}: ${r.leads} харилцагч, ${r.enrolled} элссэн"><span class="crm-hbar2-name">${esc(r.name)}</span><span class="crm-track"><i style="width:${Math.max(2, r.leads / max * 100)}%;background:${C.leads}"></i></span><b>${r.leads}</b><small>${r.enrolled} элссэн · ${pct(r.enrolled, r.leads)}%</small></div>`).join('')}</div>`;
   }
@@ -735,7 +832,7 @@
   const WEB_PAGES = { home: 'Нүүр хуудас', ekskavator: 'Экскаватор оператор', damp: 'Дамп оператор', kovsh: 'Ковш оператор', manikyur: 'Маникюр', sormuus: 'Сормуус' };
   // Where website views came from (web_source_stats, counted since 2026-11-27): the category the public site sends.
   const VISIT_SOURCES = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['google', 'Google'], ['search', 'Бусад хайлт'], ['site', 'Бусад сайт'], ['direct', 'Шууд орсон']];
-  const TOPICS = [['Экскаватор', /экскаватор/i], ['Дамп', /дамп/i], ['Ковш', /ковш/i], ['Маникюр', /маникюр|хумс/i], ['Сормуус', /сормуус/i]];
+  const TOPICS = [['Экскаватор', /экскаватор/i], ['Дамп', /дамп/i], ['Ковш', /ковш/i], ['Маникюр', /маникюр|хумс/i], ['Сормуус', /сормуус/i], ['Үсчин', /үсчин|үс засал/i], ['Сантехник', /сантехник/i], ['Цахилгаан', /цахилгаанчин|цахилгааны (сургалт|курс)/i], ['Нярав', /нярав/i], ['Нягтлан', /нягтлан/i], ['Гагнуур', /гагнуур/i]];
   const MEDIA = { photo: 'Зураг', added_photos: 'Зураг', video: 'Видео', added_video: 'Видео', video_inline: 'Видео', reel: 'Reel', link: 'Холбоос', share: 'Холбоос', album: 'Цомог', status: 'Текст', mobile_status_update: 'Текст', shared_story: 'Хуваалцсан', event: 'Арга хэмжээ' };
   const weekdayOf = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const num = v => new Intl.NumberFormat('en-US').format(Math.round(Number(v) || 0));
@@ -759,7 +856,7 @@
     if (!S.approvals.length) { box.innerHTML = '<div class="library-empty crm-empty"><h2>Батлах төлбөр алга</h2><p>Менежерийн бүртгэсэн шинэ төлбөр энд орж ирнэ.</p></div>'; return; }
     const dayText = d => d ? fmtDay(String(d).slice(0, 10)) : '—';
     box.innerHTML = `<ul class="crm-approve-list">${S.approvals.map(x => `<li class="crm-approve-row${x.state === 'rejected' ? ' rejected' : ''}" data-kind="${esc(x.kind)}" data-id="${esc(x.id)}">
-      <span class="crm-copy"><strong>${esc(x.name)} · ${money(x.amount)}</strong><span>${esc([x.kind === 'lead' ? 'Элсэлтийн төлбөр' : 'Ангийн төлбөр', x.course, dayText(x.paid_on), METHOD[x.method] || '', short(x.manager || ''), lvl() === 4 ? x.branch : ''].filter(Boolean).join(' · '))}</span>
+      <span class="crm-copy"><strong>${esc(x.name)} · ${money(x.amount)}</strong><span>${esc([x.kind === 'lead' ? (Number(x.balance) > 0 ? 'Урьдчилгаа төлбөр' : 'Элсэлтийн төлбөр') : x.kind === 'lead_payment' ? 'Үлдэгдэл төлбөр' : 'Ангийн төлбөр', Number(x.balance) > 0 ? 'үлдэгдэл ' + money(x.balance) : '', x.course, dayText(x.paid_on), METHOD[x.method] || '', short(x.manager || ''), lvl() === 4 ? x.branch : ''].filter(Boolean).join(' · '))}</span>
       ${x.state === 'rejected' ? `<span class="crm-pay-reason">Татгалзсан${x.reason ? ': ' + esc(x.reason) : ''}</span>` : ''}</span>
       <span class="crm-approve-acts"><button type="button" class="library-upload" data-ok>Батлах</button><button type="button" class="crm-approve-no" data-no>${x.state === 'rejected' ? 'Шалтгаан засах' : 'Татгалзах'}</button></span>
       <form class="crm-approve-why" hidden><input name="why" maxlength="200" required placeholder="Татгалзах шалтгаан" aria-label="Татгалзах шалтгаан"><button type="submit" class="crm-approve-no">Татгалзах</button></form>
@@ -869,8 +966,12 @@
   function findingsHtml(list) { return list.length ? `<ul class="crm-findings">${list.map(t => `<li>${t}</li>`).join('')}</ul>` : '<p class="crm-none">Дүгнэлт гаргахад хангалттай мэдээлэл хараахан алга.</p>'; }
   // Website findings: each sentence is said only when there is enough data behind it.
   function pageRows(w) {
-    const pages = new Map((w.pages || []).map(p => [p.page, p])), byCourse = new Map((w.leads || []).map(x => [x.course, x]));
-    return [...new Set(Object.keys(WEB_PAGES).concat([...pages.keys()]))].map(s => { const p = pages.get(s) || {}, name = WEB_PAGES[s] || s, x = byCourse.get(name) || {}; return { slug: s, name, view: Number(p.view) || 0, register: Number(p.register) || 0, call: Number(p.call) || 0, messenger: Number(p.messenger) || 0, leads: Number(x.leads) || 0, enrolled: Number(x.enrolled) || 0 }; });
+    const pages = new Map((w.pages || []).map(p => [p.page, p])), byCourse = new Map();
+    // someone who chose two courses counts under both
+    (w.leads || []).forEach(x => RISE_COURSES.split(x.course).forEach(c => { const t = byCourse.get(c) || { leads: 0, enrolled: 0 }; t.leads += Number(x.leads) || 0; t.enrolled += Number(x.enrolled) || 0; byCourse.set(c, t); }));
+    // courses without a page of their own (chosen in the form) are listed by name
+    const noPage = [...byCourse.keys()].filter(c => COURSES.includes(c) && !Object.values(WEB_PAGES).includes(c));
+    return [...new Set(Object.keys(WEB_PAGES).concat([...pages.keys()], noPage))].map(s => { const p = pages.get(s) || {}, name = WEB_PAGES[s] || s, x = byCourse.get(name) || {}; return { slug: s, name, view: Number(p.view) || 0, register: Number(p.register) || 0, call: Number(p.call) || 0, messenger: Number(p.messenger) || 0, leads: Number(x.leads) || 0, enrolled: Number(x.enrolled) || 0 }; });
   }
   function webFindings(M) {
     const out = [], Wd = M.W, rows = pageRows(M.d.web || {}), courses = rows.filter(r => r.slug !== 'home'), all = rows.reduce((t, r) => t + r.view, 0);

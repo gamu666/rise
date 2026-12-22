@@ -75,21 +75,16 @@
     if (menu?.getAttribute('aria-expanded') === 'true') { setMenu(false); menu.focus(); }
   });
 
-  // Course filter. The advice tile always stays; it spans both columns when it would otherwise sit alone.
+  // Course directions: all cards, or one opened wide with its course descriptions (.solo in site.css).
   const filters = document.querySelectorAll('[data-filter]');
-  const help = document.querySelector('#surgalt .tile-help');
-  const layoutHelp = () => {
-    if (!help) return;
-    const shown = document.querySelectorAll('#surgalt .tile[data-track]:not([hidden])').length;
-    help.classList.toggle('span2', shown % 2 === 0);
-  };
+  const dirs = document.querySelector('.dirs');
   filters.forEach(b => b.addEventListener('click', () => {
     const f = b.dataset.filter;
     filters.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    document.querySelectorAll('#surgalt .tile').forEach(t => { t.classList.remove('pre'); if (t.dataset.track) t.hidden = f !== 'all' && t.dataset.track !== f; });
-    layoutHelp();
+    dirs?.classList.toggle('solo', f !== 'all');
+    dirs?.querySelectorAll('.dir').forEach(d => { d.classList.remove('pre'); d.hidden = f !== 'all' && d.dataset.track !== f; });
+    b.scrollIntoView({ block: 'nearest', inline: 'center' });
   }));
-  layoutHelp();
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -234,7 +229,8 @@
     const has = () => $('[name=has]:checked')?.value || '';
     const manager = () => S.managers.find(m => m.id === $('[name=manager]:checked')?.value);
     const branch = () => Number($('[name=branch]:checked')?.value) || null;
-    const course = () => $('[name=course]:checked');
+    // one course, or two taken together (owner request 2026-12-22); the server keeps both names joined with « + »
+    const picked = () => $$('[name=course]:checked'), courseText = () => picked().map(c => c.dataset.name).join(' + ');
 
     // The manager and branch lists load once, on the first touch of the form; a failure can be retried.
     let loading = null;
@@ -276,7 +272,18 @@
       msg.hidden = !S.loaded || shown > 0;
     }
     form.elements.managerQuery.addEventListener('input', filter);
-    form.addEventListener('change', e => { if (['manager', 'branch', 'course'].includes(e.target.name)) say(''); });
+    // The course chosen before the form opened (a course page, or a link of a course without a page) is named on step 1.
+    const showPicked = () => { const p = $('[data-picked]'); if (p) { p.textContent = 'Сонгосон сургалт: ' + courseText(); p.hidden = !picked().length; } };
+    document.addEventListener('click', e => {
+      const name = e.target.closest?.('[data-pick-course]')?.dataset.pickCourse;
+      if (!name || !done.hidden) return;
+      $$('[name=course]').forEach(c => { if (c.dataset.name === name) c.checked = true; });
+      showPicked();
+      if (S.at > 2) show(2); else say('');
+    });
+    showPicked();
+    form.addEventListener('change', e => { if (['manager', 'branch', 'course'].includes(e.target.name)) say('');
+      if (e.target.name === 'course') showPicked(); });
     $$('[name=has]').forEach(r => r.addEventListener('change', () => {
       $$('[data-pick]').forEach(p => { p.hidden = p.dataset.pick !== has(); });
       say('');
@@ -324,7 +331,7 @@
       if (n === 6) {
         const mine = has() === 'yes';
         $('[data-c-name]').textContent = form.elements.name.value.trim();
-        $('[data-c-course]').textContent = course().dataset.name;
+        $('[data-c-course]').textContent = courseText();
         $('[data-c-plan]').textContent = planText();
         $('[data-c-who]').textContent = mine ? 'Хариуцах менежер' : 'Салбар';
         $('[data-c-manager]').textContent = mine ? managerText() : branchName(branch());
@@ -340,7 +347,7 @@
         if (has() === 'yes') return manager() ? say('') : say(S.managers.length ? 'Менежерээ жагсаалтаас сонгоно уу.' : '“Үгүй”-г сонгоод салбараа сонгоно уу.');
         return branch() ? say('') : say('Суралцах салбараа сонгоно уу.');
       }
-      if (S.at === 2) return course() ? say('') : say('Сургалтаа сонгоно уу.');
+      if (S.at === 2) return picked().length ? say('') : say('Сургалтаа сонгоно уу.');
       if (S.at === 3) {
         if (!S.plan.size) return say('Дор хаяж нэг өдөр сонгоно уу.');
         return [...S.plan.values()].every(p => mins(p.to) > mins(p.from)) ? say('') : say('Дуусах цаг эхлэх цагаас хойш байх ёстой.');
@@ -386,7 +393,7 @@
       let ok = false, reason = '';
       try {
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
-        const res = await rpc('register_web', { p_name: name.value.trim(), p_phone: phone.value, p_course: course().dataset.name, p_manager: has() === 'yes' ? manager().id : null, p_branch: has() === 'yes' ? null : branch(), p_schedule: plan() }, stop.signal);
+        const res = await rpc('register_web', { p_name: name.value.trim(), p_phone: phone.value, p_course: courseText(), p_manager: has() === 'yes' ? manager().id : null, p_branch: has() === 'yes' ? null : branch(), p_schedule: plan() }, stop.signal);
         clearTimeout(timer);
         ok = res.ok && (await res.json()) === true;
         if (!res.ok) reason = String((await res.json().catch(() => null))?.message || '');
@@ -396,7 +403,7 @@
         const mine = has() === 'yes';
         $('[data-done-text]').textContent = mine ? 'Таны бүртгэл сонгосон менежерт тань шууд очлоо. Гэрээ, төлбөрийн нөхцөлөө тохирохоор тантай холбогдоно.' : 'Таны бүртгэл сонгосон салбарт очлоо. Тэр салбарын менежер тантай холбогдож гэрээ, төлбөрийн нөхцөлөө тохирно.';
         $('[data-done-manager]').textContent = mine ? 'Хариуцах менежер: ' + managerText() : 'Салбар: ' + branchName(branch());
-        $('[data-done-course]').textContent = 'Сургалт: ' + course().dataset.name;
+        $('[data-done-course]').textContent = 'Сургалт: ' + courseText();
         $('[data-done-plan]').textContent = 'Хуваарь: ' + planText();
         steps.forEach(s => { s.hidden = true; });
         marks.forEach(m => { m.classList.remove('on'); m.classList.add('past'); });

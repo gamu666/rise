@@ -1,0 +1,54 @@
+-- Prepayment and balance checks (2026-12-22): prints each result as a notice, ends with ROLLBACK, keeps nothing. For a local database with
+-- private.seed_accounts() run; not for the live one.
+begin;
+create or replace function pg_temp.act(n text) returns void language plpgsql as $$ begin perform set_config('role','postgres',true); perform set_config('request.jwt.claims', json_build_object('sub',(select id from public.profiles where login=n),'role','authenticated','aal','aal2')::text,true); perform set_config('role','authenticated',true); end $$;
+grant execute on function pg_temp.act(text) to authenticated;
+create or replace function pg_temp.tryx(q text) returns text language plpgsql as $$ begin execute q; return 'ALLOWED'; exception when others then return 'refused: '||sqlerrm; end $$;
+create or replace function pg_temp.inc() returns text language sql security definer as $$ select string_agg(amount||'@'||day||'/'||(select login from public.profiles where id=owner_id),', ' order by day,amount) from private.income $$;
+set local client_min_messages=notice;
+do $$ declare l uuid; g uuid; g2 uuid; j jsonb; p uuid; d date := (now() at time zone 'Asia/Ulaanbaatar')::date; l2 uuid; begin
+ perform pg_temp.act('s1.menejer1');
+ insert into public.leads(name,phone,course,status,amount,balance,balance_due,balance_paid,enrolled_at) values('Т.Тест','99112233','Үсчин + Гагнуур','enrolled',300000,500000,d+10,999, (d-5)+time '12:00') returning id into l;
+ raise notice 'forged balance_paid -> % (0)', (select balance_paid from public.leads where id=l);
+ raise notice 'over: %', pg_temp.tryx(format('select public.record_lead_payment(%L,600000,%L,''cash'')',l,d));
+ raise notice 'future: %', pg_temp.tryx(format('select public.record_lead_payment(%L,1,%L,''cash'')',l,d+1));
+ raise notice 'direct insert: %', pg_temp.tryx(format('insert into public.lead_payments(lead_id,amount,paid_on,method) values(%L,1,%L,''cash'')',l,d));
+ j := public.record_lead_payment(l,200000,d,'cash'); p := (j#>>'{payment,id}')::uuid;
+ raise notice 'part: bal % paid % state %', j#>>'{lead,balance}', j#>>'{lead,balance_paid}', j#>>'{payment,approval}';
+ raise notice 'mgr delete: %', pg_temp.tryx(format('select public.delete_lead_payment(%L)',p));
+ raise notice 'mgr approve: %', pg_temp.tryx(format('select public.approve_payment(''lead_payment'',%L,true)',p));
+ perform pg_temp.act('s1.menejer2'); raise notice 'other mgr sees % ; pays: %',(select count(*) from public.lead_payments), pg_temp.tryx(format('select public.record_lead_payment(%L,1,%L,''cash'')',l,d));
+ perform pg_temp.act('s2.ahlah'); raise notice 'branch2 approve: %, sees %', pg_temp.tryx(format('select public.approve_payment(''lead_payment'',%L,true)',p)), (select count(*) from public.lead_payments);
+ raise notice 'income before: %', pg_temp.inc();
+ perform pg_temp.act('s1.ahlah'); raise notice 'pending: %', (select string_agg(x->>'kind'||':'||(x->>'amount')||':bal'||(x->>'balance'),' ') from jsonb_array_elements(public.pending_payments()) x);
+ perform public.approve_payment('lead_payment',p,false,'буруу'); raise notice 'rejected: bal % paid %',(select balance from public.leads where id=l),(select balance_paid from public.leads where id=l);
+ perform public.approve_payment('lead_payment',p,true); perform public.approve_payment('lead',l,true);
+ raise notice 'approved: bal % paid %; income %',(select balance from public.leads where id=l),(select balance_paid from public.leads where id=l), pg_temp.inc();
+ perform pg_temp.act('s1.menejer1'); update public.leads set phone='99112244' where id=l; raise notice 'after edit approval %', (select pay_approval from public.leads where id=l);
+ perform public.record_lead_payment(l,100000,d,'qpay');
+ perform pg_temp.act('s1.zahiral');
+ g := (public.save_class_group(null,'Үсчин 1','Үсчин',1::smallint,null,d,d+30,10::smallint,true)).id;
+ g2 := (public.save_class_group(null,'Гагнуур 1','Гагнуур',1::smallint,null,d,d+30,10::smallint,true)).id;
+ perform pg_temp.act('s1.menejer1');
+ raise notice 'fee too small: %', pg_temp.tryx(format('select public.add_student(''Т.Тест'',''99112244'',%L,500000,null,300000,''cash'',%L)',g,l));
+ j := public.add_student('Т.Тест','99112244',g,800000,d+10,300000,'cash',l);
+ perform public.save_class_member(g2,(j->>'id')::uuid,0,null,'active');
+ raise notice 'class pays: %',(select string_agg(amount||'/'||approval||'/'||paid_on,', ' order by amount) from public.student_payments);
+ raise notice 'lead after: bal % left rows %',(select balance from public.leads where id=l),(select count(*) from public.lead_payments);
+ raise notice 'income after move: %', pg_temp.inc();
+ raise notice 'balance on placed: %', pg_temp.tryx(format('update public.leads set balance=5 where id=%L',l));
+ raise notice 'pay on placed: %', pg_temp.tryx(format('select public.record_lead_payment(%L,5,%L,''cash'')',l,d));
+ -- offboarding + reminders + push
+ insert into public.leads(name,course,status,amount,balance,balance_due) values('Б.Хоёр','Нярав','enrolled',100000,400000,d-1) returning id into l2;
+ j := public.record_lead_payment(l2,50000,d,'cash');
+ perform set_config('role','postgres',true);
+ raise notice 'push: %', public.push_notes('pay_class', j#>>'{payment,id}')->0->>'body';
+ raise notice 'daily: %', (select string_agg((x->>'title')||' | '||(x->>'body'),' ## ') from jsonb_array_elements(public.push_notes('daily',d::text)) x where x->>'title' in ('Төлбөрийн үлдэгдэл') or x->>'title' like 'Өглөө%');
+ perform pg_temp.act('zahiral');
+ perform public.approve_payment('lead_payment',(j#>>'{payment,id}')::uuid,true); perform public.approve_payment('lead',l2,true);
+ perform public.offboard_staff((select id from public.profiles where login='s1.menejer1'), jsonb_build_array(jsonb_build_object('kind','lead','id',l2,'to',(select id from public.profiles where login='s1.menejer2')),jsonb_build_object('kind','student','id',(select id from public.students where name='Т.Тест'),'to',(select id from public.profiles where login='s1.menejer2'))));
+ perform public.record_lead_payment(l2,70000,d,'cash');
+ raise notice 'offboard income: %', pg_temp.inc();
+ delete from public.leads where id=l2; raise notice 'lead delete ok';
+end $$;
+rollback;

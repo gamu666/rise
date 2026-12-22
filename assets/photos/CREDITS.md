@@ -19,3 +19,5 @@
 | safety-hard-hats | https://www.pexels.com/photo/a-stack-of-hardhats-on-a-concrete-surface-4161604/ |
 | beauty-lash-artist | https://www.pexels.com/photo/person-holding-a-set-of-false-eyelashes-7755525/ |
 | excavator-sunset | https://www.pexels.com/photo/yellow-excavator-at-sunset-on-construction-site-31762068/ |
+| track-welder (2026-12-22) | https://www.pexels.com/photo/man-welding-in-workshop-1432112/ |
+| track-calculator (2026-12-22) | https://www.pexels.com/photo/business-calculation-with-financial-document-on-desk-33175649/ |

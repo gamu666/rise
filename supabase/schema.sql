@@ -47,6 +47,9 @@ create table if not exists public.profiles (
 -- Own title instead of the role name: NULL shows the role name, '' shows none.
 alter table public.profiles add column if not exists position_title text
   check (position_title is null or char_length(position_title) <= 60);
+-- Left the job (2026-12-18, migrations/2026-12-18-staff-offboarding.sql): set with active = false by offboard_staff; the
+-- account is kept, never deleted, so history still shows who handled a lead. Reopening the account clears it.
+alter table public.profiles add column if not exists left_at timestamptz;
 
 create or replace function private.touch_updated_at() returns trigger
 language plpgsql set search_path = '' as $$
@@ -189,15 +192,17 @@ create table if not exists private.email_codes (
 );
 create index if not exists email_codes_user_idx on private.email_codes (user_id, purpose, created_at desc);
 
-drop function if exists public.admin_accounts();  -- 2026-12-17/18: two_step and email columns added
+drop function if exists public.admin_accounts();  -- 2026-12-17/18: two_step, email and left_at columns added
 create or replace function public.admin_accounts()
 returns table (id uuid, login text, display_name text, role text, level smallint, branch_id smallint, active boolean,
-               must_change_password boolean, last_sign_in_at timestamptz, created_at timestamptz, two_step boolean, email text)
+               must_change_password boolean, last_sign_in_at timestamptz, created_at timestamptz, two_step boolean, email text,
+               left_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.login, p.display_name, p.role, p.level, p.branch_id, p.active, p.must_change_password,
          u.last_sign_in_at, p.created_at,
          exists (select 1 from auth.mfa_factors f where f.user_id = p.id and f.status = 'verified'),
-         (select e.email from private.account_emails e where e.user_id = p.id and e.verified_at is not null)
+         (select e.email from private.account_emails e where e.user_id = p.id and e.verified_at is not null),
+         p.left_at
     from public.profiles p join auth.users u on u.id = p.id
    where private.is_gd() and not p.hidden
    order by p.level desc, p.branch_id nulls first, p.login
@@ -237,7 +242,8 @@ begin
   update public.profiles
      set display_name = btrim(p_name), role = p_role,
          branch_id = case when p_role = 'general_director' then null else p_branch end,
-         active = p_active
+         active = p_active,
+         left_at = case when p_active then null else left_at end  -- reopening someone who left takes them back
    where id = p_user
   returning * into r;
   if r.id is null then raise exception 'Данс олдсонгүй.'; end if;
@@ -677,6 +683,21 @@ end $$;
 drop trigger if exists leads_before_write on public.leads;
 create trigger leads_before_write before insert or update on public.leads
   for each row execute function private.leads_before_write();
+
+-- Whose income an enrolment amount is when that is not the lead's current owner: set only by offboard_staff (someone left
+-- the job and their leads went to others, 2026-12-18). Staff can neither set nor change it.
+alter table public.leads add column if not exists credited_to uuid references public.profiles (id) on delete set null;
+create or replace function private.leads_credit_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null and coalesce(current_setting('rise.offboard', true), '') <> 'on' then
+    new.credited_to := case when tg_op = 'UPDATE' then old.credited_to end;
+  end if;
+  return new;
+end $$;
+drop trigger if exists leads_credit_guard on public.leads;
+create trigger leads_credit_guard before insert or update on public.leads
+  for each row execute function private.leads_credit_guard();
 
 alter table public.leads enable row level security;
 
@@ -1289,8 +1310,9 @@ begin
                                             order by rev desc, enr desc, display_name)
         from (select p.id, p.display_name, p.role, p.branch_id,
                      (select count(*) from created c where c.owner_id = p.id) leads,
-                     (select count(*) from enrolled e where e.owner_id = p.id) enr,
-                     (select coalesce(sum(amount) filter (where pay_approval = 'approved'), 0) from enrolled e where e.owner_id = p.id) rev
+                     (select count(*) from enrolled e where coalesce(e.credited_to, e.owner_id) = p.id) enr,
+                     (select coalesce(sum(amount) filter (where pay_approval = 'approved'), 0) from enrolled e
+                       where coalesce(e.credited_to, e.owner_id) = p.id) rev
                 from people p) s), '[]'::jsonb),
     'by_branch', case when b is null then coalesce((select jsonb_agg(jsonb_build_object('branch', id, 'name', name,
                                                               'leads', leads, 'enrolled', enr, 'revenue', rev) order by id)
@@ -1465,16 +1487,20 @@ alter table public.student_payments add column if not exists approved_by uuid re
 alter table public.student_payments add column if not exists approved_at timestamptz;
 alter table public.student_payments add column if not exists reject_reason text check (reject_reason is null or char_length(reject_reason) <= 200);
 create index if not exists student_payments_pending_idx on public.student_payments (approval) where approval <> 'approved';
+-- Whose income a payment is when that is not the student's current manager: set only by offboard_staff (2026-12-18).
+-- Payments change only through functions, so staff cannot set it.
+alter table public.student_payments add column if not exists credited_to uuid references public.profiles (id) on delete set null;
 
 -- Income, one row per approved payment. A person in a class counts with the payments recorded there, everyone else with the amount
 -- typed when the lead was marked Элссэн, so the same money is never counted twice. Only functions read this view.
+-- Money taken by someone who later left the job stays theirs (credited_to, 2026-12-18).
 create or replace view private.income as
-  select l.owner_id, l.branch_id, l.amount, (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date as day
+  select coalesce(l.credited_to, l.owner_id) as owner_id, l.branch_id, l.amount, (l.enrolled_at at time zone 'Asia/Ulaanbaatar')::date as day
     from public.leads l
    where l.status = 'enrolled' and l.amount > 0 and l.pay_approval = 'approved'
      and not exists (select 1 from public.students s where s.lead_id = l.id)
   union all
-  select s.manager_id, s.branch_id, p.amount, p.paid_on
+  select coalesce(p.credited_to, s.manager_id), s.branch_id, p.amount, p.paid_on
     from public.student_payments p join public.students s on s.id = p.student_id
    where p.approval = 'approved';
 revoke all on private.income from public, anon, authenticated;
@@ -2877,6 +2903,84 @@ end $$;
 
 revoke all on function public.clear_chat(uuid), public.leave_group(uuid), public.delete_group(uuid) from public, anon;
 grant execute on function public.clear_chat(uuid), public.leave_group(uuid), public.delete_group(uuid) to authenticated;
+
+-- ───────────────────────────────────────── someone leaves the job (owner request 2026-12-18)
+-- The general director marks them «Ажлаас чөлөөлөгдсөн»: the account closes (active = false, left_at set) but is kept, and
+-- everything they still handle goes to colleagues the director picked (or split evenly in the browser), all in one step:
+--   p_moves = [{"kind": "lead" | "student" | "group", "id": "<uuid>", "to": "<profile uuid>"}, …]
+-- Leads and students go to an active manager, senior manager or branch director of the same branch; class groups to an
+-- active teacher. Lost leads stay with the person (history). Money they already took stays their income (credited_to),
+-- so the new manager's income starts with the next payment. Every lead's owner change is logged in lead_events as usual.
+-- Nothing changes unless every open lead, active student and active group is handed over.
+create or replace function public.offboard_staff(p_user uuid, p_moves jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  t public.profiles;
+  m jsonb;
+  v_kind text; v_id uuid; v_to uuid; v_lead uuid;
+  n_leads int := 0; n_students int := 0; n_groups int := 0; v_left int;
+begin
+  if not private.is_gd() then raise exception 'Зөвхөн ерөнхий захирал ажилтныг чөлөөлнө.'; end if;
+  if p_user = auth.uid() then raise exception 'Өөрийгөө чөлөөлөх боломжгүй.'; end if;
+  select * into t from public.profiles where id = p_user for update;
+  if t.id is null then raise exception 'Данс олдсонгүй.'; end if;
+  if t.left_at is not null then raise exception 'Энэ ажилтан аль хэдийн чөлөөлөгдсөн.'; end if;
+  if jsonb_typeof(coalesce(p_moves, '[]'::jsonb)) <> 'array' then raise exception 'Хуваарилалт буруу байна.'; end if;
+  perform set_config('rise.offboard', 'on', true);
+
+  -- income already taken stays with the person who took it
+  update public.student_payments p set credited_to = p_user
+    from public.students s where s.id = p.student_id and s.manager_id = p_user and p.credited_to is null;
+  update public.leads set credited_to = p_user where owner_id = p_user and status = 'enrolled' and credited_to is null;
+
+  for m in select * from jsonb_array_elements(coalesce(p_moves, '[]'::jsonb)) loop
+    begin
+      v_kind := m->>'kind'; v_id := (m->>'id')::uuid; v_to := (m->>'to')::uuid;
+    exception when others then raise exception 'Хуваарилалт буруу байна.';
+    end;
+    if v_to is null or v_to = p_user then raise exception 'Хүлээн авах ажилтнаа сонгоно уу.'; end if;
+    if v_kind = 'lead' then
+      if not exists (select 1 from public.leads l join public.profiles x on x.id = v_to
+                      where l.id = v_id and l.owner_id = p_user and x.active and x.hidden = t.hidden and x.level between 1 and 3
+                        and x.branch_id = coalesce(l.branch_id, t.branch_id)) then
+        raise exception 'Харилцагчийг өөрийн салбарын идэвхтэй менежерт өгнө.';
+      end if;
+      update public.leads set owner_id = v_to where id = v_id;
+      n_leads := n_leads + 1;
+    elsif v_kind = 'student' then
+      if not exists (select 1 from public.students s join public.profiles x on x.id = v_to
+                      where s.id = v_id and s.manager_id = p_user and x.active and x.hidden = t.hidden and x.level between 1 and 3
+                        and x.branch_id = s.branch_id) then
+        raise exception 'Сурагчийг өөрийн салбарын идэвхтэй менежерт өгнө.';
+      end if;
+      -- the lead goes along, so the student and their lead stay with one person
+      select lead_id into v_lead from public.students where id = v_id;
+      update public.leads set owner_id = v_to where id = v_lead and owner_id = p_user;
+      update public.students set manager_id = v_to where id = v_id;
+      n_students := n_students + 1;
+    elsif v_kind = 'group' then
+      if not exists (select 1 from public.class_groups g join public.profiles x on x.id = v_to
+                      where g.id = v_id and g.teacher_id = p_user and x.active and x.hidden = t.hidden and x.role = 'teacher') then
+        raise exception 'Ангийг идэвхтэй багшид өгнө.';
+      end if;
+      update public.class_groups set teacher_id = v_to where id = v_id;
+      n_groups := n_groups + 1;
+    else
+      raise exception 'Хуваарилалт буруу байна.';
+    end if;
+  end loop;
+
+  select (select count(*) from public.leads where owner_id = p_user and status <> 'lost')
+       + (select count(*) from public.students where manager_id = p_user and active)
+       + (select count(*) from public.class_groups where teacher_id = p_user and active) into v_left;
+  if v_left > 0 then raise exception 'Хүлээлгэж өгөөгүй % зүйл үлдлээ. Бүгдийг хуваарилна уу.', v_left; end if;
+
+  update public.profiles set active = false, left_at = now() where id = p_user;
+  delete from auth.sessions where user_id = p_user;
+  return jsonb_build_object('leads', n_leads, 'students', n_students, 'groups', n_groups);
+end $$;
+revoke all on function public.offboard_staff(uuid, jsonb) from public, anon;
+grant execute on function public.offboard_staff(uuid, jsonb) to authenticated;
 
 -- ───────────────────────────────────────── phone and browser notifications (migrations/2026-12-19-push-notifications.sql)
 

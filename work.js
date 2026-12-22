@@ -506,10 +506,17 @@ VIEWS.accounts = async () => {
   const body = $('#acc-body'); if (!body || S.route !== 'accounts') return;
   if (error) { body.innerHTML = `<div class="card empty"><strong>Ачаалсангүй</strong>${esc(errText(error))}</div>`; return; }
   S.accounts = data;
+  // Closed accounts (unused placeholders, people who left) stay hidden until asked for (2026-12-18, owner: the list was crowded).
+  const closed = data.filter(a => !a.active).length;
+  const state = a => a.left_at ? `<span class="chip" title="${esc(fmtDay(dayOf(a.left_at)))}">Ажлаас чөлөөлөгдсөн</span>` : !a.active ? '<span class="chip bad">Хаалттай</span>'
+    : a.must_change_password ? '<span class="chip warn">Анхны нууц үгтэй</span>' : '<span class="chip ok">Идэвхтэй</span>';
+  const rows = S.showClosedAccounts ? data : data.filter(a => a.active);
   body.innerHTML = `<div class="card" style="padding:4px 8px"><div class="scroll-x"><table class="table"><thead><tr><th>Нэр</th><th>Нэвтрэх нэр</th><th>Албан тушаал</th><th>Салбар</th><th>Төлөв</th><th>2 алхам</th><th class="num">Сүүлд нэвтэрсэн</th></tr></thead><tbody>
-    ${data.map(a => `<tr class="click" data-acc="${a.id}"><td><strong>${esc(a.display_name)}</strong></td><td><code>${esc(a.login)}</code></td><td>${esc(ROLE_LABEL[a.role])}</td><td>${esc(branchName(a.branch_id))}</td>
-      <td>${!a.active ? '<span class="chip bad">Хаалттай</span>' : a.must_change_password ? '<span class="chip warn">Анхны нууц үгтэй</span>' : '<span class="chip ok">Идэвхтэй</span>'}</td>
-      <td>${a.level < 2 ? '<span class="small muted">—</span>' : a.two_step ? '<span class="chip ok">Тохируулсан</span>' : '<span class="chip warn">Тохируулаагүй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div></div>`;
+    ${rows.map(a => `<tr class="click" data-acc="${a.id}"><td><strong>${esc(a.display_name)}</strong></td><td><code>${esc(a.login)}</code></td><td>${esc(ROLE_LABEL[a.role])}</td><td>${esc(branchName(a.branch_id))}</td>
+      <td>${state(a)}</td>
+      <td>${a.level < 2 ? '<span class="small muted">—</span>' : a.two_step ? '<span class="chip ok">Тохируулсан</span>' : '<span class="chip warn">Тохируулаагүй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div>
+    ${closed ? `<p style="margin:8px 6px 10px"><button type="button" class="btn sm alt" id="acc-closed">${S.showClosedAccounts ? 'Идэвхгүй дансуудыг нуух' : `Идэвхгүй ${closed} дансыг харуулах`}</button></p>` : ''}</div>`;
+  const toggle = $('#acc-closed'); if (toggle) toggle.onclick = () => { S.showClosedAccounts = !S.showClosedAccounts; VIEWS.accounts(); };
   body.querySelectorAll('[data-acc]').forEach(r => r.onclick = () => accountForm(S.accounts.find(a => a.id === r.dataset.acc)));
 };
 function roleBranchFields(a) {
@@ -530,7 +537,9 @@ function accountForm(a) {
     ${editing ? '' : '<label class="field"><span>Нэвтрэх нэр</span><input class="input" name="login" required maxlength="32" pattern="[a-z0-9][a-z0-9._-]{1,31}" placeholder="s1.menejer9" autocapitalize="off" spellcheck="false"></label>'}
     ${roleBranchFields(a)}
     ${editing ? `<label class="check"><input type="checkbox" name="active" ${a.active ? 'checked' : ''} ${a.id === S.me.id ? 'disabled' : ''}> Нэвтрэх эрх нээлттэй</label>` : ''}
+    ${editing && a.left_at ? `<p class="small muted" style="margin:-6px 0 12px">Ажлаас чөлөөлөгдсөн: ${esc(fmtDay(dayOf(a.left_at)))}. Эрхийг нь нээвэл буцаж ажилтан болно.</p>` : ''}
     ${editing && a.two_step && a.id !== S.me.id ? '<p class="small muted" style="margin:10px 0 0">Утсаа солисон, алдсан бол 2 алхамт баталгаажуулалтыг шинэчилнэ. Дараа нэвтрэхдээ шинээр тохируулна.</p>' : ''}
+    ${editing && a.active && a.id !== S.me.id ? '<p style="margin:4px 0 0"><button class="btn sm alt" type="button" id="offboard">Ажлаас чөлөөлөх…</button> <span class="small muted">Сурагч, харилцагчийг нь бусдад хуваарилна</span></p>' : ''}
     <div class="dlg-foot">${editing && a.two_step && a.id !== S.me.id ? '<button class="btn alt" type="button" id="reset-two-step">2 алхамыг шинэчлэх</button>' : ''}${editing && a.id !== S.me.id ? '<button class="btn danger" type="button" id="reset">Нууц үг шинэчлэх</button>' : ''}<button class="btn alt" type="button" data-close>Болих</button><button class="btn" type="submit">${editing ? 'Хадгалах' : 'Үүсгэх'}</button></div></form>`, root => {
     const f = root.querySelector('form');
     const syncBranch = () => { f.branch.disabled = f.role.value === 'general_director'; }; f.role.onchange = syncBranch; syncBranch();
@@ -547,6 +556,7 @@ function accountForm(a) {
         await loadPeople(); render(); showSecret('Данс нээгдлээ', login, data);
       }
     }); };
+    root.querySelector('#offboard')?.addEventListener('click', () => offboardForm(a));
     root.querySelector('#reset-two-step')?.addEventListener('click', async ev => {
       if (!confirm(`${a.display_name}-ийн 2 алхамт баталгаажуулалтыг шинэчлэх үү? Одоо нэвтэрсэн төхөөрөмжөөс гаргаж, дараа нэвтрэхэд шинэ утсаараа тохируулна.`)) return;
       await guard(ev.target, async () => { const { error } = await sb.rpc('admin_reset_two_step', { p_user: a.id }); if (error) return formError(root, errText(error)); dlg.close(); toast('2 алхамыг шинэчиллээ. Дараа нэвтрэхдээ шинээр тохируулна.'); if (S.route === 'accounts') VIEWS.accounts(); });
@@ -555,6 +565,67 @@ function accountForm(a) {
       if (!confirm(`${a.display_name}-ийн нууц үгийг шинэчлэх үү? Одоо нэвтэрсэн төхөөрөмжөөс гаргана.`)) return;
       await guard(ev.target, async () => { const { data, error } = await sb.rpc('admin_reset_password', { p_user: a.id }); if (error) return formError(root, errText(error)); showSecret('Шинэ түр нууц үг', a.login, data); if (S.route === 'accounts') VIEWS.accounts(); });
     });
+  });
+}
+
+// ───────────────────────── someone leaves the job (owner request 2026-12-18)
+// The account closes as «Ажлаас чөлөөлөгдсөн» (kept, not deleted). Their open leads, active students and class groups go to
+// colleagues: by default split evenly between the people ticked, each row can be changed by hand. Lost leads stay with them
+// as history; money they already took stays their income, the next payments count for the new manager (offboard_staff).
+async function offboardForm(a) {
+  openDialog(`<div class="dlg-head"><div><h2>${esc(a.display_name)}-г ажлаас чөлөөлөх</h2><p>Ачаалж байна…</p></div>${closeX}</div><div class="empty"><div class="spinner" style="margin:auto"></div></div>`);
+  const [leads, students, groups] = await Promise.all([
+    sb.from('leads').select('id,name,phone,status,course,branch_id').eq('owner_id', a.id).neq('status', 'lost').order('created_at'),
+    sb.from('students').select('id,name,phone,branch_id,lead_id').eq('manager_id', a.id).eq('active', true).order('name'),
+    sb.from('class_groups').select('id,name,course,branch_id').eq('teacher_id', a.id).eq('active', true).order('name')]);
+  const fail = leads.error || students.error || groups.error;
+  if (fail) return openDialog(`<div class="dlg-head"><div><h2>Ачаалсангүй</h2><p>${esc(errText(fail))}</p></div>${closeX}</div>`);
+  // a student's lead goes along with the student, so it is not listed twice
+  const withStudent = new Set(students.data.map(s => s.lead_id).filter(Boolean));
+  const items = [...students.data.map(s => ({ kind: 'student', id: s.id, name: s.name, what: 'Сурагч', branch: s.branch_id })),
+    ...leads.data.filter(l => !withStudent.has(l.id)).map(l => ({ kind: 'lead', id: l.id, name: l.name, what: (LSTATUS[l.status] || [l.status])[0] + (l.course ? ' · ' + l.course : ''), branch: l.branch_id ?? a.branch_id }))];
+  const classes = groups.data.map(g => ({ kind: 'group', id: g.id, name: g.name, what: g.course || 'Анги', branch: g.branch_id }));
+  const ppl = [...S.people.values()].filter(p => p.active && !p.hidden && p.id !== a.id);
+  const managersOf = b => ppl.filter(p => p.level >= 1 && p.level <= 3 && p.branch_id === b).sort((x, y) => x.level - y.level || x.display_name.localeCompare(y.display_name, 'mn'));
+  const teachers = ppl.filter(p => p.role === 'teacher').sort((x, y) => x.display_name.localeCompare(y.display_name, 'mn'));
+  const branches = [...new Set(items.map(i => i.branch))];
+  const pool = [...new Map(branches.flatMap(managersOf).map(p => [p.id, p])).values()];
+  const opt = (list, sel) => '<option value="">Сонгох…</option>' + list.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.display_name)}</option>`).join('');
+  const row = (it, list) => `<tr><td><strong>${esc(it.name)}</strong><br><span class="small muted">${esc(it.what)}</span></td><td style="width:46%"><select class="input" data-move="${it.kind}:${it.id}" aria-label="${esc(it.name)}-г хүлээн авах">${opt(list)}</select></td></tr>`;
+  const empty = !items.length && !classes.length;
+  openDialog(`<div class="dlg-head"><div><h2>${esc(a.display_name)}-г ажлаас чөлөөлөх</h2><p>Данс «Ажлаас чөлөөлөгдсөн» төлөвтэй хаагдана, устгагдахгүй. Өмнө орсон орлого нь өөр дээр нь үлдэж, үлдэгдэл төлбөр шинэ хариуцагчийн орлогод орно.</p></div>${closeX}</div>
+    <form id="off-form">
+    ${empty ? '<p class="muted" style="margin:0 0 12px">Хариуцаж буй харилцагч, сурагч, анги алга.</p>' : ''}
+    ${items.length ? `<div class="field"><span>Хэнд хуваах вэ</span><div style="display:flex;flex-wrap:wrap;gap:4px 16px">${pool.map(p => `<label class="check" style="margin:0"><input type="checkbox" data-pool="${p.id}" ${p.level < 3 ? 'checked' : ''}> ${esc(p.display_name)}</label>`).join('') || '<span class="small muted">Энэ салбарт өөр идэвхтэй менежер алга.</span>'}</div>
+      <p style="margin:8px 0 0"><button type="button" class="btn sm alt" id="off-split">Тэнцүү хуваах</button></p></div>
+      <strong>Харилцагч, сурагч (${items.length})</strong>
+      <div class="scroll-x" style="max-height:38vh;overflow:auto;margin:6px 0 12px"><table class="table"><tbody>${items.map(it => row(it, managersOf(it.branch))).join('')}</tbody></table></div>` : ''}
+    ${classes.length ? `<strong>Анги (${classes.length})</strong><div class="scroll-x" style="margin:6px 0 12px"><table class="table"><tbody>${classes.map(it => row(it, teachers)).join('')}</tbody></table></div>` : ''}
+    <div class="dlg-foot"><button class="btn alt" type="button" data-close>Болих</button><button class="btn danger" type="submit">Чөлөөлөх</button></div></form>`, root => {
+    const f = root.querySelector('form');
+    // round robin over the ticked people of each row's branch, students first, then leads, in list order
+    const split = () => {
+      const ticked = new Set([...root.querySelectorAll('[data-pool]:checked')].map(c => c.dataset.pool)), turn = new Map();
+      root.querySelectorAll('select[data-move^="student:"], select[data-move^="lead:"]').forEach((sel, i) => {
+        const it = items[i], list = managersOf(it.branch).filter(p => ticked.has(p.id));
+        if (!list.length) { sel.value = ''; return; }
+        const n = turn.get(it.branch) || 0; sel.value = list[n % list.length].id; turn.set(it.branch, n + 1);
+      });
+    };
+    root.querySelector('#off-split')?.addEventListener('click', split);
+    root.querySelectorAll('[data-pool]').forEach(c => c.onchange = split);
+    if (teachers.length === 1) root.querySelectorAll('select[data-move^="group:"]').forEach(sel => { sel.value = teachers[0].id; });
+    split();
+    f.onsubmit = e => { e.preventDefault(); guard(f.querySelector('[type=submit]'), async () => {
+      const moves = [...root.querySelectorAll('select[data-move]')].map(sel => { const [kind, id] = sel.dataset.move.split(':'); return { kind, id, to: sel.value }; });
+      if (moves.some(m => !m.to)) return formError(root, 'Бүх мөрөнд хүлээн авах хүнээ сонгоно уу.');
+      if (!confirm(`${a.display_name}-г ажлаас чөлөөлөх үү? Нэвтрэх эрх нь хаагдана.`)) return;
+      const { data, error } = await sb.rpc('offboard_staff', { p_user: a.id, p_moves: moves });
+      if (error) return formError(root, errText(error));
+      dlg.close(); await loadPeople(); render();
+      const moved = [[data.students, 'сурагч'], [data.leads, 'харилцагч'], [data.groups, 'анги']].filter(x => x[0]).map(x => x.join(' ')).join(', ');
+      toast('Чөлөөллөө.' + (moved ? ` ${moved} шилжлээ.` : ''));
+    }); };
   });
 }
 

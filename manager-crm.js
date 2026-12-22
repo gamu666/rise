@@ -144,7 +144,8 @@
       if (!S.me) { S.problem = 'session'; return; }
       if (S.me.level < 1) { S.problem = 'role'; return; }
       const [people, leads, branches] = await Promise.all([
-        RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden').eq('active', true),
+        // people who left stay in the map so their names still show in a lead's history (owners() lists only active ones)
+        RISE.sb.from('profiles').select('id,display_name,role,level,branch_id,active,hidden'),
         // every lead, 1000 at a time: with only the newest 1000 the counts and lists were wrong once there were more
         RISE_CLASSES.pull(() => RISE.sb.from('leads').select('*').order('created_at', { ascending: false }).order('id')).then(data => ({ data }), error => ({ error })),
         RISE.sb.from('branches').select('*').order('id')

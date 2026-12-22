@@ -439,3 +439,27 @@ em{font-style:normal}
 .student-story-tap{position:absolute;top:0;bottom:0;width:35%;border:0;background:none;z-index:1;cursor:pointer}
 .student-story-tap.is-prev{left:0}.student-story-tap.is-next{right:0;width:65%}
 @media(prefers-reduced-motion:reduce){.student-story-bars i.is-now::after{animation:none;transform:none}}
+
+/* Phone design (2026-12-22, same rules as the staff app): 52px top bar, 16px edge, 28px titles,
+   13px minimum text, 44px targets, 49px tab bar with 13px labels. */
+@media(max-width:859px){
+ .student-header-inner{height:52px;padding:0 6px 0 16px}
+ .student-brand img{height:30px}
+ .student-main{padding:16px 16px calc(49px + 24px + env(safe-area-inset-bottom))}
+ .student-page-head{margin-bottom:16px}
+ .student-page-head h1{font-size:28px;line-height:34px;letter-spacing:-.4px}
+ .student-page-head p{font-size:15px;line-height:20px}
+ .student-home,.student-home-main,.student-home-side{gap:16px}
+ .student-card{padding:16px;border-radius:16px}
+ .student-nav{padding:0 0 env(safe-area-inset-bottom)}
+ .student-nav button{min-height:49px;height:49px;padding:3px 0 2px;gap:1px;font-size:13px;line-height:16px;border-radius:0}
+ .student-nav .student-icon{width:24px;height:24px;padding:0;border-radius:0}
+ .student-nav [aria-current=page] .student-icon{background:none;stroke-width:2.3}
+ .student-nav [aria-current=page]{color:var(--ink)}
+ .student-toast{bottom:calc(49px + 16px + env(safe-area-inset-bottom))}
+ .student-stories{gap:12px;margin:0 -16px 16px;padding:2px 16px 4px}
+ .student-stories small{font-size:13px;line-height:18px}
+ .student-week-nav .student-icon-button,.student-icon-button{min-width:44px;min-height:44px}
+ .student-week small,.student-week span{font-size:13px}
+ .student-text-link{font-size:15px}
+}

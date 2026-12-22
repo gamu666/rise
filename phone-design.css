@@ -231,3 +231,34 @@
  :root body.has-phone-bar :is(.role-manager-current i,.role-manager-current~* small,.role-empty,.director-section-heading span,.role-member-copy span){font-size:13px!important;line-height:18px!important}
  :root body.has-phone-bar :is(.main-column,.teacher-main) :is(.role-manager-picker,.role-manager-switch,[class*=role-manager]) small{font-size:13px!important;line-height:18px!important}
 }
+
+/* ===== Teacher pages and home shortcuts ===== */
+@media (max-width:760px){
+ :root body.teacher-page.has-phone-bar .teacher-main{padding:0!important;background:var(--ph-page)!important}
+ :root body.teacher-page.has-phone-bar .teacher-main>div:not(:has(.planner-root,.att-page,.ai-home,.notification-center)){padding:0 var(--ph-edge) 24px!important}
+ :root body.teacher-page.has-phone-bar .teacher-page-head{padding:16px var(--ph-edge) 16px!important;margin:0!important;align-items:flex-end}
+ :root body.teacher-page.has-phone-bar .teacher-page-head p{font-size:13px!important;line-height:18px!important;margin:0 0 2px!important}
+ :root body.teacher-page.has-phone-bar .teacher-page-head h1{font-size:28px!important;line-height:34px!important;font-weight:700!important;letter-spacing:-.4px!important;margin:0!important}
+ :root body.teacher-page.has-phone-bar .teacher-page-head .teacher-notifications,:root body.teacher-page.has-phone-bar .ai-home .teacher-icon-button{display:none!important}
+ :root body.teacher-page.has-phone-bar .teacher-icon-button{min-width:44px;min-height:44px}
+ :root body.teacher-page.has-phone-bar .teacher-main :is(.teacher-empty-card,[class*=teacher-][class*=-card]){border-radius:16px!important;background:var(--ph-bg)!important;box-shadow:none!important;border:0!important}
+ :root body.teacher-page.has-phone-bar .teacher-empty{font-size:15px!important;line-height:20px!important;padding:16px!important}
+ :root body.teacher-page.has-phone-bar .teacher-empty strong{font-size:17px!important;line-height:22px!important}
+ /* the clock-in buttons are the main buttons of that page: 50px */
+ :root body.has-phone-bar .att-actions>.att-btn{min-height:50px!important;height:50px!important;font-size:17px!important;font-weight:600!important}
+ :root body.has-phone-bar :is(.att-card,.att-kpis>article){background:var(--ph-bg)!important;border-radius:16px!important;box-shadow:none!important;border:0!important}
+ /* home shortcuts: a clean list, one row each (56px icon row, title 17, text 15) */
+ :root body.has-phone-bar .ai-home .home-quick-actions{display:flex!important;flex-direction:column!important;gap:8px!important;height:auto!important}
+ :root body.has-phone-bar .ai-home .home-registration-card{display:grid!important;grid-template-columns:40px 1fr 20px!important;grid-template-rows:auto auto;column-gap:12px!important;align-items:center!important;text-align:left!important;width:100%!important;height:auto!important;min-height:64px!important;padding:12px 16px!important;border-radius:16px!important;background:var(--ph-bg)!important;box-shadow:none!important;border:0!important}
+ :root body.has-phone-bar .ai-home .home-registration-top{display:contents!important}
+ :root body.has-phone-bar .ai-home .home-registration-icon{grid-row:1/3;grid-column:1;width:40px!important;height:40px!important;border-radius:12px!important;background:#fff!important;display:grid!important;place-items:center;margin:0!important}
+ :root body.has-phone-bar .ai-home .home-registration-icon svg{width:22px!important;height:22px!important}
+ :root body.has-phone-bar .ai-home .home-registration-card>strong{grid-column:2;grid-row:1;font-size:17px!important;line-height:22px!important;font-weight:600!important;margin:0!important;align-self:end}
+ :root body.has-phone-bar .ai-home .home-registration-description{grid-column:2;grid-row:2;font-size:15px!important;line-height:20px!important;margin:0!important;color:var(--ph-ink2)!important;align-self:start}
+ :root body.has-phone-bar .ai-home .home-registration-arrow{grid-column:3;grid-row:1/3;width:20px!important;height:20px!important;position:static!important;margin:0!important;color:var(--ph-ink3)}
+}
+}
+@media (max-width:760px){
+ :root body.teacher-page.has-phone-bar .teacher-main{min-height:calc(100dvh - var(--ph-top) - var(--ph-tab) - var(--ph-safe-t) - var(--ph-safe-b))!important}
+ :root body.teacher-page.has-phone-bar,:root body.teacher-page.has-phone-bar :is(.teacher-shell,.teacher-layout,.teacher-app){background:var(--ph-page)!important}
+}

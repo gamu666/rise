@@ -82,6 +82,7 @@
   const hoursText = h => h == null ? '—' : h < 1 ? Math.max(1, Math.round(h * 60)) + ' мин' : h < 48 ? (Math.round(h * 10) / 10) + ' цаг' : Math.round(h / 24) + ' хоног';
 
   const COURSES = RISE_COURSES.list; // one list for every form (rise-real.js)
+  const plusIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', minusIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const SOURCES = { facebook: 'Facebook', messenger: 'Messenger', instagram: 'Instagram', web: 'Вэб сайт', phone: 'Утас', walk_in: 'Биеэр ирсэн', referral: 'Танилаар', other: 'Бусад' };
   const STATUS = { new: 'Шинэ', contacted: 'Холбогдсон', interested: 'Сонирхсон', enrolled: 'Элссэн', lost: 'Татгалзсан' };
   const OPEN = ['new', 'contacted', 'interested'];
@@ -352,8 +353,7 @@
     const claim = editing && !l.owner_id && !isLeader;
     const meta = editing ? [SOURCES[l.source] || l.source, when(l.created_at), l.created_by ? 'Бүртгэсэн: ' + short(nameOf(l.created_by)) : 'Вэб сайтаас', l.preferred_time ? 'Тохиромжтой цаг: ' + l.preferred_time : ''].filter(Boolean).join(' · ') : 'Шинэ харилцагч бүртгэх';
     const status = opt.status || l?.status || 'new', chosen = RISE_COURSES.split(l?.course ?? opt.course);
-    // a name saved earlier that is not on the list any more stays selectable; more than two are kept together in the second box
-    if (chosen.length > 2) chosen.splice(1, chosen.length, chosen.slice(1).join(' + '));
+    // a name saved earlier that is not on the list any more stays selectable
     const courseOptions = value => COURSES.concat(value && !COURSES.includes(value) ? [value] : []).map(c => `<option ${value === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
     dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="Хаах">×</button>
       <h2 id="crm-dialog-title">${editing ? esc(l.name) : 'Харилцагч нэмэх'}</h2><p class="crm-dialog-meta">${esc(meta)}</p>
@@ -363,8 +363,8 @@
       <form class="crm-form" data-lead-form novalidate>
         <div class="crm-two"><label>Овог, нэр<input name="name" required maxlength="120" value="${esc(l?.name ?? opt.name)}" autocomplete="off"></label>
         <label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(l?.phone ?? opt.phone)}" placeholder="8 оронтой"></label></div>
-        <div class="crm-two"><label>Сургалт<select name="course"><option value="">Сонгоогүй</option>${courseOptions(chosen[0])}</select></label>
-        <label>2 дахь сургалт<select name="course2"><option value="">Байхгүй</option>${courseOptions(chosen[1])}</select></label></div>
+        <div class="crm-more" data-courses><label>Сургалт<select name="course"><option value="">Сонгоогүй</option>${courseOptions(chosen[0])}</select></label>
+        <button type="button" class="crm-add" data-add-course>${plusIcon}Сургалт нэмэх</button></div>
         <div class="crm-two"><label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>Төлөв<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
         <div class="crm-two"><label>Урьдчилгаа / төлсөн дүн<input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label>
@@ -411,22 +411,36 @@
         known.querySelector('button').onclick = () => openLead(twin);
       });
     }
-    // the two courses cannot be the same one; the balance adds up with what was paid, and its promised day shows with it
-    const pairCourses = () => { [[form.course, form.course2], [form.course2, form.course]].forEach(([a, b]) => [...a.options].forEach(o => { o.disabled = !!o.value && o.value === b.value; })); };
+    // «+ Сургалт нэмэх» (owner, 2026-12-22): any number of courses, each only once
+    const courseBox = form.querySelector('[data-courses]'), addCourse = courseBox.querySelector('[data-add-course]'), courseSelects = () => [...courseBox.querySelectorAll('select')];
+    const pairCourses = () => {
+      const all = courseSelects(), taken = all.map(s => s.value).filter(Boolean);
+      all.forEach(s => [...s.options].forEach(o => { o.disabled = !!o.value && o.value !== s.value && taken.includes(o.value); }));
+      addCourse.hidden = all.length >= COURSES.length;
+    };
+    const moreCourse = value => {
+      const row = document.createElement('div'); row.className = 'crm-more-row';
+      row.innerHTML = `<select aria-label="Нэмэлт сургалт"><option value="">Сургалт сонгоно уу</option>${courseOptions(value)}</select><button type="button" class="crm-remove" aria-label="Энэ сургалтыг хасах">${minusIcon}</button>`;
+      row.querySelector('button').onclick = () => { row.remove(); pairCourses(); addCourse.focus({ preventScroll: true }); };
+      addCourse.before(row); pairCourses(); return row.querySelector('select');
+    };
+    chosen.slice(1).forEach(moreCourse);
+    addCourse.onclick = () => moreCourse('').focus();
+    courseBox.addEventListener('change', pairCourses); pairCourses();
+    // the balance adds up with what was paid, and its promised day shows with it
     let laterPaid = Number(l?.balance_paid) || 0; // the section above replaces this with every part that is not refused
     const totals = () => {
       const on = form.status.value === 'enrolled', owed = Number(form.balance.value) || 0, line = form.querySelector('[data-total]');
       form.querySelector('[data-paid]').hidden = !on; form.querySelector('[data-due]').hidden = !owed;
       line.hidden = !owed; line.textContent = 'Нийт төлбөр: ' + money((Number(form.amount.value) || 0) + laterPaid + owed);
     };
-    form.course.onchange = form.course2.onchange = pairCourses; pairCourses();
     form.status.onchange = form.amount.oninput = form.balance.oninput = totals; totals();
     const busy = on => form.querySelectorAll('button').forEach(b => { b.disabled = on; });
     async function save(extra = {}) {
       error.hidden = true;
       // The note is not a lead column any more: it becomes a new history entry, so earlier notes stay.
       const typed = form.note.value.trim(), note = paper ? ['Цаасан бүртгэлээс оруулсан.', typed].filter(Boolean).join('\n') : typed;
-      const row = { name: form.name.value.trim(), phone: form.phone.value.replace(/[^\d+ ]/g, '').trim() || null, course: RISE_COURSES.join([form.course.value, form.course2.value]) || null, source: form.source.value, status: form.status.value, amount: form.amount.value === '' ? null : Number(form.amount.value), ...extra };
+      const row = { name: form.name.value.trim(), phone: form.phone.value.replace(/[^\d+ ]/g, '').trim() || null, course: RISE_COURSES.join(courseSelects().map(s => s.value)) || null, source: form.source.value, status: form.status.value, amount: form.amount.value === '' ? null : Number(form.amount.value), ...extra };
       // sent only when changed here, so a payment recorded on another device meanwhile is not undone
       const owed = Number(form.balance.value) || 0, due = owed ? form.balance_due.value || null : null;
       if (owed !== (Number(l?.balance) || 0)) row.balance = owed || null;
@@ -477,7 +491,7 @@
     form.onsubmit = e => { e.preventDefault(); save(); };
     if (!editing) window.RISE_AI?.attach(form, { courses: COURSES, fill: p => {
       const digits = v => String(v || '').replace(/\D/g, ''), notes = [];
-      form.name.value = p.name || ''; form.phone.value = p.phone || ''; form.course.value = COURSES.includes(p.course) ? p.course : ''; form.course2.value = ''; pairCourses();
+      form.name.value = p.name || ''; form.phone.value = p.phone || ''; form.course.value = COURSES.includes(p.course) ? p.course : ''; courseBox.querySelectorAll('.crm-more-row').forEach(r => r.remove()); pairCourses();
       if (SOURCES[p.source]) form.source.value = p.source;
       form.status.value = p.paid > 0 ? 'enrolled' : status; form.amount.value = p.paid > 0 ? p.paid : '';
       form.balance.value = p.paid > 0 && p.total_fee > p.paid ? p.total_fee - p.paid : '';

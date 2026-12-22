@@ -183,7 +183,7 @@
     open('Сурагч бүртгэх', g.name + ' · ' + g.course, `<form class="crm-form" novalidate>
       ${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
       <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" autocomplete="off"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="8 оронтой"></label></div>
-      <label data-second hidden>2 дахь сургалтын анги<select name="second"></select></label>
+      <div class="crm-more" data-classes hidden><p class="crm-dialog-meta" data-noclass hidden></p><button type="button" class="crm-add" data-add-class><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Өөр анги нэмэх</button></div>
       <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date"></label></div>
       <div class="crm-two"><label>Одоо төлсөн<input name="paid" type="number" min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="paid_on" type="date" required max="${today()}" value="${today()}"></label></div>
       <p class="crm-dialog-meta" data-carry hidden></p>
@@ -191,17 +191,34 @@
       ${leader() ? `<label>Хариуцах менежер<select name="manager" required>${managerOptions(g.branch_id, S.me.id, 'Сонгоно уу')}</select></label>` : ''}
       ${ERROR}<button type="submit" class="save-button">Бүртгээд нэвтрэх эрх үүсгэх</button></form>`);
     const form = dialog.querySelector('form'), f = form.elements;
+    // «+ Өөр анги нэмэх» (owner, 2026-12-22): any number of further classes, each only once
+    const others = S.groups.filter(x => x.active && x.id !== g.id && x.branch_id === g.branch_id), moreBox = form.querySelector('[data-classes]'), addClass = form.querySelector('[data-add-class]'), noClass = form.querySelector('[data-noclass]');
+    const classSelects = () => [...moreBox.querySelectorAll('select')];
+    const pairClasses = () => {
+      const taken = classSelects().map(s => s.value).filter(Boolean);
+      classSelects().forEach(s => [...s.options].forEach(o => { o.disabled = !!o.value && o.value !== s.value && taken.includes(o.value); }));
+      addClass.hidden = classSelects().length >= others.length;
+    };
+    const moreClass = id => {
+      const row = document.createElement('div'); row.className = 'crm-more-row';
+      row.innerHTML = `<select aria-label="Нэмэлт анги"><option value="">Анги сонгоно уу</option>${others.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.name + ' · ' + x.course)}</option>`).join('')}</select><button type="button" class="crm-remove" aria-label="Энэ ангийг хасах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+      row.querySelector('button').onclick = () => { row.remove(); pairClasses(); };
+      addClass.before(row); pairClasses(); return row.querySelector('select');
+    };
+    addClass.onclick = () => moreClass('').focus();
+    moreBox.addEventListener('change', pairClasses); moreBox.hidden = !others.length; pairClasses();
     // the balance and its earlier parts come from Харилцагч; the server moves those parts into this class
     const carried = () => S.later.filter(p => f.lead?.value && p.lead_id === f.lead.value && p.approval !== 'rejected').reduce((n, p) => n + Number(p.amount), 0);
     const fromLead = l => {
-      const later = carried(), owed = Number(l?.balance) || 0, carry = form.querySelector('[data-carry]'), other = RISE_COURSES.split(l?.course).filter(c => c !== g.course), box = form.querySelector('[data-second]');
+      const later = carried(), owed = Number(l?.balance) || 0, carry = form.querySelector('[data-carry]'), other = RISE_COURSES.split(l?.course).filter(c => c !== g.course);
       f.fee.value = owed || later ? Number(l.amount || 0) + later + owed : ''; f.due.value = l?.balance_due || '';
       carry.hidden = !later; carry.textContent = 'Үлдэгдлээс төлсөн ' + money(later) + ' энэ ангид дагаж орно.';
-      // two courses at once: the second class is chosen here too, its price is inside the total above
-      const more = S.groups.filter(x => x.active && x.id !== g.id && x.branch_id === g.branch_id).sort((a, b) => other.includes(b.course) - other.includes(a.course));
-      box.hidden = !(other.length && RISE_COURSES.split(l?.course).length > 1 && more.length);
-      f.second.innerHTML = box.hidden ? '' : '<option value="">Дараа оруулна</option>' + more.map(x => `<option value="${x.id}">${esc(x.name + ' · ' + x.course)}</option>`).join('');
-      if (!box.hidden && other.includes(more[0].course)) f.second.value = more[0].id;
+      // several courses at once: a class for each of the others is chosen here too, their price is inside the total
+      const matching = RISE_COURSES.split(l?.course).includes(g.course) ? other : [], without = matching.filter(c => !others.some(x => x.course === c));
+      moreBox.querySelectorAll('.crm-more-row').forEach(r => r.remove());
+      matching.forEach(c => { const x = others.find(y => y.course === c); if (x) moreClass(x.id); });
+      noClass.hidden = !without.length; noClass.textContent = without.join(', ') + ': нээлттэй анги алга, дараа оруулна.';
+      moreBox.hidden = !others.length && !without.length; pairClasses();
     };
     if (f.lead) f.lead.onchange = () => { const l = leads.find(x => x.id === f.lead.value); fromLead(l); f.name.value = l?.name || ''; f.phone.value = l?.phone || ''; f.paid.value = l?.amount ?? '';
       f.paid_on.value = l?.enrolled_at ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date(l.enrolled_at)) : today();
@@ -221,9 +238,9 @@
       const fee = number(f.fee), paid = number(f.paid) || 0; if (paid + carried() > fee) throw Error('Төлсөн дүн нийт төлбөрөөс их байна.');
       const name = f.name.value.trim(), made = await rpc('add_student', { p_name: name, p_phone: phoneOf(f.phone), p_group: g.id, p_fee: fee, p_due: f.due.value || null, p_paid: paid, p_method: f.method.value, p_lead: f.lead?.value || null, p_paid_on: f.paid_on.value, p_manager: f.manager && !f.manager.disabled ? f.manager.value : null });
       // the account exists now: a failure here must not hide its password, so it is only reported
-      if (f.second.value) await rpc('save_class_member', { p_group: f.second.value, p_student: made.id, p_fee: 0, p_due: null, p_status: 'active' }).catch(e => { made.problem = e.message; });
+      for (const s of classSelects().filter(x => x.value)) await rpc('save_class_member', { p_group: s.value, p_student: made.id, p_fee: 0, p_due: null, p_status: 'active' }).catch(e => { made.problem = s.selectedOptions[0].textContent + ': ' + e.message; });
       return { ...made, name };
-    }, made => { credentials(made.name, made); if (made.problem) say('2 дахь ангид оруулж чадсангүй: ' + made.problem); });
+    }, made => { credentials(made.name, made); if (made.problem) say('Нэмэлт ангид оруулж чадсангүй. ' + made.problem); });
   }
   // The password exists in readable form only here, once.
   function credentials(name, made) {

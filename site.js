@@ -277,8 +277,7 @@
       msg.hidden = !S.loaded || shown > 0;
     }
     form.elements.managerQuery.addEventListener('input', filter);
-    form.addEventListener('change', e => { if (['manager', 'branch', 'course'].includes(e.target.name)) say('');
-      if (e.target.name === 'course' && picked().length > 2) { e.target.checked = false; say('2 хүртэл сургалт сонгоно. Өөрчлөх бол эхлээд нэгийг нь болиулна уу.'); } });
+    form.addEventListener('change', e => { if (['manager', 'branch', 'course'].includes(e.target.name)) say(''); });
     $$('[name=has]').forEach(r => r.addEventListener('change', () => {
       $$('[data-pick]').forEach(p => { p.hidden = p.dataset.pick !== has(); });
       say('');

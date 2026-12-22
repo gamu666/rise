@@ -1030,6 +1030,25 @@ end $$;
 revoke execute on function public.set_branch_hours(smallint, time, time) from public, anon;
 grant execute on function public.set_branch_hours(smallint, time, time) to authenticated;
 
+-- Monthly income bonus per branch (2026-12-18, migrations/2026-12-18-monthly-bonus.sql): 11,000,000₮ in a month -> 600,000₮,
+-- ordinary managers (level 1) only. manager-bonus.js shows the progress on Зорилго.
+alter table public.branches add column if not exists bonus_threshold numeric(12, 0) not null default 11000000 check (bonus_threshold > 0);
+alter table public.branches add column if not exists bonus_amount numeric(12, 0) not null default 600000 check (bonus_amount >= 0);
+
+-- Only the general director changes the rule.
+create or replace function public.set_branch_bonus(p_branch smallint, p_threshold numeric, p_amount numeric) returns public.branches
+language plpgsql security definer set search_path = '' as $$
+declare r public.branches;
+begin
+  if not private.is_gd() then raise exception 'Урамшууллын дүрмийг зөвхөн ерөнхий захирал өөрчилнө.'; end if;
+  if p_threshold is null or p_threshold <= 0 or p_amount is null or p_amount < 0 then raise exception 'Дүнгээ зөв оруулна уу.'; end if;
+  update public.branches set bonus_threshold = round(p_threshold), bonus_amount = round(p_amount) where id = p_branch returning * into r;
+  if not found then raise exception 'Салбар олдсонгүй.'; end if;
+  return r;
+end $$;
+revoke execute on function public.set_branch_bonus(smallint, numeric, numeric) from public, anon;
+grant execute on function public.set_branch_bonus(smallint, numeric, numeric) to authenticated;
+
 create or replace function public.punch(p_kind text) returns public.attendance
 language plpgsql security definer set search_path = '' as $$
 declare

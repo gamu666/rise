@@ -39,12 +39,15 @@
     if (/jwt|refresh token/i.test(m)) return 'Нэвтрэх хугацаа дууссан. Дахин нэвтэрнэ үү.';
     return root.RISE ? root.RISE.message(error) : m;
   }
-  async function run(query) { const { data, error } = await query; if (error) throw Error(friendly(error)); return data; }
+  async function run(query) { const { data, error } = await query; if (error) throw Object.assign(Error(friendly(error)), { code: error.code }); return data; }
   // The API returns at most 1000 rows at a time; a term of attendance is more than that.
   async function pull(build) {
     const rows = [];
     for (let from = 0; ; from += 1000) { const part = await run(build().range(from, from + 999)); rows.push(...part); if (part.length < 1000) return rows; }
   }
+
+  // Balance payments of enrolled people without a class (2026-12-22); empty on a server that does not have the table yet.
+  const leadPayments = () => pull(() => sb().from('lead_payments').select('*').order('paid_on').order('id')).catch(e => { if (['42P01', 'PGRST205'].includes(e.code)) return []; throw e; });
 
   async function upload(folder, file) {
     const problem = fileProblem(file); if (problem) throw Error(problem);
@@ -144,6 +147,6 @@
     requestLeave: (courseId, start, end, reason) => run(sb().rpc('student_request_leave', { p_group: courseId, p_start: start, p_end: end, p_reason: reason }))
   };
 
-  const api = { teacher, student, studentData, media, fileUrl, fileProblem, run, pull, ACCEPT, METHODS };
+  const api = { teacher, student, studentData, media, fileUrl, fileProblem, run, pull, leadPayments, ACCEPT, METHODS };
   root.RISE_CLASSES = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

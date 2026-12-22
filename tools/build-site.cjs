@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const C = require(path.join(root, 'site-src', 'content.cjs'));
-const VERSION = 'site16';
+const VERSION = 'site18';
 // Address of the published site. Link previews need absolute URLs; change this if the site moves to its own domain.
 const SITE = 'https://usult.mn/';  // own domain since 2026-12-10 (was https://gamu666.github.io/rise/)
 
@@ -199,7 +199,8 @@ function helpTile() {
 // and how the contract is signed, their buttons stay disabled with "Удахгүй" next to an "Алгасах" choice (owner
 // request), and the visitor gives a name and phone number — nothing on the page imitates e-Mongolia or a signature.
 function form(rel, selected) {
-  const courses = C.tracks.map(t => C.courses.filter(c => c.track === t.id).map(c => `<label class="acct-course"><input type="radio" name="course" value="${c.slug}" data-name="${esc(c.name)}"${c.slug === selected ? ' checked' : ''}><strong>${esc(c.name)}</strong><span>${esc(t.full)}</span></label>`).join('')).join('');
+  const choice = (value, name, about, on) => `<label class="acct-course"><input type="checkbox" name="course" value="${esc(value)}" data-name="${esc(name)}"${on ? ' checked' : ''}><strong>${esc(name)}</strong><span>${esc(about)}</span></label>`;
+  const courses = C.tracks.map(t => C.courses.filter(c => c.track === t.id).map(c => choice(c.slug, c.name, t.full, c.slug === selected)).join('')).join('') + C.signupOnly.map(n => choice(n, n, 'Мэргэжлийн сургалт')).join('');
   const contact = `<div class="actions start"><a class="btn" href="tel:${C.org.tel}">${icon('phone')}Залгах</a><a class="btn outline" href="${C.org.messenger}" target="_blank" rel="noopener">${icon('msg')}Messenger</a></div>`;
   const soon = (mark, label, cls = '') => `<button class="btn${cls} acct-provider" type="button" disabled aria-disabled="true"><span class="mark" aria-hidden="true">${mark}</span>${label}<span class="acct-soon">Удахгүй</span></button>`;
   return `<form class="leadform acct" id="lead-form" novalidate data-reveal>
@@ -223,7 +224,8 @@ function form(rel, selected) {
  </div>
  <div class="acct-step" data-step="2" hidden>
   <h3>Сургалтаа сонгоно уу</h3>
-  <div class="acct-courses" role="radiogroup" aria-label="Сургалт">${courses}</div>
+  <p>+ дээр дарж хэдэн ч сургалт нэмж болно.</p>
+  <div class="acct-courses" role="group" aria-label="Сургалт">${courses}</div>
   <p class="err" role="alert" hidden></p>
   <div class="acct-row"><button class="btn outline" type="button" data-back>Буцах</button><button class="btn" type="button" data-next>Үргэлжлүүлэх</button></div>
  </div>

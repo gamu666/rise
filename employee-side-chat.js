@@ -335,7 +335,7 @@
     if (e.target.closest('[data-act=chatmenu]')) openChatMenu();
     if (e.target.closest('[data-act=gphoto]')) gPicker.click();
   });
-  panel.addEventListener('keydown', e => { if (e.key === 'Escape' && reactPicker) { e.preventDefault(); closeReactPicker(); return; } if (e.key === 'Escape' && !thread.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); closeThread(); } });
+  panel.addEventListener('keydown', e => { if (e.defaultPrevented) return; const gb = panel.querySelector('.side-chat-gifs:not([hidden])'); if (e.key === 'Escape' && gb) { e.preventDefault(); gb.querySelector('[data-act=gif-close]')?.click(); return; } if (e.key === 'Escape' && reactPicker) { e.preventDefault(); closeReactPicker(); return; } if (e.key === 'Escape' && !thread.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); closeThread(); } });
 
   // ───────────── composer
   const drafts = new Map();

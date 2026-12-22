@@ -20,7 +20,7 @@ const RiseEmoji=(()=>{
    }catch{if(panel===current)current.querySelector('.emoji-results').textContent='Emoji уншиж чадсангүй. Дахин нээгээрэй.'}
   };
   openForReaction=(select,done)=>{close();onPick=select;onClosed=done;trigger.onclick()};
-  document.addEventListener('pointerdown',e=>{if(panel&&!form.contains(e.target))close()},{signal});document.addEventListener('keydown',e=>{if(panel&&e.key==='Escape'){e.preventDefault();close();trigger.focus()}},{signal});
+  document.addEventListener('pointerdown',e=>{if(panel&&!form.contains(e.target))close()},{signal});document.addEventListener('keydown',e=>{if(panel&&e.key==='Escape'){e.preventDefault();e.stopPropagation();close();trigger.focus()}},{signal,capture:true});
  }
  return {attach,render,icon,chooseReaction:(select,done)=>openForReaction?.(select,done)};
 })();

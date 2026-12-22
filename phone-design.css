@@ -262,3 +262,77 @@
  :root body.teacher-page.has-phone-bar .teacher-main{min-height:calc(100dvh - var(--ph-top) - var(--ph-tab) - var(--ph-safe-t) - var(--ph-safe-b))!important}
  :root body.teacher-page.has-phone-bar,:root body.teacher-page.has-phone-bar :is(.teacher-shell,.teacher-layout,.teacher-app){background:var(--ph-page)!important}
 }
+
+/* ===== Chat extras on phones: file cards, emoji picker, GIF picker (same sizes as the rest) ===== */
+@media (max-width:760px){
+ body.phone-chat-on .side-chat .side-chat-msg .side-chat-file{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px 10px 10px!important;border-radius:22px!important;background:#efefef!important;color:var(--ph-ink)!important;border:0!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat .side-chat-msg.mine .side-chat-file{background:var(--ph-blue)!important;color:#fff!important}
+ body.phone-chat-on .side-chat .side-chat-file .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff!important;color:var(--ph-ink)!important}
+ body.phone-chat-on .side-chat .side-chat-msg.mine .side-chat-file .ico{background:rgba(255,255,255,.22)!important;color:#fff!important}
+ body.phone-chat-on .side-chat .side-chat-file strong{font-size:15px!important;line-height:20px!important;color:inherit!important}
+ body.phone-chat-on .side-chat .side-chat-file small{font-size:13px!important;line-height:18px!important;color:inherit!important;opacity:.75}
+ body.phone-chat-on .side-chat .side-chat-msg .side-chat-bubble:has(>.side-chat-file){background:transparent!important;padding:0!important}
+ body.phone-chat-on .side-chat .side-chat-av.s{font-size:13px!important}
+ body.phone-chat-on .side-chat .side-chat-note{font-size:13px!important;line-height:18px!important}
+ /* emoji picker */
+ body.phone-chat-on .chat-emoji-panel{left:8px!important;right:8px!important;width:auto!important;border-radius:16px!important;padding:8px 12px 12px!important}
+ body.phone-chat-on .chat-emoji-panel>header{min-height:44px;display:flex;align-items:center;justify-content:space-between}
+ body.phone-chat-on .chat-emoji-panel>header strong{font-size:17px!important;line-height:22px!important;font-weight:600!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-close{width:44px!important;height:44px!important;margin-right:-10px;font-size:24px!important;line-height:1!important;display:grid;place-items:center}
+ body.phone-chat-on .chat-emoji-panel .emoji-search{height:36px!important;min-height:36px!important;border:0!important;border-radius:10px!important;background:#efefef!important;font-size:17px!important;padding:0 12px!important;box-shadow:none!important;outline:none!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-categories{gap:0!important;justify-content:space-between}
+ body.phone-chat-on .chat-emoji-panel .emoji-category{width:44px!important;min-width:44px!important;height:44px!important;display:grid!important;place-items:center;padding:0!important;border-radius:10px!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-results{font-size:13px!important;line-height:18px!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))!important;gap:0!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-item{width:auto!important;height:44px!important;min-height:44px!important;display:grid!important;place-items:center;padding:0!important}
+ /* GIF picker */
+ body.phone-chat-on .side-chat-gifs{border-radius:16px!important}
+ body.phone-chat-on .side-chat-gifs>header{gap:8px!important;align-items:center;padding:8px 8px 8px 12px!important}
+ body.phone-chat-on .side-chat-gifs>header input{height:36px!important;min-height:36px!important;border:0!important;border-radius:10px!important;background:#efefef!important;font-size:17px!important;padding:0 12px!important;box-shadow:none!important;outline:none!important}
+ body.phone-chat-on .side-chat-gifs>header .side-chat-icon{width:44px!important;height:44px!important;background:none!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat-gifs>footer{min-height:44px;align-items:center;padding:0 12px!important}
+ body.phone-chat-on .side-chat-gifs>footer button{min-height:44px!important;font-size:15px!important}
+ body.phone-chat-on .side-chat-gifs>footer span{font-size:13px!important}
+ body.phone-chat-on .side-chat-gifs :is(p,.side-chat-gif-empty){font-size:15px!important;line-height:20px!important}
+}
+@media (max-width:760px){
+ /* the page ends at the tab bar: no empty grey strip to scroll into under short pages */
+ :root body.has-phone-bar .os-shell{min-height:0!important;height:auto!important}
+ :root body.has-phone-bar{background:var(--ph-page)!important}
+}
+@media (max-width:760px){
+ /* home: greeting at the top, shortcuts under it, the writing box at the bottom (no empty middle) */
+ :root body.has-phone-bar .ai-home:not([hidden]){display:flex!important;flex-direction:column!important;gap:16px!important;height:100%!important;padding:24px var(--ph-edge) 16px!important;box-sizing:border-box}
+ :root body.has-phone-bar .ai-home>:is(.rise-home-face,.ai-welcome,.home-quick-actions,.ai-composer,.ai-status){position:static!important;inset:auto!important;transform:none!important;margin:0!important;width:auto!important}
+ :root body.has-phone-bar .ai-home>.rise-home-face{display:none!important}
+ :root body.has-phone-bar .ai-home>.ai-welcome{order:1;padding:0!important;text-align:left!important}
+ :root body.has-phone-bar .ai-home .ai-welcome h1{font-size:28px!important;line-height:34px!important;letter-spacing:-.4px!important;margin:0 0 4px!important;text-align:left!important}
+ :root body.has-phone-bar .ai-home .ai-welcome p{font-size:15px!important;line-height:20px!important;text-align:left!important;margin:0!important}
+ :root body.has-phone-bar .ai-home>.home-quick-actions{order:2}
+ :root body.has-phone-bar .ai-home>.ai-status{order:3}
+ :root body.has-phone-bar .ai-home>.ai-composer{order:4;margin-top:auto!important;min-height:44px;border-radius:22px!important;background:#efefef!important;box-shadow:none!important;border:0!important}
+ :root body.has-phone-bar .ai-home .ai-composer button[type=submit],:root body.has-phone-bar .ai-home .ai-composer>button:last-child{width:36px!important;height:36px!important;min-width:36px}
+ /* list rows (customers): 44px photo, 17px name, 15px details */
+ :root body.has-phone-bar .crm-row{min-height:72px;gap:12px!important;padding:12px 0!important;align-items:center!important}
+ :root body.has-phone-bar .crm-row .crm-avatar{width:44px!important;height:44px!important;min-width:44px;font-size:17px!important}
+ :root body.has-phone-bar .crm-row .crm-copy strong{font-size:17px!important;line-height:22px!important;font-weight:600!important}
+ :root body.has-phone-bar .crm-row .crm-copy>span{font-size:15px!important;line-height:20px!important}
+}
+@media (max-width:760px){
+ :root body.has-phone-bar .crm-row .crm-avatar{border-radius:50%!important}
+ :root body.has-phone-bar .planner-attention>button{min-height:44px!important;font-size:15px!important;line-height:20px!important;border-radius:12px!important}
+ :root body.has-phone-bar .planner-attention>button b{font-size:13px!important}
+}
+@media (max-width:760px){
+ /* teacher: today's lessons stay under the home page (page scrolls to them); no empty strip below */
+ :root body.teacher-page.has-phone-bar .teacher-shell{min-height:0!important;height:auto!important}
+ :root body.teacher-page.has-phone-bar:not(.phone-chat-on) .teacher-right{padding:0 var(--ph-edge) 16px!important;background:var(--ph-page)}
+ :root body.teacher-page.has-phone-bar .teacher-right>.teacher-day{border-radius:16px!important;background:var(--ph-bg)!important;box-shadow:none!important;border:0!important;padding:16px!important;backdrop-filter:none!important}
+ :root body.teacher-page.has-phone-bar .teacher-day :is(h2,h3,header strong){font-size:20px!important;line-height:25px!important}
+}
+@media (max-width:760px){
+ /* teacher home: the page grows with its content so today's lessons follow right after the writing box */
+ :root body.teacher-page.has-phone-bar .teacher-main:has(.ai-home:not([hidden])){height:auto!important;min-height:0!important}
+ :root body.teacher-page.has-phone-bar .teacher-main:has(.ai-home:not([hidden])) :is(.ai-home,.hub-view,.browser-stage,.work-hub,.teacher-main>div){height:auto!important;min-height:0!important}
+ :root body.teacher-page.has-phone-bar .teacher-main .ai-home>.ai-composer{margin-top:8px!important}
+}

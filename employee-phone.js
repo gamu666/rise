@@ -65,7 +65,7 @@
     draw();
   }
   addEventListener('popstate', () => closeChat(true));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('phone-chat-on') && !document.querySelector('.side-chat-thread:not([hidden])')) closeChat(); });
+  addEventListener('keydown', e => { if (!e.defaultPrevented && e.key === 'Escape' && document.body.classList.contains('phone-chat-on') && !document.querySelector('.side-chat-thread:not([hidden])')) closeChat(); });
   addEventListener('resize', () => { if (!matchMedia('(max-width:760px)').matches) closeChat(); });
 
   // Stories: read from the server (own open tasks, today's check-in) and from what the dashboard already loaded (goal, income).

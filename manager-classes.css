@@ -13,10 +13,24 @@
 .class-payments li:last-child{border-bottom:0}
 .class-payments span{flex:1;min-width:0;overflow-wrap:anywhere}
 .class-payments b{font-weight:600;color:#29272f;font-variant-numeric:tabular-nums}
-.class-payments button{padding:4px 8px;border:1px solid #efcfcf;border-radius:8px;background:#fff;color:#8f4040;font:inherit;font-size:11px;cursor:pointer}
+.class-payments button{padding:4px 8px;border:1px solid #efcfcf;border-radius:10px;background:#fff;color:#8f4040;font:inherit;font-size:11px;cursor:pointer}
 .class-login{margin:8px 0;display:grid;gap:8px}
 .class-login div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#f5f4f8}
 .class-login dt{color:#77717f;font-size:12px}
 .class-login dd{margin:0;font-size:14px;font-weight:600;color:#29272f;text-align:right;overflow-wrap:anywhere;user-select:all}
 /* one filled button per dialog: the dashboards fill every submit button, the extra forms here stay outlined */
 dialog.class-dialog .crm-secondary[type=submit]{background:#fff!important;color:#29272f!important;border:1px solid #d9d6df!important;box-shadow:none!important}
+/* enrolled people who are in no class yet (2026-12-21) */
+.class-notice{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff7ec;border:1px solid #f3dcb8;font-size:13px;color:#5b4a2e}
+.class-notice span{flex:1;min-width:0}
+.class-notice strong{display:block;font-weight:600;color:#3e3220}
+.class-notice .library-upload{flex:none}
+.class-place-list{list-style:none;margin:8px 0 0;padding:0;display:grid}
+.class-place{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 0;border-bottom:1px solid #f1eef5}
+.class-place:last-child{border-bottom:0}
+.class-place>span{flex:1 1 160px;min-width:0;display:grid;gap:2px}
+.class-place strong{font-size:13px;font-weight:600;color:#29272f}
+.class-place small,.class-place em{font-size:12px;color:#77717f;font-style:normal}
+.class-place select{flex:1 1 160px;min-width:0;height:36px;border:1px solid #d9d6df;border-radius:10px;padding:0 8px;font:inherit;font-size:13px;background:#fff}
+.class-place .crm-secondary{flex:none;width:auto}
+.class-later{margin-top:12px;width:100%}

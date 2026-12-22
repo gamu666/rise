@@ -4,14 +4,14 @@
 .goals-design .goal-chart-panel{grid-column:1;grid-row:1;width:100%;height:298px;min-height:0;margin:0;padding:30px 18px 24px 20px;gap:16px;flex-direction:row;align-items:center;min-width:0}
 .goals-design .goal-chart{flex:0 1 auto;min-width:0;align-self:auto;height:259px;min-height:259px;overflow-x:auto;overflow-y:hidden}
 .goals-design .goal-metrics{flex:1 0 174px;min-width:174px;width:auto;max-width:none;align-self:center;padding:7px;gap:7px}
-.goals-design .goal-metrics button,.goals-design .goal-metrics button:last-child,.goals-design .goal-metrics button[aria-pressed=true]{grid-template-columns:18px minmax(0,1fr) 48px;min-height:50px;padding:7px;gap:5px;font-size:10px;line-height:14px}
+.goals-design .goal-metrics button,.goals-design .goal-metrics button:last-child,.goals-design .goal-metrics button[aria-pressed=true]{grid-template-columns:18px minmax(0,1fr) 48px;min-height:50px;padding:7px;gap:5px;font-size:11px;line-height:14px}
 .goals-design .goal-metric-mini{height:27px;padding:2px 4px}
 .goals-design .goal-metric-mini svg{height:22px}
 .goals-design .goal-details{grid-column:1 / -1;grid-row:2;width:100%;margin:0}
 @container(max-width:740px){
  .goals-design .goal-chart-panel{gap:10px;padding-left:10px;padding-right:10px}
  .goals-design .goal-metrics{flex-basis:150px;min-width:150px}
- .goals-design .goal-metrics button,.goals-design .goal-metrics button[aria-pressed=true]{grid-template-columns:16px minmax(0,1fr) 32px;font-size:9px}
+ .goals-design .goal-metrics button,.goals-design .goal-metrics button[aria-pressed=true]{grid-template-columns:16px minmax(0,1fr) 32px;font-size:10px}
 }
 /* Reserve the same plot width for every period; short series must not stretch the controls. */
 .goals-design{grid-template-columns:minmax(0,1fr) 300px}
@@ -19,7 +19,7 @@
 .goals-design .goal-chart{width:446px;flex:0 0 446px;overflow:visible}
 .goals-design .goal-metrics{width:250px;min-width:250px;max-width:250px;flex:0 0 250px}
 .goals-design .goal-metrics button,.goals-design .goal-metrics button:last-child,.goals-design .goal-metrics button[aria-pressed=true]{grid-template-columns:18px minmax(0,1fr) 90px;min-height:58px;font-size:11px;gap:7px}
-.goals-design .goal-metric-mini{height:44px;border-radius:12px;padding:0 3px}
+.goals-design .goal-metric-mini{height:44px;border-radius:14px;padding:0 3px}
 .goals-design .goal-metric-mini svg{width:100%;height:44px;stroke:none;fill:currentColor}
 .goals-design .goal-periods strong{font-size:14px}
 .goals-design .goal-periods small{font-size:11px}
@@ -37,21 +37,21 @@
 .goals-design .goal-chart-panel{padding-left:72px;padding-right:36px}
 @container(max-width:1040px){.goals-design .goal-chart-panel{padding-left:48px;padding-right:24px}}
 
-.goals-design .goal-bars small:has(>span){height:28px;line-height:13px;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:0;white-space:normal;transform:none}
+.goals-design .goal-bars small:has(>span){height:28px;line-height:13px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:0;white-space:normal;transform:none}
 
 .goal-today-summary{height:100%;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:12px 14px 12px 0;color:#fff}
 .goal-today-summary>small{font-size:13px;color:#ffffffa6}
-.goal-today-summary>strong{font-size:34px;line-height:1.2;font-variant-numeric:tabular-nums;color:#00ff6a}
+.goal-today-summary>strong{font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums;color:#00ff6a}
 .goal-today-summary>strong span{font-size:20px}
 .goal-today-track{height:24px;width:100%;border-radius:14px;background:#ffffff18;overflow:hidden}
 .goal-today-track>span{display:block;width:100%;height:100%;border-radius:inherit;background:#00ff6a}
 
 .goals-design .goal-bars{padding-left:44px}
 
-.goal-metric-percent{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.goal-metric-percent{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 .goal-today-track{height:8px;overflow:visible;background:#ffffff24}
 .goal-today-track>span{height:18px;position:relative;top:-5px;min-width:10px}
-.goal-today-reference{font-size:10px;line-height:16px;color:#ffffff8c;margin:0}
+.goal-today-reference{font-size:11px;line-height:16px;color:#ffffff8c;margin:0}
 .nav-tooltip{display:none!important}
 
 /* The three period rings: the share of the target reached (--progress, manager-goals.js), drawn here because the script

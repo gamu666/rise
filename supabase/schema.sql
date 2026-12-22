@@ -399,7 +399,11 @@ begin
       raise exception 'Зөвхөн зурвасын текстийг засна.';
     end if;
     if new.deleted_at is not null and old.deleted_at is null then
+      -- 2026-12-21 unsend: the text and any photo/file link go for everyone; the list shows «Устгасан зурвас»
       new.body := 'Устгасан зурвас';
+      new.attachment := null;
+      update public.conversations set last_message_preview = 'Устгасан зурвас'
+       where id = old.conversation_id and last_message_at = old.created_at;
     elsif new.body <> old.body then
       new.edited_at := now();
     end if;
@@ -1894,7 +1898,8 @@ begin
   select m.fee into v_fee from public.class_members m where m.group_id = p_group and m.student_id = p_student for update;
   if not found then raise exception 'Анги олдсонгүй.'; end if;
   if p_day is null or p_day > private.ub_today() then raise exception 'Төлсөн огноогоо шалгана уу.'; end if;
-  select coalesce(sum(p.amount), 0) into v_paid from public.student_payments p where p.group_id = p_group and p.student_id = p_student;
+  select coalesce(sum(p.amount), 0) into v_paid from public.student_payments p where p.group_id = p_group and p.student_id = p_student
+     and p.approval <> 'rejected';  -- a refused payment is not money received (2026-12-21)
   if p_amount is null or p_amount <= 0 then raise exception 'Төлбөрийн дүнгээ шалгана уу.'; end if;
   if p_amount > v_fee - v_paid then
     raise exception '%', case when v_fee - v_paid <= 0 then 'Төлбөр бүрэн төлөгдсөн байна.'
@@ -1969,7 +1974,7 @@ begin
         'status', m.status, 'fee', m.fee, 'due_date', m.due_date, 'joined_at', m.joined_at) order by m.joined_at)
       from public.class_members m join public.class_groups g on g.id = m.group_id where m.student_id = me.id and m.group_id = any (gs)), '[]'),
     'payments', coalesce((select jsonb_agg(jsonb_build_object('group_id', p.group_id, 'amount', p.amount, 'paid_on', p.paid_on, 'method', p.method) order by p.paid_on desc, p.created_at desc)
-      from public.student_payments p where p.student_id = me.id and p.group_id = any (gs)), '[]'),
+      from public.student_payments p where p.student_id = me.id and p.group_id = any (gs) and p.approval <> 'rejected'), '[]'),  -- refused ones were never paid
     'lessons', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'group_id', l.group_id, 'title', l.title, 'section', l.section, 'description', l.description,
         'type', l.type, 'url', l.url, 'file_path', l.file_path, 'file_name', l.file_name, 'mime', l.mime) order by l.created_at)
       from public.lessons l where l.group_id = any (gs) and l.status = 'ready'), '[]'),
@@ -2147,7 +2152,7 @@ begin
     raise exception 'Төгсөлтийн шалгалтад 70-аас дээш оноо авсны дараа захиална.';
   end if;
   if (select m.fee from public.class_members m where m.group_id = p_group and m.student_id = p_student)
-     > (select coalesce(sum(p.amount), 0) from public.student_payments p where p.group_id = p_group and p.student_id = p_student) then
+     > (select coalesce(sum(p.amount), 0) from public.student_payments p where p.group_id = p_group and p.student_id = p_student and p.approval <> 'rejected') then
     raise exception 'Сургалтын төлбөр дутуу байна.';
   end if;
   if p_paid_on is null or p_paid_on > private.ub_today() then raise exception 'Төлсөн огноогоо шалгана уу.'; end if;
@@ -2332,10 +2337,18 @@ on conflict (id) do update set public = false, file_size_limit = excluded.file_s
 drop policy if exists avatars_read on storage.objects;
 create policy avatars_read on storage.objects for select to authenticated
   using (bucket_id = 'avatars' and private.me_level() is not null);
+-- 2026-12-21: the «at most 5 files» count lives in a function. Read straight inside the policy, storage.objects
+-- looked at itself and Postgres stopped every upload of every bucket («infinite recursion detected in policy»).
+create or replace function private.avatar_room() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select (select count(*) from storage.objects o where o.bucket_id = 'avatars' and o.name like auth.uid()::text || '/%') < 5
+$$;
+revoke all on function private.avatar_room() from public, anon;
+grant execute on function private.avatar_room() to authenticated;
 drop policy if exists avatars_add on storage.objects;
 create policy avatars_add on storage.objects for insert to authenticated
   with check (bucket_id = 'avatars' and private.me_level() is not null and split_part(name, '/', 1) = auth.uid()::text
-              and (select count(*) from storage.objects o where o.bucket_id = 'avatars' and o.name like auth.uid()::text || '/%') < 5);
+              and private.avatar_room());
 drop policy if exists avatars_remove on storage.objects;
 create policy avatars_remove on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and split_part(name, '/', 1) = auth.uid()::text);
@@ -2864,3 +2877,302 @@ end $$;
 
 revoke all on function public.clear_chat(uuid), public.leave_group(uuid), public.delete_group(uuid) from public, anon;
 grant execute on function public.clear_chat(uuid), public.leave_group(uuid), public.delete_group(uuid) to authenticated;
+
+-- ───────────────────────────────────────── phone and browser notifications (migrations/2026-12-19-push-notifications.sql)
+
+create extension if not exists pg_net with schema extensions;
+
+create table if not exists public.push_subscriptions (
+  endpoint   text primary key check (endpoint like 'https://%' and char_length(endpoint) <= 1000),
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  p256dh     text not null check (char_length(p256dh) between 20 and 200),
+  auth       text not null check (char_length(auth) between 10 and 100),
+  agent      text not null default '' check (char_length(agent) <= 300),
+  created_at timestamptz not null default now(),
+  seen_at    timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists push_subscriptions_own on public.push_subscriptions;
+create policy push_subscriptions_own on public.push_subscriptions for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+
+-- A device moves to the account now signed in on it (shared office computers): the old owner's row is replaced.
+create or replace function public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_agent text default '')
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Нэвтэрнэ үү.'; end if;
+  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth, agent)
+  values (p_endpoint, auth.uid(), p_p256dh, p_auth, left(coalesce(p_agent, ''), 300))
+  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth,
+    agent = excluded.agent, seen_at = now();
+end $$;
+revoke execute on function public.save_push_subscription(text, text, text, text) from public, anon;
+grant execute on function public.save_push_subscription(text, text, text, text) to authenticated;
+
+create table if not exists private.push_config (
+  id  smallint primary key check (id = 1),
+  url text not null
+);
+alter table private.push_config enable row level security;
+revoke all on private.push_config from public, anon, authenticated;
+
+create or replace function private.push_hook(p_type text, p_id text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare c private.push_config;
+begin
+  select * into c from private.push_config where id = 1;
+  if c.url is null then return; end if;
+  perform net.http_post(url := c.url, body := jsonb_build_object('type', p_type, 'id', p_id),
+    headers := jsonb_build_object('content-type', 'application/json'), timeout_milliseconds := 5000);
+exception when others then
+  raise warning 'push_hook: %', sqlerrm;  -- a notification never blocks the message or task itself
+end $$;
+revoke execute on function private.push_hook(text, text) from public, anon, authenticated;
+
+-- The function's own VAPID key pair (made on its first run) and a record of what was already sent, so each message
+-- or task notifies once however often the function is called. Only the service role (the function) can use these.
+create table if not exists private.push_keys (
+  id          smallint primary key check (id = 1),
+  public_key  text not null,
+  private_key text not null,
+  created_at  timestamptz not null default now()
+);
+alter table private.push_keys enable row level security;
+revoke all on private.push_keys from public, anon, authenticated;
+create table if not exists private.push_sent (
+  kind text not null,
+  ref  text not null,
+  at   timestamptz not null default now(),
+  primary key (kind, ref)
+);
+alter table private.push_sent enable row level security;
+revoke all on private.push_sent from public, anon, authenticated;
+
+create or replace function public.push_keys() returns jsonb
+language sql security definer set search_path = '' as $$
+  select jsonb_build_object('public_key', public_key, 'private_key', private_key) from private.push_keys where id = 1
+$$;
+create or replace function public.push_keys_init(p_public text, p_private text) returns void
+language sql security definer set search_path = '' as $$
+  insert into private.push_keys (id, public_key, private_key) values (1, p_public, p_private) on conflict (id) do nothing
+$$;
+create or replace function public.push_claim(p_kind text, p_ref text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  delete from private.push_sent where at < now() - interval '2 days';
+  insert into private.push_sent (kind, ref) values (p_kind, p_ref) on conflict do nothing;
+  get diagnostics n = row_count;
+  return n = 1;
+end $$;
+revoke execute on function public.push_keys(), public.push_keys_init(text, text), public.push_claim(text, text) from public, anon, authenticated;
+grant execute on function public.push_keys(), public.push_keys_init(text, text), public.push_claim(text, text) to service_role;
+
+create or replace function private.push_on_message() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.kind = 'text' and new.deleted_at is null and new.sender_id is not null then
+    perform private.push_hook('message', new.id::text);
+  end if;
+  return null;
+end $$;
+drop trigger if exists messages_push on public.messages;
+create trigger messages_push after insert on public.messages for each row execute function private.push_on_message();
+
+create or replace function private.push_on_task() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.assignee is distinct from new.created_by
+     and (tg_op = 'INSERT' or new.assignee is distinct from old.assignee) then
+    perform private.push_hook('task', new.id::text);
+  end if;
+  return null;
+end $$;
+drop trigger if exists tasks_push on public.tasks;
+create trigger tasks_push after insert or update of assignee on public.tasks for each row execute function private.push_on_task();
+
+-- Same leader two-step rule as every other public table (migrations/2026-12-17-leader-two-step.sql).
+drop policy if exists two_step on public.push_subscriptions;
+create policy two_step on public.push_subscriptions as restrictive for all to authenticated
+  using ((select private.two_step_ok())) with check ((select private.two_step_ok()));
+
+-- ───────────── reminders and morning report (migrations/2026-12-21-reminders.sql)
+
+create extension if not exists pg_cron with schema pg_catalog;
+
+-- active, visible staff that may decide a payment of branch b (as private.can_approve)
+create or replace function private.pay_deciders(b smallint) returns uuid[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(p.id), '{}') from public.profiles p
+   where p.active and not p.hidden and (p.level = 4 or (p.level >= 2 and b is not null and p.branch_id = b))
+$$;
+-- who may decide a leave request of `target` (as private.can_review_leave)
+create or replace function private.leave_deciders(target uuid) returns uuid[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(me.id), '{}') from public.profiles me join public.profiles t on t.id = target
+   where me.active and me.id <> t.id and me.level >= 3 and t.level < me.level
+     and (me.level = 4 or t.branch_id = me.branch_id) and t.hidden = me.hidden
+$$;
+create or replace function private.money(n numeric) returns text language sql immutable set search_path = '' as $$
+  select to_char(coalesce(n, 0), 'FM999,999,999,990') || '₮'
+$$;
+create or replace function private.short_name(n text) returns text language sql immutable set search_path = '' as $$
+  select btrim(regexp_replace(coalesce(n, ''), '^Салбар\s*\d+\s*·\s*', ''))
+$$;
+revoke execute on function private.pay_deciders(smallint), private.leave_deciders(uuid) from public, anon, authenticated;
+
+-- The notifications for one event, as [{users, title, body, tag}]. Empty when there is nothing (any more) to say.
+-- kind 'pay_lead' / 'pay_class' / 'leave': ref = the row id, only while it still waits and is under 10 minutes old.
+-- kind 'daily': ref = today's date in Ulaanbaatar (any other day gives nothing).
+create or replace function public.push_notes(p_kind text, p_ref text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  today date := (now() at time zone 'Asia/Ulaanbaatar')::date;
+  workday boolean := extract(isodow from today) < 7
+    and to_char(today, 'MM-DD') <> all ('{01-01,03-08,06-01,07-11,07-12,07-13,07-14,07-15,11-26,12-29}');
+  out jsonb := '[]';
+  l public.leads; p public.student_payments; r public.leave_requests;
+  who text; b record; n int; s numeric; txt text; ids uuid[];
+begin
+  if p_kind = 'pay_lead' then
+    select * into l from public.leads where id = p_ref::uuid;
+    if not found or l.status <> 'enrolled' or l.pay_approval <> 'pending' or l.updated_at < now() - interval '10 minutes' then return out; end if;
+    select private.short_name(display_name) into who from public.profiles where id = coalesce(l.owner_id, l.created_by);
+    return jsonb_build_array(jsonb_build_object('users', to_jsonb(array_remove(private.pay_deciders(l.branch_id), l.owner_id)),
+      'title', 'Төлбөр батлах', 'body', concat_ws(' · ', nullif(who, ''), l.name, private.money(l.amount)), 'tag', 'pay-' || l.id));
+
+  elsif p_kind = 'pay_class' then
+    select * into p from public.student_payments where id = p_ref::uuid;
+    if not found or p.approval <> 'pending' or p.created_at < now() - interval '10 minutes' then return out; end if;
+    select s.name, s.branch_id, private.short_name(pr.display_name) into txt, n, who
+      from public.students s left join public.profiles pr on pr.id = p.recorded_by where s.id = p.student_id;
+    return jsonb_build_array(jsonb_build_object('users', to_jsonb(array_remove(private.pay_deciders(n::smallint), p.recorded_by)),
+      'title', 'Төлбөр батлах', 'body', concat_ws(' · ', nullif(who, ''), txt, private.money(p.amount)), 'tag', 'pay-' || p.id));
+
+  elsif p_kind = 'leave' then
+    select * into r from public.leave_requests where id = p_ref::uuid;
+    if not found or r.status <> 'pending' or r.created_at < now() - interval '10 minutes' then return out; end if;
+    select private.short_name(display_name) into who from public.profiles where id = r.user_id;
+    return jsonb_build_array(jsonb_build_object('users', to_jsonb(private.leave_deciders(r.user_id)),
+      'title', 'Чөлөөний хүсэлт', 'body', left(concat(who, ' · ', to_char(r.start_day, 'MM/DD'),
+        case when r.end_day > r.start_day then '–' || to_char(r.end_day, 'MM/DD') end, ' · ', r.reason), 180), 'tag', 'leave-' || r.id));
+
+  elsif p_kind <> 'daily' or p_ref is distinct from to_char(today, 'YYYY-MM-DD') then
+    return out;
+  end if;
+
+  -- ── 1. the general director's morning report
+  with yi as (select coalesce(sum(amount), 0) s from private.income where day = today - 1),
+       nl as (select count(*) c from public.leads where (created_at at time zone 'Asia/Ulaanbaatar')::date = today - 1),
+       ne as (select count(*) c from public.leads where status = 'enrolled' and (enrolled_at at time zone 'Asia/Ulaanbaatar')::date = today - 1),
+       staff as (select pf.id from public.profiles pf left join public.branches br on br.id = pf.branch_id
+                 where pf.active and not pf.hidden and pf.level < 4 and coalesce(br.active, true)),
+       came as (select count(*) c from public.attendance a join staff on staff.id = a.user_id where a.day = today and a.check_in is not null),
+       wp as (select (select count(*) from public.leads where status = 'enrolled' and pay_approval = 'pending')
+                   + (select count(*) from public.student_payments where approval = 'pending') c),
+       wl as (select count(*) c from public.leave_requests where status = 'pending')
+  select concat('Өчигдөр: орлого ', private.money(yi.s), ', ', nl.c, ' шинэ харилцагч, ', ne.c, ' элсэлт. ',
+                'Өнөөдөр ирсэн: ', came.c, '/', (select count(*) from staff), '.',
+                case when wp.c + wl.c > 0 then concat(' Батлах: ', nullif(concat_ws(', ',
+                  case when wp.c > 0 then wp.c || ' төлбөр' end, case when wl.c > 0 then wl.c || ' чөлөө' end), ''), '.') end)
+    into txt from yi, nl, ne, came, wp, wl;
+  select coalesce(array_agg(id), '{}') into ids from public.profiles where active and not hidden and level = 4;
+  out := out || jsonb_build_object('users', to_jsonb(ids), 'title', 'Өглөөний тайлан · ' || to_char(today, 'MM/DD'), 'body', txt, 'tag', 'report-' || today);
+
+  -- ── 2. who has not checked in (workdays only), per branch
+  if workday then
+    for b in select br.id, br.name from public.branches br where br.active order by br.id loop
+      select count(*), string_agg(private.short_name(pf.display_name), ', ' order by pf.level desc, pf.display_name)
+        into n, txt
+        from public.profiles pf
+       where pf.active and not pf.hidden and pf.level < 4 and pf.branch_id = b.id
+         and not exists (select 1 from public.attendance a where a.user_id = pf.id and a.day = today and a.check_in is not null)
+         and not exists (select 1 from public.leave_requests x where x.user_id = pf.id and x.status = 'approved' and today between x.start_day and x.end_day);
+      if n > 0 then
+        select coalesce(array_agg(id), '{}') into ids from public.profiles
+         where active and not hidden and (level = 4 or (level >= 2 and branch_id = b.id));
+        out := out || jsonb_build_object('users', to_jsonb(ids), 'title', b.name || ': ' || n || ' хүн ирээгүй',
+          'body', left(txt, 180), 'tag', 'absent-' || b.id || '-' || today);
+      end if;
+    end loop;
+  end if;
+
+  -- ── 3. approvals that have waited over 24 hours, to whoever may decide them
+  for b in
+    select x.users, count(*) c, sum(x.amount) s from (
+      select private.pay_deciders(ld.branch_id) users, ld.amount from public.leads ld
+       where ld.status = 'enrolled' and ld.pay_approval = 'pending' and ld.updated_at < now() - interval '24 hours'
+      union all
+      select private.pay_deciders(st.branch_id), sp.amount from public.student_payments sp join public.students st on st.id = sp.student_id
+       where sp.approval = 'pending' and sp.created_at < now() - interval '24 hours') x
+    group by x.users
+  loop
+    out := out || jsonb_build_object('users', to_jsonb(b.users), 'title', 'Батлагдаагүй төлбөр',
+      'body', b.c || ' төлбөр (' || private.money(b.s) || ') 24 цагаас удаан хүлээж байна. Харилцагч → Төлбөр батлах.', 'tag', 'pay-wait-' || today || '-' || left(md5(b.users::text), 8));
+  end loop;
+  for b in
+    select private.leave_deciders(x.user_id) users, count(*) c from public.leave_requests x
+     where x.status = 'pending' and x.created_at < now() - interval '24 hours' group by 1
+  loop
+    out := out || jsonb_build_object('users', to_jsonb(b.users), 'title', 'Хариугүй чөлөөний хүсэлт',
+      'body', b.c || ' хүсэлт 24 цагаас удаан хүлээж байна. Цаг бүртгэл → Ирсэн хүсэлтүүд.', 'tag', 'leave-wait-' || today || '-' || left(md5(b.users::text), 8));
+  end loop;
+
+  -- ── 4. unpaid balances, to the responsible manager (Mondays, or any day one is past due)
+  for b in
+    select st.manager_id, count(*) c, sum(m.fee - coalesce(pd.s, 0)) s, count(*) filter (where m.due_date <= today) late
+      from public.class_members m join public.students st on st.id = m.student_id
+      left join lateral (select sum(amount) s from public.student_payments sp
+                          where sp.group_id = m.group_id and sp.student_id = m.student_id and sp.approval <> 'rejected') pd on true
+     where m.status = 'active' and st.active and st.manager_id is not null and m.fee > coalesce(pd.s, 0)
+     group by st.manager_id
+  loop
+    if extract(isodow from today) = 1 or b.late > 0 then
+      out := out || jsonb_build_object('users', to_jsonb(array[b.manager_id]), 'title', 'Төлбөрийн үлдэгдэл',
+        'body', b.c || ' сурагч үлдэгдэлтэй, нийт ' || private.money(b.s) ||
+          case when b.late > 0 then ' (' || b.late || ' нь хугацаа хэтэрсэн)' else '' end || '. Сурагчид → Үлдэгдэлтэй.',
+        'tag', 'balance-' || today || '-' || left(b.manager_id::text, 8));
+    end if;
+  end loop;
+  return out;
+end $$;
+revoke execute on function public.push_notes(text, text) from public, anon, authenticated;
+grant execute on function public.push_notes(text, text) to service_role;
+
+-- ── events → push-send (after commit, never blocks the write)
+create or replace function private.push_on_lead_pay() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status = 'enrolled' and new.pay_approval = 'pending'
+     and (tg_op = 'INSERT' or old.pay_approval is distinct from 'pending' or old.amount is distinct from new.amount) then
+    perform private.push_hook('pay_lead', new.id::text);
+  end if;
+  return null;
+end $$;
+drop trigger if exists leads_pay_push on public.leads;
+create trigger leads_pay_push after insert or update on public.leads for each row execute function private.push_on_lead_pay();
+
+create or replace function private.push_on_class_pay() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.approval = 'pending' then perform private.push_hook('pay_class', new.id::text); end if;
+  return null;
+end $$;
+drop trigger if exists student_payments_push on public.student_payments;
+create trigger student_payments_push after insert on public.student_payments for each row execute function private.push_on_class_pay();
+
+create or replace function private.push_on_leave() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.push_hook('leave', new.id::text);
+  return null;
+end $$;
+drop trigger if exists leave_requests_push on public.leave_requests;
+create trigger leave_requests_push after insert on public.leave_requests for each row execute function private.push_on_leave();
+
+-- ── every day 10:00 Ulaanbaatar (02:00 UTC)
+select cron.unschedule(jobid) from cron.job where jobname = 'rise-morning';
+select cron.schedule('rise-morning', '0 2 * * *',
+  $$select private.push_hook('daily', to_char((now() at time zone 'Asia/Ulaanbaatar')::date, 'YYYY-MM-DD'))$$);

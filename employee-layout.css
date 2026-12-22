@@ -15,25 +15,25 @@ body .task-viewport>#tasks,body.teacher-page .teacher-right>.teacher-priorities{
  body .figma-menu [data-hub=chat],body .hub-nav>[data-hub=chat]{display:none!important}
  body main.workspace,body.teacher-page .teacher-shell{grid-template-columns:calc(var(--rail-closed) + 12px) minmax(0,1fr) var(--side-col)!important}
  body nav.framed-rail,body.teacher-page .teacher-rail{width:var(--rail-closed)!important;position:relative;z-index:60;overflow:hidden;transition:width .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s}
- body nav.framed-rail:is(:hover,:focus-within),body.teacher-page .teacher-rail:is(:hover,:focus-within){width:var(--rail-open)!important;box-shadow:0 22px 60px rgba(17,18,20,.16)!important}
+ body nav.framed-rail:is(:hover,:has(:focus-visible)),body.teacher-page .teacher-rail:is(:hover,:has(:focus-visible)){width:var(--rail-open)!important;box-shadow:0 22px 60px rgba(17,18,20,.16)!important}
  body nav.framed-rail .brand,body.teacher-page .teacher-brand{transition:margin .24s}
  body nav.framed-rail .brand img,body.teacher-page .teacher-brand img{transition:width .24s}
- body nav.framed-rail:not(:hover):not(:focus-within) .brand,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-brand{margin-left:calc((var(--rail-closed) - 32px) / 2)!important;margin-right:0!important;left:auto!important;width:32px!important;overflow:hidden}
- body nav.framed-rail:not(:hover):not(:focus-within) .brand img,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-brand img{width:32px!important;max-width:none;height:var(--brand-h,35px)!important;object-fit:cover;object-position:left center}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .brand,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-brand{margin-left:calc((var(--rail-closed) - 32px) / 2)!important;margin-right:0!important;left:auto!important;width:32px!important;overflow:hidden}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .brand img,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-brand img{width:32px!important;max-width:none;height:var(--brand-h,35px)!important;object-fit:cover;object-position:left center}
  body nav.framed-rail .figma-menu button,body.teacher-page .teacher-nav button{position:relative;transition:width .24s cubic-bezier(.2,.8,.2,1),padding .24s}
  body nav.framed-rail .nav-label,body.teacher-page .teacher-nav button>span:not([class*=badge]):not([class*=unread]):not([class*=count]){transition:opacity .16s .06s;white-space:nowrap}
- body nav.framed-rail:not(:hover):not(:focus-within) .figma-menu{width:auto!important;align-items:flex-start}
- body nav.framed-rail:not(:hover):not(:focus-within) .figma-menu button,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-nav button{width:52px!important;min-width:0!important;padding-left:17px!important;padding-right:0!important;gap:0!important;overflow:hidden}
- body nav.framed-rail:not(:hover):not(:focus-within) .nav-label,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-nav button>span:not([class*=badge]):not([class*=unread]):not([class*=count]){opacity:0;width:0;overflow:hidden}
- body nav.framed-rail:not(:hover):not(:focus-within) .figma-menu .hub-unread,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-nav :is([class*=badge],[class*=unread],[class*=count]){position:absolute!important;top:5px;left:31px;right:auto;margin:0!important;min-width:16px;height:16px;padding:0 4px;font-size:9px;line-height:16px}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .figma-menu{width:auto!important;align-items:flex-start}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .figma-menu button,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-nav button{width:52px!important;min-width:0!important;padding-left:17px!important;padding-right:0!important;gap:0!important;overflow:hidden}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .nav-label,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-nav button>span:not([class*=badge]):not([class*=unread]):not([class*=count]){opacity:0;width:0;overflow:hidden}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .figma-menu .hub-unread,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-nav :is([class*=badge],[class*=unread],[class*=count]){position:absolute!important;top:5px;left:31px;right:auto;margin:0!important;min-width:16px;height:16px;padding:0 4px;font-size:10px;line-height:16px}
  body nav.framed-rail .workspace-account,body.teacher-page .teacher-account{transition:width .24s cubic-bezier(.2,.8,.2,1)}
- body nav.framed-rail:not(:hover):not(:focus-within) .workspace-account,body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-account{width:60px!important;height:auto!important;min-height:0!important;padding:8px 0!important;overflow:hidden}
- body nav.framed-rail:not(:hover):not(:focus-within) .workspace-account :is(.logout-swipe,.profile>span:not(.avatar):not(.profile-online),.profile>svg),
- body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-account>:not(:first-child){display:none!important}
- body nav.framed-rail:not(:hover):not(:focus-within) .workspace-account .profile{justify-content:center;padding:0!important;width:100%}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .workspace-account,body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-account{width:60px!important;height:auto!important;min-height:0!important;padding:8px 0!important;overflow:hidden}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .workspace-account :is(.logout-swipe,.profile>span:not(.avatar):not(.profile-online),.profile>svg),
+ body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-account>:not(:first-child){display:none!important}
+ body nav.framed-rail:not(:hover):not(:has(:focus-visible)) .workspace-account .profile{justify-content:center;padding:0!important;width:100%}
  body .goals-design{max-width:1040px;margin-inline:auto}
- body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-profile-toggle>span{display:none!important}
- body.teacher-page .teacher-rail:not(:hover):not(:focus-within) .teacher-profile-toggle{justify-content:center;padding:0!important;width:100%;gap:0!important}}
+ body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-profile-toggle>span{display:none!important}
+ body.teacher-page .teacher-rail:not(:hover):not(:has(:focus-visible)) .teacher-profile-toggle{justify-content:center;padding:0!important;width:100%;gap:0!important}}
 
 /* ───── Зурвас panel (employee-side-chat.js): same glass card as Сүүлийн орлого ───── */
 
@@ -42,7 +42,7 @@ body .task-viewport>#tasks,body.teacher-page .teacher-right>.teacher-priorities{
 @media (min-width:761px){
  body .main-column>.notification-overlay,body.teacher-page .teacher-main>.notification-overlay{display:flex!important;align-items:stretch!important;justify-content:stretch!important;padding:12px 24px!important;background:transparent!important;backdrop-filter:none!important}
  body .notification-overlay>.notification-center-scrim{display:none!important}
- body .notification-overlay>.notification-center{display:flex!important;flex-direction:column;flex:1 1 auto;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;transform:none!important;border-radius:26px!important;box-shadow:0 3px 14px rgba(0,0,0,.02)!important}
+ body .notification-overlay>.notification-center{display:flex!important;flex-direction:column;flex:1 1 auto;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;transform:none!important;border-radius:24px!important;box-shadow:0 3px 14px rgba(0,0,0,.02)!important}
  body .notification-overlay .notification-center-list{flex:1 1 auto;min-height:0;max-height:none!important;height:auto!important;overflow-y:auto}
  body .main-column:has(>.notification-overlay) .work-hub,body.teacher-page .teacher-main:has(>.notification-overlay)>:not(.notification-overlay){visibility:hidden}}
 /* phones: a full-height page beside the menu as well (it ran past the bottom of the screen), with the four category
@@ -54,25 +54,25 @@ body .task-viewport>#tasks,body.teacher-page .teacher-right>.teacher-priorities{
  body .notification-overlay .notif-entry{padding:0 4px}}
 
 /* ───── Цаг бүртгэл page (employee-attendance.js): the same glass page as Харилцагч and Файлууд ───── */
-.att-page{height:100%;min-height:0;box-sizing:border-box;padding:30px;display:flex;flex-direction:column;gap:16px;color:#292830;overflow-y:auto;background:#ffffffb8;border:1px solid #ffffffed;border-radius:26px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.att-page{height:100%;min-height:0;box-sizing:border-box;padding:30px;display:flex;flex-direction:column;gap:16px;color:#292830;overflow-y:auto;background:#ffffffb8;border:1px solid #ffffffed;border-radius:24px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .att-page[hidden]{display:none!important}
 .att-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.att-eyebrow{color:#8a8494;font-size:10px;font-weight:600;letter-spacing:.12em}
-.att-page .att-head h1{margin:4px 0 2px;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2;color:#18191a}
+.att-eyebrow{color:#8a8494;font-size:11px;font-weight:600;letter-spacing:.12em}
+.att-page .att-head h1{margin:4px 0 2px;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2;color:#18191a}
 .att-page .att-head p{margin:0;color:#77717f;font-size:12px}
 .att-pills{display:flex;flex-wrap:wrap;gap:6px}
 .att-pills button{padding:8px 12px;border:1px solid #ffffffda;border-radius:10px;background:#ffffffa6;color:#4f4a58;font:inherit;font-size:11px;font-weight:600;line-height:1.3;cursor:pointer;white-space:nowrap}
 .att-pills button[aria-pressed=true]{background:#18191a;border-color:#18191a;color:#fff}
 .att-body{display:flex;flex-direction:column;gap:14px;min-height:0}
-.att-card{padding:18px;border:1px solid #ffffffda;border-radius:18px;background:#ffffffa6}
+.att-card{padding:18px;border:1px solid #ffffffda;border-radius:20px;background:#ffffffa6}
 .att-today{display:grid;gap:14px}
 .att-clock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .att-clock div{display:grid;gap:6px;padding:14px 16px;border-radius:14px;background:#f4f3f7}
 .att-clock span{color:#77717f;font-size:11px}
-.att-clock strong{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.15;color:#18191a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.att-clock strong{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15;color:#18191a;font-variant-numeric:tabular-nums;white-space:nowrap}
 .att-page .att-status{margin:0;color:#4f4a58;font-size:12px}
 .att-actions{display:flex;gap:10px;flex-wrap:wrap}
-.att-btn{flex:1;min-height:42px;padding:0 16px;border:1px solid #d9d6df;border-radius:12px;background:#fff;color:#18191a;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.att-btn{flex:1;min-height:42px;padding:0 16px;border:1px solid #d9d6df;border-radius:14px;background:#fff;color:#18191a;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .att-btn.dark{background:#18191a;border-color:#18191a;color:#fff}
 .att-btn:disabled{opacity:.4;cursor:default}
 .att-btn.small{flex:none;min-height:32px;padding:0 12px;font-size:11px}
@@ -81,7 +81,7 @@ body .task-viewport>#tasks,body.teacher-page .teacher-right>.teacher-priorities{
 .att-row select{padding:8px 10px;border:1px solid #fff;border-radius:10px;background:#ffffffaa;color:#4f4a58;font:inherit;font-size:11px}
 .att-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .att-kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.att-kpis article{display:grid;gap:6px;padding:14px;border:1px solid #ffffffda;border-radius:15px;background:#ffffffa6}
+.att-kpis article{display:grid;gap:6px;padding:14px;border:1px solid #ffffffda;border-radius:14px;background:#ffffffa6}
 .att-kpis span{color:#77717f;font-size:11px}
 .att-kpis strong{color:#18191a;font-size:20px;font-weight:600;line-height:1.2}
 /* office internet: the person's own state and, for leaders, the registered connections */
@@ -96,17 +96,17 @@ body .task-viewport>#tasks,body.teacher-page .teacher-right>.teacher-priorities{
 .att-office li span{flex:1;min-width:0}
 .att-office li small{display:block;color:#8a8494;font-size:11px}
 .att-office .att-row .att-btn{flex:1}
-.att-office .att-row select{min-height:42px;border-color:#d9d6df;border-radius:12px;background:#fff;font-size:13px}
+.att-office .att-row select{min-height:42px;border-color:#d9d6df;border-radius:14px;background:#fff;font-size:13px}
 .att-table{display:grid}
 .att-tr{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid #f0eef4;color:#3e3a46;font-size:12px;font-variant-numeric:tabular-nums}
 .att-table.team .att-tr{grid-template-columns:minmax(0,2fr) 1fr 1fr 1fr}
 .att-th{border-top:0;color:#8a8494;font-size:11px;font-weight:600}
 .att-who{display:flex;align-items:center;gap:10px;min-width:0}
-.att-who i{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#ece9f1;color:#4f4a58;font-size:10px;font-style:normal;font-weight:700;flex:none}
+.att-who i{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#ece9f1;color:#4f4a58;font-size:11px;font-style:normal;font-weight:700;flex:none}
 .att-who>span{display:grid;min-width:0}
 .att-who strong{color:#18191a;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.att-who small{color:#8a8494;font-size:10px}
-.att-tag{justify-self:start;padding:4px 8px;border-radius:8px;background:#efedf3;color:#4f4a58;font-size:10px;font-weight:600}
+.att-who small{color:#8a8494;font-size:11px}
+.att-tag{justify-self:start;padding:4px 8px;border-radius:10px;background:#efedf3;color:#4f4a58;font-size:11px;font-weight:600}
 .att-tag.on{background:#e2f1ea;color:#2f6b55}
 .att-tag.off{background:#eaf0f8;color:#34496b}
 .att-page .att-empty{display:grid;justify-items:center;gap:8px;margin:0;padding:22px;color:#77717f;font-size:12px;line-height:1.5;text-align:center}
@@ -124,7 +124,7 @@ button.att-tr.att-link:hover{background:#f6f5f9}
 button.att-tr.att-link:focus-visible{outline:2px solid #8f88a0;outline-offset:-2px}
 .att-table.team.sum .att-tr{grid-template-columns:minmax(0,2fr) repeat(5,minmax(0,1fr))}
 .att-table.person .att-tr{grid-template-columns:1fr .8fr .8fr 1fr minmax(0,1.8fr)}
-.att-tr small{display:block;color:#8a8494;font-size:10px}
+.att-tr small{display:block;color:#8a8494;font-size:11px}
 .att-tr .warn{color:#a3542c;font-weight:600}
 .att-tr.muted{color:#a29dab}
 .att-notes{display:flex;flex-wrap:wrap;gap:4px}
@@ -135,26 +135,26 @@ button.att-tr.att-link:focus-visible{outline:2px solid #8f88a0;outline-offset:-2
 .att-hours li input{padding:6px 8px;border:1px solid #d9d6df;border-radius:10px;background:#fff;color:#18191a;font:inherit;font-size:12px}
 /* Чөлөөний хүсэлт / Ирсэн хүсэлтүүд: the old popover views, restyled to this page's neutral card, fields and buttons
    (their popover-only rules left the submit button unstyled and the fields lilac) */
-.att-leave{padding:18px;border:1px solid #ffffffda;border-radius:18px;background:#ffffffa6}
+.att-leave{padding:18px;border:1px solid #ffffffda;border-radius:20px;background:#ffffffa6}
 .att-leave #attendance-leave-view{display:block}
 .att-leave .leave-intro{margin:0 0 18px}
-.att-leave .leave-icon{width:42px;height:42px;border-radius:13px;background:#f4f3f7;color:#4f4a58}
+.att-leave .leave-icon{width:42px;height:42px;border-radius:14px;background:#f4f3f7;color:#4f4a58}
 .att-page .att-leave .leave-intro h3{margin:0 0 4px;color:#18191a;font-size:16px;font-weight:600;letter-spacing:-.01em}
 .att-page .att-leave .leave-intro p,.att-page .att-leave .leave-feedback{color:#77717f;font-size:12px}
 .att-leave .leave-form{gap:14px}
 .att-page .att-leave .leave-form label{gap:7px;color:#4f4a58;font-size:12px}
-.att-page .att-leave .leave-form :is(input,textarea){min-height:42px;padding:10px 12px;border:1px solid #ebeaef;border-radius:12px;background:#f4f3f7;color:#18191a;font:inherit;font-size:13px;line-height:1.45}
+.att-page .att-leave .leave-form :is(input,textarea){min-height:42px;padding:10px 12px;border:1px solid #ebeaef;border-radius:14px;background:#f4f3f7;color:#18191a;font:inherit;font-size:13px;line-height:1.45}
 .att-page .att-leave .leave-form :is(input,textarea):focus{outline:2px solid #8f88a0;outline-offset:2px;background:#fff}
-.att-page .att-leave .leave-duration{padding:12px 14px;border-radius:12px;background:#f4f3f7;color:#4f4a58}
+.att-page .att-leave .leave-duration{padding:12px 14px;border-radius:14px;background:#f4f3f7;color:#4f4a58}
 .att-page .att-leave .leave-duration strong{color:#18191a;font-size:15px;font-weight:600}
 /* the box of .att-btn; the colour stays the dashboards' green for every submit (manager-action-feedback.css) */
-.att-page .att-leave .leave-save{display:block;width:100%;height:auto;min-height:42px;margin:0;padding:0 16px;border:1px solid transparent;border-radius:12px;font:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;box-shadow:none}
+.att-page .att-leave .leave-save{display:block;width:100%;height:auto;min-height:42px;margin:0;padding:0 16px;border:1px solid transparent;border-radius:14px;font:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;box-shadow:none}
 .att-leave .leave-my-requests:empty{display:none}
 .att-leave .leave-own-record{border-color:#ebeaef;background:#f4f3f7}
 .att-approvals .director-section-heading{display:none}
 .att-approvals .director-leave-list{margin-top:14px}
-.att-approvals .director-leave-card{border-radius:18px;background:#ffffffa6}
-.att-approvals .director-leave-actions button{min-height:38px;border-radius:12px;font:inherit;font-size:13px;font-weight:600}
+.att-approvals .director-leave-card{border-radius:20px;background:#ffffffa6}
+.att-approvals .director-leave-actions button{min-height:38px;border-radius:14px;font:inherit;font-size:13px;font-weight:600}
 @media (max-width:760px){
  .att-page{padding:18px;min-height:520px}
  .att-page .att-leave .leave-date-fields{grid-template-columns:1fr}
@@ -206,7 +206,7 @@ button.att-tr.att-link:focus-visible{outline:2px solid #8f88a0;outline-offset:-2
 .phone-icon{position:relative;display:grid;place-items:center;width:46px;height:28px;border-radius:14px}
 .phone-icon>svg{width:21px!important;height:21px!important;stroke-width:1.8}
 .phone-bar button[aria-current=page] .phone-icon{background:#111213;color:#fff}
-.phone-count,.phone-dot{position:absolute;top:-3px;right:3px;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border:2px solid #fff;border-radius:9px;background:#e5484d;color:#fff;font:600 10px/13px Arial,sans-serif;font-style:normal;text-align:center}
+.phone-count,.phone-dot{position:absolute;top:-3px;right:3px;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border:2px solid #fff;border-radius:10px;background:#e5484d;color:#fff;font:600 11px/13px Arial,sans-serif;font-style:normal;text-align:center}
 .phone-dot{top:1px;right:9px;min-width:10px;width:10px;height:10px;padding:0}
 dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box-sizing:border-box;margin:auto auto 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));border:0;border-radius:26px 26px 0 0;background:#f8f9fb;color:#17181c;overflow-y:auto;font-family:ReferenceInter,Inter,Arial,sans-serif}
 .phone-sheet::backdrop{background:#17181c66;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -219,7 +219,7 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 .phone-sheet .phone-close{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#ebecef;color:#17181c}
 .phone-close svg{width:20px!important;height:20px!important}
 .phone-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.phone-grid button{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border:1px solid #e8e9ee;border-radius:18px;background:#fff;color:#25262c;font:500 13px/1.25 ReferenceInter,Inter,Arial,sans-serif;text-align:center}
+.phone-grid button{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border:1px solid #e8e9ee;border-radius:20px;background:#fff;color:#25262c;font:500 13px/1.25 ReferenceInter,Inter,Arial,sans-serif;text-align:center}
 .phone-grid button[aria-current=page]{border-color:#111213;background:#111213;color:#fff}
 .phone-sheet footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .phone-sheet footer button{min-height:48px;border:1px solid #e2e3e8;border-radius:14px;background:#fff;color:#25262c;font:600 14px/1.2 ReferenceInter,Inter,Arial,sans-serif}
@@ -267,7 +267,7 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
  .teacher-page .teacher-table td:nth-child(3){text-align:right}
  .teacher-page .teacher-table td:nth-child(3):before{content:'Хичээл ';color:#6c717a;font-size:12px}
  .teacher-page .teacher-table td:nth-child(5){text-align:right}
- .teacher-page .teacher-table button{min-height:44px;padding:0 14px;border:1px solid #e2e3e8;border-radius:12px;background:#fff;font-size:13px}}
+ .teacher-page .teacher-table button{min-height:44px;padding:0 14px;border:1px solid #e2e3e8;border-radius:14px;background:#fff;font-size:13px}}
 @media(max-width:760px){
  .crm-grid-wrap:has(tr[data-member]){overflow:visible}
  .crm-grid:has(tr[data-member]){display:block;min-width:0;width:100%;white-space:normal}
@@ -310,3 +310,14 @@ dialog.phone-sheet{width:100%;max-width:560px;max-height:calc(100dvh - 40px);box
 /* 2026-12-18 welcome for new staff in «Бүх ажилтан» */
 
 /* 2026-12-18 chat delete / leave menu */
+
+/* Clickable things show the normal hand cursor. */
+button:not(:disabled),a[href],summary,[role=button],[role=tab],[role=option]{cursor:pointer}
+/* morning check-in question (employee-attendance.js) */
+.att-ask{width:min(360px,calc(100vw - 32px));padding:24px;border:1px solid #ffffffed;border-radius:24px;background:#fffffff2;color:#292830;box-shadow:0 24px 60px #18191a33}
+.att-ask::backdrop{background:#18191a59;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.att-ask form{display:grid;gap:12px;text-align:center}
+.att-ask-icon{font-size:28px;line-height:1}
+.att-ask h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;color:#18191a}
+.att-ask p{margin:0;color:#4f4a58;font-size:14px;line-height:1.5}
+.att-ask .att-actions{margin-top:6px}

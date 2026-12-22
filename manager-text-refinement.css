@@ -3,7 +3,7 @@
 .goal-records .goal-table-row{font-size:14px}
 .receipt-avatar.student-illustration{background-image:url(assets/student-avatars-2d.webp);background-size:300% 200%;background-position:var(--avatar-x) var(--avatar-y);background-repeat:no-repeat;overflow:hidden}
 .income-latest strong{font-size:11px;line-height:16px}
-.income-latest time{font-size:10px;line-height:15px}
+.income-latest time{font-size:11px;line-height:15px}
 .income-amount{font-size:15px}
 .receipt-list article strong{font-size:14px}
 .receipt-list article small,.receipt-list article time{font-size:12px}
@@ -16,10 +16,10 @@
 .income-latest strong{font-size:13px;line-height:18px}
 .income-latest time{font-size:12px;line-height:17px}
 .income-latest .receipt-avatar{width:33px;height:33px}
-.income-amount{font-size:18px}
+.income-amount{font-size:17px}
 .receipt-list article strong{font-size:16px}
 .receipt-list article small,.receipt-list article time{font-size:14px}
-.receipt-list article>b{font-size:18px}
+.receipt-list article>b{font-size:17px}
 .goal-table-row>span:first-child{transform-origin:left center;transition:transform 180ms ease}
 button,a,[role=button]{transition:scale 160ms ease}
 @media(hover:hover){button:not(:disabled):hover,a:hover,[role=button]:hover{scale:1.025}.goal-table-row>span:first-child:hover{transform:scale(1.025)}}
@@ -27,7 +27,7 @@ button,a,[role=button]{transition:scale 160ms ease}
 .goal-table-row>span:first-child:hover{transform:none}
 [data-open-student]{cursor:pointer;transition:transform 180ms ease,box-shadow 180ms ease,background-color 180ms ease;transform-origin:center}
 [data-open-student]:focus-visible{outline:2px solid #00c853;outline-offset:-2px}
-@media(hover:hover){.goal-records .goal-table-row[data-open-student]:hover{transform:scale(1.012);position:relative;z-index:2;box-shadow:0 4px 16px #00000012}.recent-income footer[data-open-student]:hover,.receipt-list article[data-open-student]:hover{transform:scale(1.025);background:#f3f3f5;border-radius:12px}}
+@media(hover:hover){.goal-records .goal-table-row[data-open-student]:hover{transform:scale(1.012);position:relative;z-index:2;box-shadow:0 4px 16px #00000012}.recent-income footer[data-open-student]:hover,.receipt-list article[data-open-student]:hover{transform:scale(1.025);background:#f3f3f5;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){[data-open-student],[data-open-student]:hover{transition:none!important;transform:none!important}}
 
 /* Center notification counts independently of inherited text styles. */

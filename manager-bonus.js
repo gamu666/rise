@@ -45,7 +45,7 @@
     if (!ctx) { if (level === 1) html = person('Та', myBranch, window.RISE_GOAL_SELF_STUDENTS?.() || (typeof students !== 'undefined' ? students : [])); }
     else if (ctx.selectedManager) { if (ctx.selectedManager.rank === 1) html = person(ctx.selectedManager.name, ctx.selectedManager.branch, ctx.selectedManager.students); }
     else if (ctx.managerRows) html = team(ctx.managerRows);
-    else if (ctx.teamMember && rankOf(ctx.teamMember.name) === 1) html = person(ctx.teamMember.name, ctx.teamMember.branch, ctx.students);
+    else if (ctx.teamMember && (ctx.teamMember.rank ?? rankOf(ctx.teamMember.name)) === 1) html = person(ctx.teamMember.name, ctx.teamMember.branch, ctx.students);
     if (!html) return;
     const box = document.createElement('section');
     box.className = 'goal-bonus'; box.innerHTML = html;

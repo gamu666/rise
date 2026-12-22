@@ -105,6 +105,9 @@ function renderNav() {
   const counts = { chat: unreadTotal(), tasks: unseenTasks(), leads: S.leads.filter(l => l.status === 'new' && (l.owner_id === S.me.id || !l.owner_id)).length };
   $('#nav').innerHTML = NAV.filter(n => lvl() >= n[2]).map(([id, label]) =>
     `<a href="#/${id}" ${S.route === id ? 'aria-current="page"' : ''} ${['stats', 'accounts'].includes(id) ? 'class="more-only"' : ''}>${svg(id)}<span>${label}</span>${counts[id] ? `<span class="badge">${counts[id] > 99 ? '99+' : counts[id]}</span>` : ''}</a>`).join('');
+  // Leaders also have a dashboard; a link back to it (2026-12-19).
+  const board = { 2: 'senior-manager.html', 3: 'branch-director.html', 4: 'general-director.html' }[lvl()];
+  if (board) $('#nav').insertAdjacentHTML('beforeend', `<a href="${board}">${svg('home')}<span>Самбар руу буцах</span></a>`);
   $('#me-link').toggleAttribute('aria-current', S.route === 'profile');
   if (S.route === 'profile') $('#me-link').setAttribute('aria-current', 'page');
   const total = counts.chat + counts.tasks;

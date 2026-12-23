@@ -35,7 +35,7 @@ const closeX = `<button class="x" type="button" data-close aria-label="Хаах"
 
 const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав (танхим)', 'Нярав (онлайн)', 'Нягтлан (танхим)', 'Нягтлан (онлайн)', 'Гагнуур', 'ХАБЭА (нийт ажилчид)', 'Хүний нөөц', 'Архив'];
 const SOURCES = { facebook: 'Facebook', messenger: 'Messenger', instagram: 'Instagram', web: 'Вэб сайт', phone: 'Утас', walk_in: 'Биеэр ирсэн', referral: 'Танилаар', other: 'Бусад' };
-const LSTATUS = { new: ['Шинэ', 'info'], contacted: ['Холбогдсон', ''], interested: ['Сонирхсон', 'warn'], enrolled: ['Элссэн', 'ok'], lost: ['Татгалзсан', 'bad'] };
+const LSTATUS = { new: ['Шинэ', 'new'], contacted: ['Холбогдсон', 'info'], interested: ['Сонирхсон', 'want'], enrolled: ['Элссэн', 'ok'], lost: ['Татгалзсан', 'warn'] };
 
 // ───────────────────────── state
 const S = { me: null, people: new Map(), branches: new Map(), tasks: [], convs: [], leads: [], route: 'home', conv: null, msgs: new Map(), chatOpen: false, taskTab: null, taskFilter: 'active', teamBranch: 'all', leadFilter: 'open', statsPeriod: 'month', statsBranch: null };

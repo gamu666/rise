@@ -90,8 +90,8 @@
   const DAYS = ['Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня'], DAYS_LONG = ['Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба', 'Ням'];
   const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>';
   // Chart colours (validated with the dataviz palette checker against the white card): two series, the funnel's
-  // ordinal blue steps, and the heat map's sequential blue ramp. Text never takes these colours.
-  const C = { leads: '#2a78d6', enrolled: '#eb6834', funnel: ['#86b6ef', '#5598e7', '#2a78d6', '#1c5cab'], heat: ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b'] };
+  // ordinal purple steps, and the heat map's sequential purple ramp. Text never takes these colours.
+  const C = { leads: '#5646ee', enrolled: '#d23c86', funnel: ['#b5aff7', '#8f86f3', '#5646ee', '#3527ac'], heat: ['#e1defc', '#c4bffa', '#a49cf6', '#8378f2', '#6456ee', '#4536d6', '#2c1f98'] };
 
   // ───────────── menu button + page (same pattern as Файлууд in manager-figma.js)
   const button = document.createElement('button');

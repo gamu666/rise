@@ -228,7 +228,7 @@ dialog.crm-dialog{width:min(520px,calc(100vw - 32px));max-width:min(520px,calc(1
 .crm-section{margin:6px 2px -2px;color:#29272f;font-size:15px;font-weight:600;letter-spacing:-.2px}
 .crm-findings{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .crm-findings li{position:relative;padding-left:16px;color:#3e3a46;font-size:13px;line-height:1.55}
-.crm-findings li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:#2a78d6}
+.crm-findings li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:#5646ee}
 .crm-findings b{color:#29272f;font-weight:600}
 .crm-findings.plain li{color:#4f4a58}
 .crm-findings.plain li::before{background:#c9c5d0}

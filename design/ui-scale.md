@@ -22,12 +22,17 @@ New CSS must use the tokens in rise-ui.css (--fs-*, --r-*) instead of new pixel 
 - Text on a light surface keeps at least 4.5:1 contrast: --ui-secondary, --ui-tertiary.
 - Menu: each section has its own colour, the open one is filled with it.
 
-## Colour reference (2026-12-23, owner: "find a reference and work the colours out from it")
+## Colour reference (2026-12-23, owner sent a finance dashboard picture and named the logo's colours)
 
-Reference: monday CRM and its public Vibe tokens (npm `monday-ui-style`). Taken from it: a solid colour heads every group, a state is a filled label, white cards stand on a tinted surface, fields have a visible line.
+The owner's words: colours must not look machine-made; the logo is purple, pink, blue and light blue; no gradients. An earlier set with one colour per section (brown, teal, green, red) was refused.
 
-- One colour per section, the same in the menu, page head, main button and window head: clients #0b7a86, classes and lessons #4a55c4, today and tasks #0a66d6, goal and targets #147a39, students and certificates #a85300, files #2f6299, time sheet #6741b8, notifications #c9302c, leaders' actions #0f766e.
-- Windows (every `<dialog>`): coloured head with a white close button (it stays in view while a long form scrolls) > tinted body --ui-under > white cards > fields. A long form is split into `<section class="form-part" data-part="person|course|state|pay|time|note|history"><h3>`, each with its own icon and colour.
-- Fields: white, 1 px --ui-field-line (3:1 against white and the grey page), 44 px high, 16 px text on phones (no zoom on iPhone), label 14 px semibold 6 px above its field, 14 px between fields.
-- Buttons: save is filled green #00804a, other actions are outlined blue, removing is outlined red. The chosen tab is filled blue.
-- Client state is a filled label everywhere (list, table, board column, the select in the form): new #a25a00, contacted #0a66d6, interested #0b7a86, enrolled #00804a, lost #c9304a.
+- Surfaces: page --ui-page #e8e7f4, window body --ui-under #f3f2fb, white cards with a --ui-edge #dedcec line. Navy --navy #1e2132 is the desktop menu, the page heads and the window heads.
+- One purple --acc #5646ee for everything a person can press or has chosen: main button, chosen tab, active menu item, progress, income bars. Purple text is --acc-text, a light purple area is --acc-bg.
+- Pink --logo-pink, blue --logo-blue and light blue --sky only tell kinds apart (client states, the three goal rows, chart series), always flat. Green means done or paid, --bad means late, missing or remove. No other hue.
+- No decorative gradients. The remaining CSS gradient functions only draw flat shapes (rings, grid lines).
+- Windows (every `<dialog>`): navy head with a white close button (it stays in view while a long form scrolls) > light body > white cards > fields. A long form is split into `<section class="form-part" data-part="person|course|state|pay|time|note|history"><h3>`, each with its own small purple icon.
+- Fields: white, 1 px --ui-field-line (3:1 against white and the page), 44 px high, 16 px text on phones (no zoom on iPhone), label 14 px semibold 6 px above its field, 14 px between fields.
+- Buttons: main is filled purple, other actions are outlined, removing is outlined red.
+- Client state is a soft label everywhere: new #e3f4fc/#0b5c80, contacted #e4ecff/#1d4fd0, interested #eeecfe/#4a3be0, enrolled #dcf5e8/#0d6b41, lost #fce7f1/#a01c5c.
+- Charts: clients #5646ee, enrolments #d23c86 (checked for colour-blind separation), funnel and heat map one purple ramp.
+- work.html, the student page's shared pop-ups and the chat do not load rise-ui.css; they repeat these values in work.css, rise-sb.js, rise-push.js and side-chat.css.

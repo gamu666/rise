@@ -14,7 +14,7 @@ for (const c of C.courses) {
   assert.ok(!titles.has(title), 'duplicate title ' + title); titles.add(title);
   assert.ok(html.includes(`<input type="checkbox" name="course" value="${c.slug}" data-name="${c.name}" checked>`), c.slug + ' form preselects its course');
   assert.ok(html.includes(`data-page="${c.slug}">`), c.slug + ' page names itself for the website counter');
-  assert.ok(home.includes(`surgalt/${c.slug}.html`), 'home links to ' + c.slug);
+  assert.ok(home.includes(`surgalt/${c.slug}"`), 'home links to ' + c.slug);
   // Unconfirmed sample values must stay marked so they cannot be mistaken for confirmed data.
   if (!c.sample.confirmed) assert.ok(html.includes('<span class="s">'), c.slug + ' marks sample values');
 }
@@ -31,14 +31,14 @@ const visible = html => html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(
 for (const html of pages) {
   assert.ok(!/assets\/(student-portal\/|hero\.png|machinery\.png|beauty\.png)/.test(html), 'public pages use the stock photos in assets/photos');
   for (const [, file] of html.matchAll(/assets\/photos\/([\w-]+\.jpg)/g)) assert.ok(fs.existsSync(path.join(root, 'assets', 'photos', file)), 'photo exists: ' + file);
-  assert.ok(html.includes('staff.html#student"') && /href="(\.\.\/)?staff\.html"/.test(html), 'student and staff sign-in links on every page');
+  assert.ok(html.includes('staff#student"') && /href="(\.\.\/)?staff"/.test(html), 'student and staff sign-in links on every page');
   assert.ok(!/туршилт|\btest\b|\bdemo\b|жишээ/i.test(visible(html)), 'no test/demo/sample wording visible');
 }
 assert.ok(!/Туршилт|Жишээ|value="lvl/.test(fs.readFileSync(path.join(root, 'staff.html'), 'utf8')), 'sign-in page shows no test wording or internal level markers');
 // Link preview (owner request 2026-11-27): each page gives Facebook, Messenger and Viber its own photo, size and address.
 const SITE = 'https://usult.mn/';
 [['home', home], ...C.courses.map(c => [c.slug, fs.readFileSync(path.join(root, 'surgalt', c.slug + '.html'), 'utf8')])].forEach(([slug, html]) => {
-  const url = slug === 'home' ? SITE : `${SITE}surgalt/${slug}.html`;
+  const url = slug === 'home' ? SITE : `${SITE}surgalt/${slug}`;
   assert.ok(html.includes(`<link rel="canonical" href="${url}">`) && html.includes(`<meta property="og:url" content="${url}">`), slug + ' canonical address');
   const m = html.match(/<meta property="og:image" content="https:\/\/usult\.mn\/assets\/photos\/([\w-]+\.jpg)">/);
   assert.ok(m && fs.existsSync(path.join(root, 'assets', 'photos', m[1])), slug + ' preview photo exists');
@@ -53,9 +53,9 @@ const SITE = 'https://usult.mn/';
   assert.ok(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n') && sitemap.endsWith('</urlset>\n'), 'sitemap is a standard urlset');
   const locs = [...sitemap.matchAll(/<url><loc>([^<]+)<\/loc><\/url>/g)].map(m => m[1]);
   assert.equal((sitemap.match(/<url>/g) || []).length, locs.length, 'every entry is a plain url + loc');
-  assert.deepEqual(locs, [SITE, ...C.courses.map(c => `${SITE}surgalt/${c.slug}.html`)], 'home and every course page, nothing else');
+  assert.deepEqual(locs, [SITE, ...C.courses.map(c => `${SITE}surgalt/${c.slug}`)], 'home and every course page, nothing else');
   pages.forEach((html, i) => assert.ok(html.includes(`<link rel="canonical" href="${locs[i]}">`), 'sitemap address is the page canonical: ' + locs[i]));
-  assert.ok(!/staff|student|teacher|manager|director|work\.html|_review|lastmod/.test(sitemap), 'no staff, student or review pages, no lastmod');
+  assert.ok(!/staff|student|teacher|manager|director|\.html|_review|lastmod/.test(sitemap), 'no staff, student or review pages, no lastmod');
 }
 // v4 (owner request): black & white only, no gradients, no web-font download.
 const css = fs.readFileSync(path.join(root, 'site.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -138,7 +138,7 @@ assert.ok(/grant execute on function public\.register_web\(text, text, text, uui
     const mine = all.filter(c => c.track === t.id);
     assert.equal((cards[i].match(/class="crow"/g) || []).length, mine.length, t.id + ' lists its courses');
     assert.ok(cards[i].includes(`${mine.length} сургалт</p>`) && home.includes(`${t.name} <span>${mine.length}</span>`), t.id + ' count');
-    mine.forEach(c => assert.ok(cards[i].includes(c.slug ? `surgalt/${c.slug}.html` : `data-pick-course="${c.name}"`), c.name + ' is in its card'));
+    mine.forEach(c => assert.ok(cards[i].includes(c.slug ? `surgalt/${c.slug}"` : `data-pick-course="${c.name}"`), c.name + ' is in its card'));
   });
   assert.ok(all.every(c => C.tracks.some(t => t.id === c.track)), 'every course has a direction');
   assert.ok(home.includes(`<dt>${all.length}</dt><dd>мэргэжлийн сургалт</dd>`) && home.includes(`Бүгд <span>${all.length}</span>`), 'total count');
@@ -146,3 +146,33 @@ assert.ok(/grant execute on function public\.register_web\(text, text, text, uui
   pages.forEach(html => all.forEach(c => assert.ok(html.includes(`data-name="${c.name}"`) && shared.includes(`'${c.name}'`), c.name + ' is in the form and in the staff list')));
 }
 console.log('PASS: site build, ' + C.courses.length + ' course pages, sample markers, step registration form, confirmed-only success');
+// Owner request 2026-12-23: no ".html" in any address. Every link and page change uses the short form, and every page
+// starts with the script that shortens an old .html address (keeping its query and hash).
+{
+  const htmlFiles = [...fs.readdirSync(root).filter(f => f.endsWith('.html')), ...C.courses.map(c => 'surgalt/' + c.slug + '.html')];
+  const code = fs.readdirSync(root).filter(f => f.endsWith('.js'));
+  for (const f of [...htmlFiles, ...code]) {
+    const text = fs.readFileSync(path.join(root, f), 'utf8');
+    const old = text.match(/(href="|location\.(replace|assign)\(\s*'|location\.href\s*=\s*'|https:\/\/usult\.mn\/)[^"'<]*\.html/);
+    assert.ok(!old, f + ' still uses a .html address: ' + (old && old[0]));
+  }
+  for (const f of htmlFiles) {
+    const script = (fs.readFileSync(path.join(root, f), 'utf8').match(/<meta charset="utf-8">\s*<script>([\s\S]*?)<\/script>/) || [])[1] || '';
+    const shorten = (pathname, search = '', hash = '') => {
+      let shown = pathname + search + hash;
+      new Function('location', 'history', script)({ pathname, search, hash, protocol: 'https:' }, { state: null, replaceState: (s, t, url) => { shown = url; } });
+      return shown;
+    };
+    assert.equal(shorten('/index.html', '?utm_source=facebook', '#une'), '/?utm_source=facebook#une', f);
+    assert.equal(shorten('/staff.html', '?app=staff'), '/staff?app=staff', f);
+    assert.equal(shorten('/surgalt/damp.html'), '/surgalt/damp', f);
+    assert.equal(shorten('/staff', '', '#student'), '/staff#student', f);
+    assert.equal(shorten('/'), '/', f);
+  }
+  const role = fs.readFileSync(path.join(root, 'manager-role-config.js'), 'utf8');
+  for (const [page, level] of [['manager', 1], ['senior-manager', 2], ['branch-director', 3], ['general-director', 4]]) for (const ext of ['', '.html']) {
+    const window = {};
+    new Function('window', 'location', 'document', role)(window, { pathname: '/' + page + ext }, { addEventListener() {} });
+    assert.equal(window.RISE_CONFIG.staffLevel, level, page + ext + ' level');
+  }
+}

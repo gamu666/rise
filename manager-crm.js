@@ -218,7 +218,7 @@
     if (S.problem === 'offline') return '<div class="library-empty crm-empty"><h2>Мэдээллийг ачаалж чадсангүй</h2><p>Интернэт холболтоо шалгаад дахин оролдоно уу.</p><button type="button" class="library-upload" data-act="retry">Дахин оролдох</button></div>';
     return loadingHtml();
   }
-  function signInAgain() { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff.html'; }
+  function signInAgain() { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff'; }
 
   // ───────────── list and table (one filter bar, two layouts)
   const FILTERS = [['open', 'Идэвхтэй'], ['mine', 'Минийх'], ['free', 'Хариуцагчгүй'], ['enrolled', 'Элссэн'], ['owes', 'Үлдэгдэлтэй'], ['lost', 'Татгалзсан'], ['all', 'Бүгд']];

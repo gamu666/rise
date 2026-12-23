@@ -27,7 +27,7 @@
       ${other ? '<p>Хоёр дансаар зэрэг ажиллах бол нөгөөг нь нууц цонхонд (Ctrl+Shift+N) нээнэ үү.</p>' : ''}<button type="button">${twoStep ? 'Баталгаажуулах' : other ? 'Нэвтэрсэн дансаар үргэлжлүүлэх' : 'Нэвтрэх'}</button>`;
     box.addEventListener('cancel', e => e.preventDefault());
     // The sign-in page opens the right page for whoever is signed in now.
-    box.querySelector('button').onclick = () => location.assign('staff.html');
+    box.querySelector('button').onclick = () => location.assign('staff');
     document.body.append(box); box.showModal();
   }
   const check = () => { if (!pageUid) return true; const now = signedIn(); if (now === pageUid) return true; stop(!!now); return false; };
@@ -248,7 +248,7 @@
     mailForm.onsubmit = e => { e.preventDefault(); busy(mailForm, async () => { await emailSend(mailForm.email.value); box.querySelector('[data-to]').textContent = mailForm.email.value.trim().toLowerCase(); codeForm.code.value = ''; step('code'); }); };
     codeForm.onsubmit = e => { e.preventDefault(); busy(codeForm, async () => { await emailConfirm(codeForm.code.value); box.close(); box.remove(); }); };
     box.querySelector('[data-again]').onclick = () => step('email');
-    box.querySelector('[data-out]').onclick = async () => { await signOut(); location.assign('staff.html' + (location.pathname.endsWith('student.html') ? '#student' : '')); };
+    box.querySelector('[data-out]').onclick = async () => { await signOut(); location.assign('staff' + (/\/student(\.html)?$/.test(location.pathname) ? '#student' : '')); };
     box.addEventListener('cancel', e => e.preventDefault());
     document.body.append(box); box.showModal(); mailForm.email.focus();
   }

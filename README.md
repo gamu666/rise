@@ -1,6 +1,8 @@
 # THE RISE public website
 
-Open `index.html` directly for the public website. For the complete demo staff session use Node.js: `node preview-server.cjs`, then open http://127.0.0.1:4173/ . No installation or build is required.
+Use Node.js: `node preview-server.cjs`, then open http://127.0.0.1:4173/ . No installation or build is required.
+
+Addresses have no `.html` (`/staff`, `/surgalt/damp`), the way GitHub Pages serves them, so opening the files directly from disk does not follow links. Old `.html` addresses still work and shorten themselves. Write new links and `location` changes without `.html`.
 
 ## Included
 

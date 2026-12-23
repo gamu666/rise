@@ -144,11 +144,12 @@
     // teachers work in both branches, so every group offers all of them
     const teachers = '<option value="">Дараа сонгоно</option>' + S.teachers.map(t => `<option value="${t.id}" ${g?.teacher_id === t.id ? 'selected' : ''}>${esc(short(t.display_name))}</option>`).join('');
     open(g ? 'Анги засах' : 'Анги нээх', g ? g.name : 'Сургалт, багш, хугацаагаа оруулна', `<form class="crm-form" novalidate>
-      <label>Ангийн нэр<input name="name" required maxlength="80" value="${esc(g?.name)}" placeholder="Экскаватор 12-р анги" autocomplete="off"></label>
+      <section class="form-part" data-part="course"><h3>Анги</h3><label>Ангийн нэр<input name="name" required maxlength="80" value="${esc(g?.name)}" placeholder="Экскаватор 12-р анги" autocomplete="off"></label>
       <div class="crm-two"><label>Сургалт<select name="course" required>${COURSES.concat(g && !COURSES.includes(g.course) ? [g.course] : []).map(c => `<option ${g?.course === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label>Салбар<select name="branch" ${branches.length < 2 ? 'disabled' : ''}>${branches.map(b => `<option value="${b.id}" ${b.id === branch ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label></div>
-      <label>Багш<select name="teacher">${teachers}</select></label>
+      <label>Багш<select name="teacher">${teachers}</select></label></section>
+      <section class="form-part" data-part="time"><h3>Хугацаа</h3>
       <div class="crm-two"><label>Эхлэх<input name="starts" type="date" required value="${esc(g?.starts || '')}"></label><label>Дуусах<input name="ends" type="date" required value="${esc(g?.ends || '')}"></label></div>
-      <div class="crm-two"><label>Дадлагын нийт цаг<input name="practice" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(g?.practice_hours ?? '')}"></label><label>Төлөв<select name="active"><option value="1">Явагдаж байгаа</option><option value="0" ${g && !g.active ? 'selected' : ''}>Хаагдсан</option></select></label></div>
+      <div class="crm-two"><label>Дадлагын нийт цаг<input name="practice" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(g?.practice_hours ?? '')}"></label><label>Төлөв<select name="active"><option value="1">Явагдаж байгаа</option><option value="0" ${g && !g.active ? 'selected' : ''}>Хаагдсан</option></select></label></div></section>
       ${ERROR}<button type="submit" class="save-button">${g ? 'Хадгалах' : 'Анги нээх'}</button></form>`);
     const form = dialog.querySelector('form'), f = form.elements;
     wire(form, () => rpc('save_class_group', { p_id: g?.id || null, p_name: f.name.value.trim(), p_course: f.course.value, p_branch: Number(f.branch.value), p_teacher: f.teacher.value || null, p_starts: f.starts.value, p_ends: f.ends.value, p_practice: number(f.practice), p_active: f.active.value === '1' }),
@@ -181,14 +182,15 @@
   function studentForm(g, preset = '') {
     const leads = S.leads.filter(l => !S.taken.has(l.id) && (l.branch_id == null || l.branch_id === g.branch_id));
     open('Сурагч бүртгэх', g.name + ' · ' + g.course, `<form class="crm-form" novalidate>
-      ${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
+      <section class="form-part" data-part="person"><h3>Сурагч</h3>${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
       <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" autocomplete="off"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="8 оронтой"></label></div>
       <div class="crm-more" data-classes hidden><p class="crm-dialog-meta" data-noclass hidden></p><button type="button" class="crm-add" data-add-class><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Өөр анги нэмэх</button></div>
+      ${leader() ? `<label>Хариуцах менежер<select name="manager" required>${managerOptions(g.branch_id, S.me.id, 'Сонгоно уу')}</select></label>` : ''}</section>
+      <section class="form-part" data-part="pay"><h3>Төлбөр</h3>
       <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date"></label></div>
       <div class="crm-two"><label>Одоо төлсөн<input name="paid" type="number" min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="paid_on" type="date" required max="${today()}" value="${today()}"></label></div>
       <p class="crm-dialog-meta" data-carry hidden></p>
-      <label>Төлсөн арга<select name="method">${options(METHODS, 'transfer')}</select></label>
-      ${leader() ? `<label>Хариуцах менежер<select name="manager" required>${managerOptions(g.branch_id, S.me.id, 'Сонгоно уу')}</select></label>` : ''}
+      <label>Төлсөн арга<select name="method">${options(METHODS, 'transfer')}</select></label></section>
       ${ERROR}<button type="submit" class="save-button">Бүртгээд нэвтрэх эрх үүсгэх</button></form>`);
     const form = dialog.querySelector('form'), f = form.elements;
     // «+ Өөр анги нэмэх» (owner, 2026-12-22): any number of further classes, each only once
@@ -272,10 +274,10 @@
     const payments = S.payments.filter(p => p.group_id === g.id && p.student_id === id), joined = new Set(S.members.filter(x => x.student_id === id).map(x => x.group_id));
     const others = S.groups.filter(x => x.active && x.branch_id === g.branch_id && !joined.has(x.id));
     open(m.students.name, [g.name, m.students.login, dueOf(m) ? 'үлдэгдэл ' + money(dueOf(m)) : 'төлбөр бүрэн'].join(' · '), `<form class="crm-form" data-info novalidate>
-        <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" value="${esc(m.students.name)}"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(m.students.phone || '')}"></label></div>
-        <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" value="${esc(Number(m.fee))}"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date" value="${esc(m.due_date || '')}"></label></div>
+        <section class="form-part" data-part="person"><h3>Сурагч</h3><div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" value="${esc(m.students.name)}"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(m.students.phone || '')}"></label></div>
         <div class="crm-two"><label>Төлөв<select name="status">${options(MEMBER, m.status)}</select></label><label>Нэвтрэх эрх<select name="active"><option value="1">Нээлттэй</option><option value="0" ${m.students.active ? '' : 'selected'}>Хаасан</option></select></label></div>
-        ${leader() ? `<label>Хариуцах менежер<select name="manager">${managerOptions(g.branch_id, m.students.manager_id, managersOf(g.branch_id).some(p => p.id === m.students.manager_id) || !m.students.manager_id ? 'Сонгоогүй' : 'Хэвээр үлдээх')}</select></label>` : ''}
+        ${leader() ? `<label>Хариуцах менежер<select name="manager">${managerOptions(g.branch_id, m.students.manager_id, managersOf(g.branch_id).some(p => p.id === m.students.manager_id) || !m.students.manager_id ? 'Сонгоогүй' : 'Хэвээр үлдээх')}</select></label>` : ''}</section>
+        <section class="form-part" data-part="pay"><h3>Төлбөр</h3><div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" value="${esc(Number(m.fee))}"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date" value="${esc(m.due_date || '')}"></label></div></section>
         ${ERROR}<button type="submit" class="save-button">Хадгалах</button></form>
       <section class="class-block"><h3>Төлбөр · ${money(paidOf(m))} / ${money(m.fee)}</h3>${payments.length ? `<ul class="class-payments">${payments.map(p => `<li><span>${day(p.paid_on)} · ${esc(METHODS[p.method] || METHODS.other)}${p.note ? ' · ' + esc(p.note) : ''}${p.approval === 'pending' ? ' · Батлалт хүлээж буй' : p.approval === 'rejected' ? ' · Татгалзсан' + (p.reject_reason ? ': ' + esc(p.reject_reason) : '') : ''}</span><b>${money(p.amount)}</b>${leader() ? `<button type="button" data-remove="${p.id}" aria-label="${day(p.paid_on)} өдрийн ${money(p.amount)} төлбөрийг хасах">Хасах</button>` : ''}</li>`).join('')}</ul>` : '<p class="crm-dialog-meta">Төлбөр бүртгээгүй байна.</p>'}
         <form class="crm-form" data-pay novalidate><div class="crm-two"><label>Төлсөн дүн<input name="amount" type="number" required min="1" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="day" type="date" required max="${today()}" value="${today()}"></label></div><div class="crm-two"><label>Арга<select name="method">${options(METHODS, 'transfer')}</select></label><label>Тайлбар<input name="note" maxlength="200" placeholder="Заавал биш"></label></div>${ERROR}<button type="submit" class="crm-secondary">Төлбөр бүртгэх</button></form></section>

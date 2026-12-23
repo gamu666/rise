@@ -264,7 +264,7 @@ html body :is(.hub-nav,.teacher-nav) button{--h:#3f4650}
 html body .hub-nav [data-hub=goal]{--h:#147a39}html body .hub-nav [data-hub=planner],html body .teacher-nav [data-view=today]{--h:#0a66d6}
 html body .hub-nav [data-hub=students],html body .teacher-nav [data-view=students]{--h:#a85300}html body .hub-nav [data-hub=crm]{--h:#0b7a86}
 html body .hub-nav [data-hub=classes],html body .teacher-nav [data-view=courses]{--h:#4a55c4}html body .hub-nav [data-hub=ranking]{--h:#9a6a00}
-html body .hub-nav [data-hub=team],html body .teacher-nav [data-view=assignments]{--h:#0f766e}html body .hub-nav [data-hub=files],html body .teacher-nav [data-view=messages]{--h:#3b6ea5}
+html body .hub-nav [data-hub=team]{--h:#0f766e}html body .teacher-nav [data-view=assignments]{--h:#4a55c4}html body .hub-nav [data-hub=files]{--h:#3b6ea5}html body .teacher-nav [data-view=messages]{--h:#0a66d6}
 html body .hub-nav [data-hub=notif],html body .teacher-nav [data-teacher-notices]{--h:#c9302c}
 html body :is(.hub-nav,.teacher-nav) button:not([aria-selected=true]):not([aria-pressed=true]):not([aria-current]):not(.active) svg{color:var(--h)!important}
 
@@ -311,7 +311,7 @@ html body .planner-task.is-done strong{color:var(--ui-secondary)!important}
 html body #hub-students#hub-students :is(.students-profile,.students-payment,#student-detail){background:#fff!important;border:1px solid var(--ui-hair)!important;box-shadow:var(--ui-shadow)!important}
 html body #hub-students#hub-students .graduation-edit strong{color:var(--ui-label)!important;font-weight:600!important}
 html body #hub-students#hub-students .students-card:not([aria-pressed=true]) .students-tags>span{color:var(--ui-secondary)!important;background:var(--ui-panel)!important}
-html body #hub-students#hub-students .students-query{background:#fff!important;border:1px solid #b9c1ce!important}
+html body #hub-students#hub-students .students-query{background:#fff!important;border:1px solid var(--ui-field-line)!important}
 html body.teacher-page .teacher-segment{background:#d3d9e3!important}
 html body.teacher-page :is(.teacher-empty-card,.teacher-thread:not([aria-pressed=true]):not([aria-current]):not(.active):not(.is-active)){background:#fff!important}
 html body.teacher-page :is(.teacher-avatar){background:#dbe7fb!important;color:#0a4fa6!important;font-weight:600}
@@ -364,3 +364,278 @@ html body .goal-bonus{border:1px solid var(--ui-hair)!important}
 html body .goals-design .goal-periods>button{grid-template-columns:56px minmax(0,1fr)!important;gap:12px!important;padding:14px 12px 14px 18px!important}
 html body .goals-design .goal-periods .goal-ring{width:56px!important;height:56px!important}
 html body .goal-records .goal-demo{padding:18px 20px!important;margin:0!important;font-size:14px!important}
+
+/* ── Colour from one reference (owner, 2026-12-23: "find a reference and work the colours out from it") ────────
+   Reference: monday CRM and its public Vibe tokens (npm monday-ui-style). Taken from it: a solid colour heads every
+   group, the state is a filled label, the surface under white cards is tinted, fields have a visible line.
+   Here every section keeps the colour it has in the menu: page head, main button and window head share it. */
+:root{--ui-field-line:#7b8494;--ui-under:#e9edf6;--ui-blue:#0a66d6}
+
+/* Windows: coloured head > tinted body > white cards > fields with a line that can be seen (3:1). */
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]){--d:#0a66d6;--dp:20px;padding:0 var(--dp) var(--dp)!important;background:var(--ui-under)!important;color:var(--ui-label)!important;border:0!important;box-shadow:0 24px 70px #0f172a59!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:hidden auto!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]).home-docked{box-shadow:0 0 0 1px var(--ui-hair),0 10px 30px #0f172a1f!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])::backdrop{background:#0f172a80!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):is(.crm-dialog){--d:#0b7a86}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):is(.class-dialog,.teacher-dialog){--d:#4a55c4}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):is([aria-labelledby=target-dialog-title],#goal-dialog,.recent-income-dialog){--d:#147a39}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):is([aria-labelledby=file-dialog-title]){--d:#2f6299}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):is(#certificate-dialog,#certificate-payment-dialog,#graduation-dialog,#students-record-dialog,.student-payment-dialog){--d:#a85300}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):is(.team-profile-dialog){--d:#8a5f00}
+
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>h2{position:sticky!important;top:0;z-index:2;margin:0 calc(var(--dp)*-1)!important;padding:17px 64px 17px var(--dp)!important;background:var(--d)!important;color:#fff!important;font-size:18px!important;line-height:24px!important;font-weight:600!important;letter-spacing:-.01em!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>h2:has(+p:not(:empty)){padding-bottom:2px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>h2+p{margin:0 calc(var(--dp)*-1) 16px!important;padding:0 var(--dp) 15px!important;background:var(--d)!important;color:#ffffffeb!important;font-size:13px!important;line-height:18px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>h2+p:empty{padding:0!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>h2:not(:has(+p)){margin-bottom:16px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>header{position:sticky!important;top:0;z-index:2;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;margin:0 calc(var(--dp)*-1) 16px!important;padding:14px 16px 14px var(--dp)!important;background:var(--d)!important;border:0!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>header :is(h2,span,small,p,strong){color:#fff!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>header h2{margin:0!important;font-size:18px!important;line-height:24px!important;font-weight:600!important;letter-spacing:-.01em!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) button:is(.dialog-close,[aria-label="Хаах"],.role-dialog-close,.teacher-close,.planner-close,.chat-manage-close){width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;border:1px solid #ffffff73!important;border-radius:50%!important;background:#ffffff33!important;color:#fff!important;box-shadow:none!important;transform:none!important;outline-color:#fff!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) button:is(.dialog-close,[aria-label="Хаах"],.role-dialog-close,.teacher-close,.planner-close,.chat-manage-close):hover{background:#ffffff59!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) button:is(.dialog-close,[aria-label="Хаах"],.role-dialog-close,.teacher-close,.planner-close,.chat-manage-close) svg{stroke:#fff!important;color:#fff!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>.dialog-close{position:sticky!important;z-index:3!important;inset:13px auto auto auto!important;margin:13px -4px -45px auto!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>.dialog-close[hidden]{display:none!important}
+
+/* White cards inside a window */
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(form:not(:has(.form-part)):not(.class-block form):not(.crm-pays form),.form-part,.class-block,.crm-pays,.class-login,.class-place-list,.role-sent-list>article,.teacher-file-info,.teacher-schedule-item){margin:0!important;padding:16px!important;border:1px solid #c5ccda!important;border-radius:14px!important;background:#fff!important;box-shadow:none!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) form:has(>.form-part){display:grid!important;gap:12px!important;margin:0!important;padding:0!important;background:none!important;border:0!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) form:not(:has(.form-part)){display:grid;gap:14px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.form-part,.class-block,.crm-pays){display:grid;gap:14px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.class-block,.crm-pays,.crm-kind,.crm-paper,.crm-pay-note,form)+:is(.class-block,.crm-pays,form){margin-top:12px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.form-part,.class-block,.crm-pays)>h3{display:flex!important;align-items:center;gap:9px;margin:-16px -16px 0!important;padding:10px 16px!important;border-bottom:1px solid color-mix(in srgb,var(--p,#0a66d6) 28%,#fff);border-radius:13px 13px 0 0;background:color-mix(in srgb,var(--p,#0a66d6) 13%,#fff);color:color-mix(in srgb,var(--p,#0a66d6) 82%,#000)!important;font-size:15px!important;line-height:24px!important;font-weight:600!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part>h3:before{content:"";flex:none;width:24px;height:24px;border-radius:7px;background:var(--p) var(--i) center/15px no-repeat}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part[data-part=person]{--p:#0a66d6;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 20c1-4 4-6 8-6s7 2 8 6'/%3E%3C/svg%3E")}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part[data-part=course]{--p:#4a55c4;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 9 10-5 10 5-10 5L2 9Z'/%3E%3Cpath d='M6 11.5V17c3 2.5 9 2.5 12 0v-5.500'/%3E%3C/svg%3E")}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part[data-part=state]{--p:#b35c00;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M7 12h10M10 18h4'/%3E%3C/svg%3E")}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part[data-part=pay]{--p:#00854d;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='12' rx='2'/%3E%3Cpath d='M3 10h18M7 15h3'/%3E%3C/svg%3E")}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part[data-part=note]{--p:#5b6472;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14v16H5zM8.500 9h7M8.500 13h7M8.500 17h4'/%3E%3C/svg%3E")}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part[data-part=time]{--p:#0b7a86;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2'/%3E%3Cpath d='M4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E")}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part[data-part=history]{--p:#5b6472;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 8v4l3 2'/%3E%3C/svg%3E")}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.crm-pays,.class-block:has([data-pay])){--p:#00854d}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .class-block:has([data-certificate]){--p:#a85300}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .class-block:has([data-reset]){--p:#5b6472}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.class-block,.crm-pays) form{padding:0!important;border:0!important;background:none!important;margin:0!important}
+
+/* Labels and fields, in windows and in the forms that stand on a page */
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) label:not(:has([type=checkbox],[type=radio],[type=search])){display:grid!important;gap:6px!important;margin:0!important;color:var(--ui-label)!important;font-size:14px!important;line-height:20px!important;font-weight:600!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) label[hidden]{display:none!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) label>span{color:inherit!important;font-size:inherit!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.planner-form-dates label>span){color:var(--ui-secondary)!important;font-weight:400!important;font-size:13px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]):not([type=search]),select,textarea),html body :is(.leave-form,.att-page,.library-toolbar,.new-task-inline) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]):not([type=search]),select,textarea){border:1px solid var(--ui-field-line)!important;background-color:#fff!important;color:var(--ui-label)!important;box-shadow:none!important;opacity:1!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]):not([type=search]),select,textarea){width:100%;min-width:0;min-height:44px!important;margin:0!important;padding:9px 12px!important;border-radius:10px!important;font-size:15px!important;line-height:24px!important;font-weight:400!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) textarea{min-height:92px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) select,html body :is(.leave-form,.att-page,.library-toolbar) select{appearance:none!important;-webkit-appearance:none!important;padding-right:36px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23323338' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-position:right 11px center!important;background-size:16px!important;background-repeat:no-repeat!important;text-overflow:ellipsis}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) ::placeholder,html body .leave-form ::placeholder{color:#646b78!important;opacity:1!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]):not([type=search]),select,textarea):focus,html body :is(.leave-form,.att-page) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]):not([type=search]),select,textarea):focus{outline:3px solid #0a66d640!important;outline-offset:0!important;border-color:var(--ui-blue)!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]):not([type=search]),select,textarea):is(:disabled,[readonly]){background-color:#e6eaf1!important;color:var(--ui-secondary)!important;-webkit-text-fill-color:var(--ui-secondary)}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) input[type=file]{width:100%;padding:9px 10px!important;border:1.5px dashed var(--ui-field-line)!important;border-radius:10px!important;background:#f5f8fd!important;color:var(--ui-label)!important;font-size:14px!important;font-weight:400}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) input[type=file]::file-selector-button{margin-right:10px;padding:7px 12px;border:1px solid var(--ui-field-line);border-radius:8px;background:#fff;color:var(--ui-label);font:600 13px/18px var(--rise-font)}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) label:has([type=checkbox]){display:flex!important;align-items:center;gap:10px;color:var(--ui-label)!important;font-size:14px!important;font-weight:500!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) input[type=checkbox]{flex:none;width:20px!important;height:20px!important;margin:0!important;accent-color:var(--ui-blue)}
+
+/* The chosen state is a filled label, in the form as on the board. */
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) select[name=status]:has(option:is([value=new],[value=contacted],[value=interested],[value=enrolled],[value=lost],[value=active],[value=left],[value=finished],[value=graduated]):checked){border-color:transparent!important;color:#fff!important;font-weight:600!important;-webkit-text-fill-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) select[name=status] option{background:#fff;color:#1d1d1f;-webkit-text-fill-color:#1d1d1f;font-weight:400}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) select[name=status]:has(option[value=new]:checked){background-color:#a25a00!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) select[name=status]:has(option[value=contacted]:checked){background-color:#0a66d6!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) select[name=status]:has(option[value=interested]:checked){background-color:#0b7a86!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) select[name=status]:has(option:is([value=enrolled],[value=active],[value=finished],[value=graduated]):checked){background-color:#00804a!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) select[name=status]:has(option:is([value=lost],[value=left]):checked){background-color:#c9304a!important}
+
+/* Шинэ / Хуучин: the chosen one is filled */
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-kind{gap:6px!important;margin:0 0 12px!important;padding:5px!important;border:1px solid #c5ccda!important;border-radius:14px!important;background:#fff!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-kind button{border-radius:10px!important;background:transparent!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-kind button strong{font-size:15px!important;font-weight:600!important;color:var(--ui-label)!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-kind button small{font-size:13px!important;line-height:17px!important;color:var(--ui-secondary)!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-kind button[aria-checked=true]{background:var(--d)!important;box-shadow:none!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-kind button[aria-checked=true] :is(strong,small){color:#fff!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.crm-paper,.crm-known,.crm-pay-note:not(.rejected)){margin:0 0 12px!important;padding:10px 12px!important;border:1px solid #e9b949!important;border-radius:10px!important;background:#fff2cc!important;color:#5c4000!important;font-size:14px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part .crm-known{margin:0!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.crm-error,.crm-pay-note.rejected):not(:empty),html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.planner-error,.teacher-form-error):not(:empty){margin:0!important;padding:10px 12px!important;border:1px solid #ef9aa6!important;border-radius:10px!important;background:#fde8eb!important;color:#a01d33!important;font-size:14px!important;font-weight:500}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.planner-error,.teacher-form-error):empty{display:none!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-total{padding:10px 12px!important;border-radius:10px;background:#d9f2e1!important;color:#0f5a2e!important;font-size:15px!important;font-weight:600}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-event{padding:10px 12px!important;border:1px solid #d3d9e4!important;border-left:4px solid #8b94a3!important;border-radius:8px!important;background:#f5f7fb!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-event.note{border-left-color:#0a66d6!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-event :is(p,.crm-event-meta){color:var(--ui-secondary)!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-event p{font-size:14px!important;color:var(--ui-label)!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .ai-fill{margin:0!important;border:1px solid #9cc2f2!important;background:#e3eefc!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(p,small,dt,.crm-history-empty):not(h2+p):not(.crm-total):not(.crm-error):not(.crm-paper):not(.crm-known):not(.crm-pay-note):not(.teacher-form-error):not(.planner-error):not(header *):not(.crm-event p):not(.crm-kind *){color:var(--ui-secondary)!important}
+
+/* Buttons: save is filled, everything else is outlined */
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.save-button,.planner-primary,.role-task-submit,.teacher-dark,.dialog-submit,.chat-manage-primary,.cert-primary){width:100%!important;height:auto!important;min-height:46px!important;margin:0!important;padding:10px 16px!important;border:0!important;border-radius:11px!important;background:#00804a!important;color:#fff!important;font-size:15px!important;line-height:22px!important;font-weight:600!important;box-shadow:none!important;text-align:center;justify-content:center}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.save-button,.planner-primary,.role-task-submit,.teacher-dark,.dialog-submit,.chat-manage-primary,.cert-primary):hover{background:#006b3e!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.save-button,.planner-primary,.role-task-submit,.teacher-dark,.dialog-submit,.chat-manage-primary):disabled{background:#b9c1cd!important;color:#2f3642!important;opacity:1!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.crm-secondary,.crm-add,.crm-remove,.planner-secondary,.teacher-button:not(.teacher-dark),.chat-manage-secondary,.chat-manage-cancel){min-height:44px!important;border:1.5px solid var(--ui-blue)!important;border-radius:11px!important;background:#fff!important;color:#0a5bc4!important;font-size:14px!important;line-height:20px!important;font-weight:600!important;box-shadow:none!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.crm-secondary,.crm-add,.crm-remove,.planner-secondary,.teacher-button:not(.teacher-dark)):hover{background:#e3eefc!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-more .crm-add{width:100%;border-style:dashed!important;background:#f3f8ff!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.crm-secondary.danger,.crm-remove,.class-payments button,.chat-manage-delete){border:1.5px solid #c9304a!important;background:#fff!important;color:#b3203a!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-remove svg{stroke:#b3203a!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(.crm-secondary.danger,.crm-remove,.chat-manage-delete):hover{background:#fde8eb!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .crm-actions{margin:0!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .class-login div{background:#f5f7fb!important;border:1px solid #d3d9e4}
+@media(max-width:760px){html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]){--dp:14px}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]):not([type=search]),select,textarea){font-size:16px!important}}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):not(#_) :is(.class-block,.crm-pays,.crm-kind,.crm-paper,.crm-pay-note,form,.teacher-file-info)+:is(.class-block,.crm-pays,form){margin-top:12px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>label{margin-bottom:14px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) p:empty{display:none!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) :is(form,.teacher-file-info,.class-block) p{margin:0!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .teacher-file-info{display:grid!important;gap:8px}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .teacher-form-title{margin:0!important;font-size:15px!important;font-weight:600!important;color:var(--ui-label)!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .planner-extra-time{display:grid!important;gap:14px!important;margin:0!important}
+@media(max-width:480px){html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part>.crm-three{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]) .form-part>.crm-three label{grid-template-columns:72px minmax(0,1fr)!important;align-items:center}}
+
+/* ── Pages, same reference: the head of a page is tinted with its section colour, its main button is filled with it ── */
+html body .crm-home{--h:#0b7a86}html body .crm-home.class-home{--h:#4a55c4}html body .file-library{--h:#2f6299}html body .planner-root{--h:#0a66d6}
+html body .att-page{--h:#6741b8}html body .hub-nav :is([data-hub=attendance],.attendance-trigger,[aria-label="Цаг бүртгэл"]),html body .teacher-nav [aria-label="Цаг бүртгэл"]{--h:#6741b8}html body .notification-center{--h:#c9302c}html body .leadership-home{--h:#0f766e}
+html body :is(.crm-home,.file-library,.att-page,.notification-center,.planner-root,.ai-home,.leadership-home){background:#eef1f8!important;border:1px solid #c5ccda!important}
+html body :is(.library-header,.att-head,.planner-heading,.notification-center-header){box-sizing:border-box;background:color-mix(in srgb,var(--h) 15%,#fff)!important;border-bottom:1px solid color-mix(in srgb,var(--h) 35%,#fff)!important}
+html body .library-header,html body .att-head{margin:-30px -30px 0!important;padding:22px 30px 18px!important}
+html body .planner-heading{margin:-22px -24px 20px!important;padding:20px 24px 18px!important;border-radius:23px 23px 0 0}
+html body .notification-center-header{margin:-25px -24px 18px!important;padding:20px 24px 16px!important;height:auto!important}
+html body :is(.library-header,.att-head,.planner-heading,.notification-center-header) h1,html body .notification-center-header h2{color:color-mix(in srgb,var(--h) 72%,#000)!important}
+html body :is(.library-header,.att-head,.planner-heading) :is(p,span:not([class*=pill]):not(button *)){color:#46505f!important}
+html body :is(.library-header .library-upload,.planner-heading .planner-primary){background:var(--h)!important;color:#fff!important}
+html body :is(.library-header .library-upload,.planner-heading .planner-primary):hover{background:color-mix(in srgb,var(--h) 82%,#000)!important}
+@media(max-width:760px){html body .library-header,html body .att-head{margin:-18px -18px 0!important;padding:16px 18px 14px!important}
+html body .planner-heading{margin:-17px -12px 16px!important;padding:16px 14px!important;border-radius:19px 19px 0 0}
+html body .notification-center-header{margin:-18px -14px 14px!important;padding:14px!important}}
+html body :is(.crm-row,.director-manager-income-row,.role-member-card,.file-row,.att-card,.att-page article,.home-registration-card,.ai-composer,.notif-item,.crm-kpi,.crm-card,.crm-table-wrap,.crm-lead-card,.crm-approve-row,.planner-day){border-color:#c5ccda!important}
+
+/* The chosen tab is filled blue. */
+html body :is(.library-categories[role=group],.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs){background:#d6dce7!important}
+html body :is(.library-categories[role=group],.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs)>button:is([aria-pressed=true],[aria-selected=true]){background:var(--ui-blue)!important;color:#fff!important;box-shadow:none!important}
+html body :is(.library-categories[role=group],.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs)>button:is([aria-pressed=true],[aria-selected=true]) :is(span,small,b,em){color:#fff!important}
+html body.teacher-page .teacher-segment button[aria-pressed=true]{background:var(--ui-blue)!important;color:#fff!important}
+
+/* Clients: the state is a filled label; every board column is headed by its state colour. */
+html body .crm-home .s-new{--k:#a25a00}html body .crm-home .s-contacted{--k:#0a66d6}html body .crm-home .s-interested{--k:#0b7a86}html body .crm-home .s-enrolled{--k:#00804a}html body .crm-home .s-lost{--k:#c9304a}
+html body .crm-home .crm-status{background:var(--k)!important;color:#fff!important;border:0!important}
+html body .crm-col{--k:#5b6472;overflow:hidden;background:#e3e8f1!important;border-color:#c5ccda!important}
+html body .crm-col[data-col=new]{--k:#a25a00}html body .crm-col[data-col=contacted]{--k:#0a66d6}html body .crm-col[data-col=interested]{--k:#0b7a86}html body .crm-col[data-col=enrolled]{--k:#00804a}html body .crm-col[data-col=lost]{--k:#c9304a}
+html body .crm-col>header{margin:-10px -10px 2px!important;padding:9px 12px!important;background:var(--k)!important}
+html body .crm-col>header h3{color:#fff!important;font-size:14px!important}html body .crm-col>header b{background:#ffffff38!important;color:#fff!important;font-size:13px!important}
+html body .crm-col-dot{display:none!important}html body .crm-col-sum{margin:0 2px!important;color:#0f5a2e!important;font-size:13px!important}
+html body .crm-lead-card>span{color:var(--ui-secondary)!important}
+
+/* Home: every action has its own colour. */
+html body .home-registration-card{--a:#0b7a86;border-color:color-mix(in srgb,var(--a) 45%,#fff)!important;background:color-mix(in srgb,var(--a) 9%,#fff)!important}
+html body .home-registration-card:nth-child(4n+2){--a:#0a66d6}html body .home-registration-card:nth-child(4n+3){--a:#a85300}html body .home-registration-card:nth-child(4n+4){--a:#4a55c4}
+html body .home-registration-card:hover{background:color-mix(in srgb,var(--a) 17%,#fff)!important;border-color:var(--a)!important}
+html body .home-registration-card:not(#_#_) .home-registration-icon{width:32px!important;height:32px!important;border:0!important;border-radius:9px!important;background:var(--a)!important;color:#fff!important}
+html body .home-registration-card .home-registration-icon svg{stroke:#fff!important;color:#fff!important}
+html body .home-registration-card .home-registration-arrow{color:var(--a)!important;stroke:var(--a)!important}
+html body .ai-composer{border-color:var(--ui-field-line)!important}
+html body .ai-composer button[type=submit],html body .ai-composer>button:last-child{background:var(--ui-blue)!important}
+
+/* Leaders' actions, time sheet, side panels */
+html body .leadership-action{border:1px solid #c5ccda!important;background:#fff!important;box-shadow:none!important}
+html body .leadership-action:is([aria-pressed=true],[aria-expanded=true],.is-active){border:2px solid var(--h)!important;background:#e3f3f1!important}
+html body .leadership-action strong{color:var(--ui-label)!important}html body .leadership-action small,html body .leadership-action span span{color:var(--ui-secondary)!important}
+html body .leadership-detail{border:1px solid #c5ccda!important;background:#fff!important}
+html body .leadership-kicker{color:#0f766e!important;letter-spacing:0!important}
+html body .att-page .att-clock div:first-child{background:#dff3e7!important;border:1px solid #9fd3b4}html body .att-page .att-clock div:last-child{background:#fdebd8!important;border:1px solid #ecbf90}
+html body .att-page .att-clock div:first-child :is(span,strong){color:#0f5a2e!important}html body .att-page .att-clock div:last-child :is(span,strong){color:#7d3d00!important}
+html body .att-page .att-btn.dark:not(:disabled){background:#00804a!important}
+html body .att-page .leave-duration{background:#e3eefc!important;border:1px solid #9cc2f2!important;color:#0a4fa6!important}
+html body .att-page .leave-save{background:#00804a!important;color:#fff!important}
+html body .recent-income>header{margin:-15px -17px 12px;padding:12px 17px;background:#dff3e7;border-bottom:1px solid #9fd3b4}
+html body .side-chat-head{background:#dfeafb!important;border-bottom:1px solid #a9c8f3!important;margin-bottom:10px!important}
+html body .side-chat-head button{background:#fff!important;border:1px solid #a9c8f3!important;color:#0a4fa6!important}
+html body .side-chat .side-chat-search{background:#fff!important;border-color:var(--ui-field-line)!important}
+html body .goals-design .goal-chart-head{flex:0 0 calc(100% + 48px)!important;width:calc(100% + 48px)!important;max-width:none!important;margin:-20px -24px 0!important;padding:14px 24px!important;background:var(--m-soft)!important;border-bottom:1px solid color-mix(in srgb,var(--m) 35%,#fff)!important;border-radius:23px 23px 0 0}
+html body :is(.library-search,.students-query,.teacher-input,.role-team-search input,.student-filter,.students-filter-trigger){border-color:var(--ui-field-line)!important}
+html body :is(.notif-sender,.notif-summary,.notif-item time,.role-empty,.file-row small,.file-row span,.att-hint){color:var(--ui-secondary)!important}
+@media(max-width:760px){html body .recent-income>header{margin:-13px -13px 10px;padding:11px 14px}}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-])>h2:has(+p:empty){margin-bottom:16px!important}
+html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):not(#_)>label{margin-bottom:14px!important}
+html body .class-home .crm-row .crm-status{background:#e1e4f7!important;color:#363f9e!important}
+html body .class-home .crm-row .crm-avatar{--k:#4a55c4}
+html body .class-notice button{background:#a25a00!important;color:#fff!important}
+html body .home-registration-card.home-registration-card:not(#_#_){border-color:color-mix(in srgb,var(--a) 45%,#fff)!important;background:color-mix(in srgb,var(--a) 9%,#fff)!important}
+html body .home-registration-card.home-registration-card:not(#_#_):hover{background:color-mix(in srgb,var(--a) 17%,#fff)!important;border-color:var(--a)!important}
+html body .bonus-head{margin:0 0 12px;padding:9px 12px!important;border-radius:10px;background:#fff0cf!important;border:1px solid #ecc878}
+html body .class-notice.class-notice .library-upload{background:#a25a00!important;color:#fff!important}
+html body .class-home .crm-table .crm-status:not([class*=" s-"]){--k:#00804a}
+html body .leadership-heading{box-sizing:border-box;margin:-30px -30px 0!important;padding:22px 30px 18px!important;background:color-mix(in srgb,var(--h) 15%,#fff)!important;border-bottom:1px solid color-mix(in srgb,var(--h) 35%,#fff)!important}
+html body .leadership-heading h1{margin:4px 0 0!important;font-size:var(--fs-title1)!important;letter-spacing:-.02em!important;color:color-mix(in srgb,var(--h) 72%,#000)!important}
+@media(max-width:760px){html body .leadership-heading{margin:-19px -19px 0!important;padding:16px 19px 14px!important}}
+html body .leadership-action{--a:#0f766e}html body .leadership-action:nth-child(4n+2){--a:#0a66d6}html body .leadership-action:nth-child(4n+3){--a:#a85300}html body .leadership-action:nth-child(4n+4){--a:#4a55c4}
+html body .leadership-action>span:first-child:not(:only-child):has(svg){background:var(--a)!important;color:#fff!important}html body .leadership-action>span:first-child svg{color:#fff!important;stroke:#fff!important}
+html body .leadership-action>svg:last-child{color:var(--a)!important;stroke:var(--a)!important}
+html body .leadership-detail label{color:var(--ui-label)!important;font-size:14px!important;font-weight:600!important}
+html body .leadership-detail :where(input:not([type=checkbox]):not([type=radio]),select,textarea){min-height:44px;border:1px solid var(--ui-field-line)!important;border-radius:10px!important;background-color:#fff!important;color:var(--ui-label)!important;opacity:1!important}
+html body .leadership-detail :where(input,select,textarea):disabled{background-color:#e6eaf1!important;color:var(--ui-secondary)!important}
+html body .leadership-detail button[type=submit]{min-height:46px!important;border-radius:11px!important;background:#00804a!important;color:#fff!important;font-size:15px!important;font-weight:600!important}
+html body :is(.leadership-detail,.leadership-section-heading)>:is(header,div)>span,html body .leadership-section-heading>span{color:#0f766e!important}
+html body .director-segmented{background:#d6dce7!important;border-radius:9px!important;padding:3px!important}
+html body .director-segmented button{color:var(--ui-label)!important;border-radius:7px!important}
+html body .director-segmented button[aria-pressed=true]{background:var(--ui-blue)!important;color:#fff!important;font-weight:600!important;box-shadow:none!important}
+html body .att-page .leave-form label,html body .att-page .att-leave .leave-form label{color:var(--ui-label)!important;font-size:14px!important;font-weight:600!important}
+html body .att-page .leave-form :where(input,textarea){border-radius:10px!important;font-size:15px!important}
+html body .att-page .att-tag{background:#fbdfe3!important;color:#a01d33!important;font-size:12px!important}
+html body .att-page .att-tag.on{background:#d3f0df!important;color:#0f5a2e!important}html body .att-page .att-tag.off{background:#dbe9fc!important;color:#0a4fa6!important}html body .att-page .att-tag.late{background:#ffe6b8!important;color:#6f4100!important}
+
+/* Measured afterwards: fields whose line was still too light (now 3:1) and captions that were too pale (now 4.5:1). */
+html body :is(.role-directory-search,.teacher-chat-search,.side-chat-search,.planner-date-tools>label,.ai-composer,.side-chat-pill){border:1px solid var(--ui-field-line)!important;background:#fff!important}
+html body :is(.role-directory-search,.teacher-chat-search,.side-chat-search,.planner-date-tools>label,.students-query,.library-search,.ai-composer,.side-chat-pill) :is(input,textarea){border:0!important;background:transparent!important;box-shadow:none!important}
+html body.teacher-page.teacher-page :is(.teacher-input,.teacher-message-form textarea),html body #hub-team#hub-team .role-directory-search,html body .library-toolbar.library-toolbar>select{border:1px solid var(--ui-field-line)!important;background-color:#fff!important}
+html body dialog:not(#_#_).side-chat-dialog label.side-chat-search{display:flex!important;border:1px solid var(--ui-field-line)!important;background:#fff!important;margin:0!important}
+html body .att-page :is(.att-hint,.att-who small,.att-kpis small,.att-row label,.att-card small){color:var(--ui-secondary)!important;font-size:12px!important}
+html body .att-page .att-row :is(select,input){min-height:38px!important}
+html body .class-back.class-back{color:#363f9e!important;font-weight:600!important}
+html body .leadership-kicker.leadership-kicker{color:#0b5a53!important}
+html body .leadership-action .leadership-arrow{color:var(--a)!important}
+html body .crm-board .crm-col>header b{background:#00000033!important}
+html body .side-chat .side-chat-day{color:var(--ui-secondary)!important}
+html body dialog:not(#_#_).planner-dialog :is(.planner-detail-person,.planner-detail-deadline) span{color:var(--ui-secondary)!important}
+html body :is(.side-chat-total,.side-chat-badge,.phone-count){font-size:12px!important}
+
+/* Teacher pages and the pages without a card follow the same colours. */
+html body #hub-team#hub-team .role-directory-search{border:0!important;background:none!important;padding:0!important}
+html body #hub-team#hub-team .role-directory-search input{border:1px solid var(--ui-field-line)!important;background:#fff!important}
+html body .teacher-main{--h:#4a55c4}html body .teacher-main:has([data-student],#teacher-student-search){--h:#a85300}html body .teacher-main:has(.teacher-chat){--h:#0a66d6}
+html body .teacher-page-head h1,html body .teacher-page-head h2{color:color-mix(in srgb,var(--h) 80%,#000)!important}
+html body #hub-students#hub-students .students-meta h1,html body #hub-students#hub-students .students-toolbar :is(h1,h2){color:#7d3d00!important}
+html body .role-team-heading h1{color:#0b5a53!important}html body .role-team-heading>strong{background:#d5efec!important;color:#0b5a53!important;border:1px solid #93cdc6}
+html body.teacher-page.teacher-page .teacher-main .teacher-button.teacher-dark{background:var(--ui-blue)!important;color:#fff!important;border:0!important}
+html body.teacher-page.teacher-page .teacher-main .teacher-button:not(.teacher-dark){border:1px solid var(--ui-field-line)!important;background:#fff!important;color:#0a5bc4!important;font-weight:600}
+html body.teacher-page.teacher-page .teacher-main .teacher-thread:is([aria-pressed=true],[aria-current],.active,.is-active){background:var(--ui-blue)!important;border-color:var(--ui-blue)!important;color:#fff!important}
+html body.teacher-page.teacher-page .teacher-main .teacher-thread:is([aria-pressed=true],[aria-current],.active,.is-active) :is(strong,small,span:not(.teacher-avatar)){color:#fff!important}
+html body .teacher-course-cover{background:#4a55c4!important;color:#fff!important}html body .teacher-course-cover.tone-1{background:#0b7a86!important}
+html body .teacher-course-cover>span{background:#fff!important;color:#1d1d1f!important;font-weight:600;border:0!important}html body .teacher-course-cover svg{color:#fff!important;stroke:#fff!important}
+html body.teacher-page.teacher-page select.teacher-input{appearance:none!important;-webkit-appearance:none!important;padding-right:36px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23323338' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-position:right 11px center!important;background-size:16px!important;background-repeat:no-repeat!important}
+html body .teacher-conversation>header{background:#dfeafb!important;border-bottom:1px solid #a9c8f3!important}
+html body .ai-home.ai-home .ai-composer button{background:var(--ui-blue)!important;color:#fff!important}
+html body :is(.att-btn:not(.dark),.planner-date-tools>button,.goal-all,.students-filter-trigger,.planner-arrow){border:1px solid var(--ui-field-line)!important}
+html body .att-page .att-kpis.three article:nth-child(1) strong{color:#00703f!important}html body .att-page .att-kpis.three article:nth-child(2) strong{color:#0a5bc4!important}html body .att-page .att-kpis.three article:nth-child(3) strong{color:#b3203a!important}
+
+/* Phone menu: each section keeps its colour; small question windows look like the rest. */
+html body :is(.phone-bar,.phone-grid) button{--h:#3f4650}
+html body :is(.phone-bar,.phone-grid) button[data-go=goal]{--h:#147a39}html body :is(.phone-bar,.phone-grid) button:is([data-go=planner],[data-go=today]){--h:#0a66d6}html body :is(.phone-bar,.phone-grid) button[data-go=students]{--h:#a85300}
+html body :is(.phone-bar,.phone-grid) button[data-go=crm]{--h:#0b7a86}html body :is(.phone-bar,.phone-grid) button:is([data-go=classes],[data-go=courses],[data-go=assignments]){--h:#4a55c4}html body :is(.phone-bar,.phone-grid) button[data-go=ranking]{--h:#8a5f00}
+html body :is(.phone-bar,.phone-grid) button[data-go=team]{--h:#0f766e}html body :is(.phone-bar,.phone-grid) button:is([data-go=chat],[data-go=messages],[data-chat]){--h:#0a66d6}html body :is(.phone-bar,.phone-grid) button[data-go=files]{--h:#2f6299}
+html body :is(.phone-bar,.phone-grid) button:is([data-go=notif],[data-go=notifications],[data-go=notices]){--h:#c9302c}html body :is(.phone-bar,.phone-grid) button:is([data-go*=attendance],[data-go*=Attendance],[data-go="Цаг бүртгэл"]){--h:#6741b8}
+html body .phone-bar button[aria-current=page]{color:var(--h)!important}
+html body .phone-bar button[aria-current=page] .phone-icon{background:var(--h)!important;color:#fff!important;border-radius:14px!important}
+html body dialog.phone-sheet{background:var(--ui-under)!important}
+html body .phone-grid button{border:1px solid #c5ccda!important;background:#fff!important;color:var(--ui-label)!important}
+html body .phone-grid button .phone-icon{width:40px;height:40px;border-radius:12px;background:var(--h);color:#fff}
+html body .phone-grid button[aria-current=page]{border:2px solid var(--h)!important;background:color-mix(in srgb,var(--h) 14%,#fff)!important;font-weight:600!important}
+html body .phone-sheet .phone-close.phone-close{width:40px!important;height:40px!important;border:1px solid var(--ui-field-line)!important;background:#fff!important;color:var(--ui-label)!important;box-shadow:none!important}
+html body .phone-sheet footer button{border:1px solid var(--ui-field-line)!important}
+html body .phone-sheet footer [data-out]{border-color:#c9304a!important;color:#b3203a!important}
+html body dialog.att-ask{border:0!important;border-top:8px solid var(--ui-blue)!important;background:#fff!important;box-shadow:0 24px 70px #0f172a59!important}
+html body dialog.att-ask::backdrop,html body .phone-sheet::backdrop{background:#0f172a80!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body dialog.att-ask p{color:var(--ui-secondary)!important}
+html body dialog.att-ask .att-actions{display:grid!important;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:10px}
+html body dialog.att-ask .att-btn{height:46px!important;min-height:46px!important;padding:0 8px!important;border-radius:11px!important;font-size:14px!important;line-height:20px!important;white-space:nowrap}
+html body dialog.att-ask .att-btn.dark{background:#00804a!important}
+html body .planner-filter-row .planner-today-count{color:var(--ui-secondary)!important}
+html body .goal-bar-value.goal-bar-value{color:var(--ui-label)!important}
+html body .goal-row-open.goal-row-open{color:var(--ui-secondary)!important}
+html body.teacher-page.teacher-page .teacher-main td button:is([data-attendance],[data-student]){border:1px solid var(--ui-field-line)!important;background:#fff!important;color:#0a5bc4!important;font-weight:600}
+html body .side-chat .side-chat-search input,html body .side-chat .side-chat-search input:focus{outline:0!important;border:0!important;box-shadow:none!important}html body .side-chat .side-chat-search:focus-within{border-color:var(--ui-blue)!important;box-shadow:0 0 0 3px #0a66d640!important}
+html body .teacher-conversation>header :is(p,small){color:var(--ui-secondary)!important}
+html body dialog .planner-detail-person img{flex:none;width:32px!important;height:32px!important;object-fit:cover;border-radius:50%}
+html body.teacher-page.teacher-page .teacher-main td button:is([data-attendance],[data-student]){min-height:34px!important;padding:6px 12px!important;border-radius:9px!important}

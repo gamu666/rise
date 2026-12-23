@@ -202,6 +202,8 @@
     const tabs = `<div class="library-categories crm-views" role="group" aria-label="Харагдац">${views.map(([k, v]) => `<button type="button" data-view="${k}" aria-pressed="${S.view === k}">${v}</button>`).join('')}</div>`;
     const body = S.view === 'insights' ? insightsHtml() : S.view === 'marketing' ? marketingShell() : S.view === 'approve' ? approveShell() : S.view === 'board' ? boardHtml() : listHtml(S.view === 'table');
     page.innerHTML = head + leftHtml() + tabs + body;
+    // on a phone the tabs scroll sideways: the chosen one is brought into view
+    page.querySelectorAll('.library-categories,.att-pills').forEach(t => { const b = t.querySelector('[aria-pressed=true]'); if (b && t.scrollWidth > t.clientWidth) t.scrollLeft += b.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - b.offsetWidth) / 2; });
     page.querySelector('[data-act=new]').onclick = () => openLead(null);
     page.querySelector('[data-act=left]')?.addEventListener('click', openLeft);
     page.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; S.page = 0; render(); });
@@ -361,20 +363,20 @@
       ${editing ? '' : `<div class="crm-kind" role="radiogroup" aria-label="Шинэ эсвэл хуучин"><button type="button" role="radio" aria-checked="true" data-kind="new"><strong>Шинэ</strong><small>Анх удаа ирж байгаа</small></button><button type="button" role="radio" aria-checked="false" data-kind="old"><strong>Хуучин</strong><small>Цаасан дээр бүртгэгдсэн</small></button></div>`}
       ${editing && l.status === 'enrolled' ? '<section class="crm-pays" aria-label="Төлбөр" hidden></section>' : ''}
       <form class="crm-form" data-lead-form novalidate>
-        <div class="crm-two"><label>Овог, нэр<input name="name" required maxlength="120" value="${esc(l?.name ?? opt.name)}" autocomplete="off"></label>
-        <label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(l?.phone ?? opt.phone)}" placeholder="8 оронтой"></label></div>
-        <div class="crm-more" data-courses><label>Сургалт<select name="course"><option value="">Сонгоогүй</option>${courseOptions(chosen[0])}</select></label>
-        <button type="button" class="crm-add" data-add-course>${plusIcon}Сургалт нэмэх</button></div>
-        <div class="crm-two"><label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <section class="form-part" data-part="person"><h3>Харилцагч</h3><div class="crm-two"><label>Овог, нэр<input name="name" required maxlength="120" value="${esc(l?.name ?? opt.name)}" autocomplete="off"></label>
+        <label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(l?.phone ?? opt.phone)}" placeholder="8 оронтой"></label></div></section>
+        <section class="form-part" data-part="course"><h3>Сургалт</h3><div class="crm-more" data-courses><label>Сонгосон сургалт<select name="course"><option value="">Сонгоогүй</option>${courseOptions(chosen[0])}</select></label>
+        <button type="button" class="crm-add" data-add-course>${plusIcon}Сургалт нэмэх</button></div></section>
+        <section class="form-part" data-part="state"><h3>Эх сурвалж, төлөв</h3><div class="crm-two"><label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>Төлөв<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
-        <div class="crm-two"><label>Урьдчилгаа / төлсөн дүн<input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label>
+        ${isLeader ? `<label>Хариуцагч<select name="owner"><option value="">Хариуцагчгүй</option>${people.map(p => `<option value="${p.id}" ${l?.owner_id === p.id ? 'selected' : ''}>${esc(short(p.display_name))} — ${ROLE[p.role] || ''}${lvl() === 4 && p.branch_id ? ' · ' + branchName(p.branch_id) : ''}</option>`).join('')}</select></label>` : ''}</section>
+        <section class="form-part" data-part="pay"><h3>Төлбөр</h3><div class="crm-two"><label>Урьдчилгаа / төлсөн дүн<input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label>
         <label>Үлдэгдэл төлбөр<input name="balance" type="number" min="0" step="1000" inputmode="numeric" value="${Number(l?.balance) > 0 ? Number(l.balance) : ''}" placeholder="Бүрэн төлсөн бол хоосон"></label></div>
         <div class="crm-two" data-paid ${status === 'enrolled' ? '' : 'hidden'}><label><span>Төлсөн огноо</span><input name="paid_on" type="date" max="${today()}" value="${l?.enrolled_at ? dayOf(l.enrolled_at) : today()}"></label>
         <label data-due>Үлдэгдэл төлөх огноо<input name="balance_due" type="date" value="${esc(l?.balance_due || '')}"></label></div>
-        <p class="crm-total" data-total hidden></p>
-        ${isLeader ? `<label>Хариуцагч<select name="owner"><option value="">Хариуцагчгүй</option>${people.map(p => `<option value="${p.id}" ${l?.owner_id === p.id ? 'selected' : ''}>${esc(short(p.display_name))} — ${ROLE[p.role] || ''}${lvl() === 4 && p.branch_id ? ' · ' + branchName(p.branch_id) : ''}</option>`).join('')}</select></label>` : ''}
-        <label>${editing ? 'Шинэ тэмдэглэл' : 'Тэмдэглэл'}<textarea name="note" rows="3" maxlength="2000" placeholder="Юу ярилцсан, дараагийн алхам…">${esc(opt.note)}</textarea></label>
-        ${editing ? '<section class="crm-history" aria-label="Түүх"><h3>Түүх</h3><ol class="crm-history-list"><li class="crm-history-empty">Ачаалж байна…</li></ol></section>' : ''}
+        <p class="crm-total" data-total hidden></p></section>
+        <section class="form-part" data-part="note"><h3>Тэмдэглэл</h3><label>${editing ? 'Шинэ тэмдэглэл' : 'Юу ярилцсан'}<textarea name="note" rows="3" maxlength="2000" placeholder="Юу ярилцсан, дараагийн алхам…">${esc(opt.note)}</textarea></label></section>
+        ${editing ? '<section class="form-part crm-history" data-part="history" aria-label="Түүх"><h3>Түүх</h3><ol class="crm-history-list"><li class="crm-history-empty">Ачаалж байна…</li></ol></section>' : ''}
         <p class="crm-error" role="alert" hidden></p>
         <div class="crm-actions">${editing && l.phone ? `<a class="crm-secondary" href="tel:${esc(String(l.phone).replace(/[^\d+]/g, ''))}">Залгах</a>` : ''}${claim ? '<button type="button" class="crm-secondary" data-act="claim">Би хариуцъя</button>' : ''}${editing && isLeader ? '<button type="button" class="crm-secondary danger" data-act="delete">Устгах</button>' : ''}</div>
         <button type="submit" class="save-button">${editing ? 'Хадгалах' : 'Нэмэх'}</button>

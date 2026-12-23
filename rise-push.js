@@ -50,15 +50,15 @@
       blocked: 'Энэ хөтөч дээр мэдэгдэл хаалттай байна. Хаягийн мөрний зүүн талын 🔒 (эсвэл ⓘ) тэмдэг → <b>Notifications / Мэдэгдэл</b> → <b>Allow</b> болгоод хуудсаа дахин ачаална уу.'
     }[mode];
     box.innerHTML = `<style>
-      #rise-push-card{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.32);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-      #rise-push-card section{width:min(400px,100%);box-sizing:border-box;padding:20px 20px 16px;border:1px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(248,250,252,.97);box-shadow:0 18px 50px rgba(15,23,42,.22);color:#17181c;font:400 14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+      #rise-push-card{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.5)}
+      #rise-push-card section{width:min(400px,100%);box-sizing:border-box;padding:20px 20px 16px;border:0;border-top:8px solid #0a66d6;border-radius:20px;background:#fff;box-shadow:0 18px 50px rgba(15,23,42,.22);color:#17181c;font:400 14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
       #rise-push-card .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff2df;font-size:20px;margin-bottom:10px}
       #rise-push-card h2{margin:0 0 6px;font-size:17px;font-weight:600}
       #rise-push-card p{margin:0;color:#4b5060}
       #rise-push-card .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
       #rise-push-card button{min-height:36px;padding:0 16px;border:0;border-radius:999px;font:600 13px/1 inherit;cursor:pointer}
-      #rise-push-card .yes{background:#17181c;color:#fff}
-      #rise-push-card .no{background:#e6e8ee;color:#17181c}
+      #rise-push-card .yes{background:#0a66d6;color:#fff}
+      #rise-push-card .no{background:#fff;color:#17181c;box-shadow:inset 0 0 0 1px #7b8494}
       #rise-push-card .err{color:#a3423a;margin-top:8px}
     </style>
     <section role="alertdialog" aria-modal="true" aria-labelledby="rise-push-title" aria-describedby="rise-push-text">

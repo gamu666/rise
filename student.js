@@ -2,7 +2,7 @@
 // which returns this student's own groups only. No payment gateway is connected: tuition is recorded by the manager.
 // Icons: Lucide (ISC License, lucide.dev), inlined so the page needs no icon font or network request.
 (()=>{
- if(sessionStorage.getItem('rise-demo-level')!=='student'){location.replace('staff.html');return;}
+ if(sessionStorage.getItem('rise-demo-level')!=='student'){location.replace('staff');return;}
  const M=window.RISE_STUDENT_MODEL,$=s=>document.querySelector(s);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const paths={
@@ -233,7 +233,7 @@
   if(!open('Мэдэгдэл',rows.length?'<div class="student-list">'+rows.map(r=>r.html).join('')+'</div>':empty('bell','Шинэ мэдэгдэл алга','Ангийн зар, чөлөөний шийдвэр энд харагдана.')))return;
   try{localStorage.setItem(SEEN+':'+me.id,newest());}catch{}$('#student-notices').classList.remove('has-new');
  }
- async function leavePage(){['rise-demo-name','rise-demo-level','rise-demo-new-login'].forEach(k=>sessionStorage.removeItem(k));try{await window.RISE?.signOut();}catch{}location.href='staff.html#student';}
+ async function leavePage(){['rise-demo-name','rise-demo-level','rise-demo-new-login'].forEach(k=>sessionStorage.removeItem(k));try{await window.RISE?.signOut();}catch{}location.href='staff#student';}
  const store=()=>window.RISE_CLASSES.student;
  // false = this browser has no signed-in student.
  async function refresh(){const next=await store().load();if(!next)return false;data=next;me=data.me;courses=me.courses;loadedAt=Date.now();$('#student-name').textContent=me.name;render();return true;}

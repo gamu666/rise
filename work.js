@@ -2,7 +2,7 @@
 // Permissions are enforced by Row Level Security in supabase/schema.sql; the UI only mirrors them.
 (() => {
 'use strict';
-if (!window.RISE) { location.replace('staff.html'); return; }
+if (!window.RISE) { location.replace('staff'); return; }
 const { sb, ROLE_LABEL } = window.RISE;
 
 // ───────────────────────── helpers
@@ -106,7 +106,7 @@ function renderNav() {
   $('#nav').innerHTML = NAV.filter(n => lvl() >= n[2]).map(([id, label]) =>
     `<a href="#/${id}" ${S.route === id ? 'aria-current="page"' : ''} ${['stats', 'accounts'].includes(id) ? 'class="more-only"' : ''}>${svg(id)}<span>${label}</span>${counts[id] ? `<span class="badge">${counts[id] > 99 ? '99+' : counts[id]}</span>` : ''}</a>`).join('');
   // Leaders also have a dashboard; a link back to it (2026-12-19).
-  const board = { 2: 'senior-manager.html', 3: 'branch-director.html', 4: 'general-director.html' }[lvl()];
+  const board = { 2: 'senior-manager', 3: 'branch-director', 4: 'general-director' }[lvl()];
   if (board) $('#nav').insertAdjacentHTML('beforeend', `<a href="${board}">${svg('home')}<span>Самбар руу буцах</span></a>`);
   $('#me-link').toggleAttribute('aria-current', S.route === 'profile');
   if (S.route === 'profile') $('#me-link').setAttribute('aria-current', 'page');
@@ -645,7 +645,7 @@ VIEWS.profile = () => {
         <label class="field"><span>Дахин бичих</span><input class="input" type="password" name="again" required minlength="8" autocomplete="new-password"></label>
         <button class="btn" type="submit">Нууц үг солих</button></form></div></div>
     <div class="card more-links" style="margin-top:16px"><div class="list">${NAV.filter(n => lvl() >= n[2]).map(([id, label]) => `<a class="item" href="#/${id}" style="text-decoration:none">${svg(id, 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"')}<span class="grow">${label}</span><span class="muted">›</span></a>`).join('')}</div></div>`;
-  $('#logout').onclick = async () => { await RISE.signOut(); location.replace('staff.html'); };
+  $('#logout').onclick = async () => { await RISE.signOut(); location.replace('staff'); };
   $('#me-form').onsubmit = e => { e.preventDefault(); const f = e.target; guard(f.querySelector('button'), async () => {
     const { data, error } = await sb.rpc('update_my_profile', { p_display_name: f.name.value.trim(), p_phone: f.phone.value.trim() || null });
     if (error) return toast(errText(error));
@@ -733,8 +733,8 @@ document.addEventListener('visibilitychange', async () => {
 (async function boot() {
   try {
     const me = await RISE.profile();
-    if (!me) { await RISE.signOut(); location.replace('staff.html'); return; }
-    if (me.must_change_password) { location.replace('staff.html'); return; }
+    if (!me) { await RISE.signOut(); location.replace('staff'); return; }
+    if (me.must_change_password) { location.replace('staff'); return; }
     S.me = me;
     await loadPeople();
     await Promise.all([loadTasks(), loadConvs(), loadLeads()]);
@@ -745,8 +745,8 @@ document.addEventListener('visibilitychange', async () => {
     console.error(e);
     document.documentElement.classList.remove('auth-pending');
     $('#boot').innerHTML = `<div class="card empty" style="max-width:420px"><strong>Систем ачаалсангүй</strong>${esc(errText(e))}<div style="margin-top:14px;display:flex;gap:8px;justify-content:center"><button class="btn" onclick="location.reload()">Дахин оролдох</button><button class="btn alt" id="boot-out">Гарах</button></div></div>`;
-    $('#boot-out').onclick = async () => { await RISE.signOut(); location.replace('staff.html'); };
+    $('#boot-out').onclick = async () => { await RISE.signOut(); location.replace('staff'); };
   }
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('staff.html'); });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('staff'); });
 })();
 })();

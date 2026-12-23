@@ -166,7 +166,7 @@
       <div class="att-body">${body}</div>`;
     page.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.note = S.officeNote = S.hoursNote = ''; S.person = null; if (LOCAL_TABS.includes(S.tab)) render(); else load(); });
     page.querySelector('[data-act=retry]')?.addEventListener('click', load);
-    page.querySelector('[data-act=signin]')?.addEventListener('click', () => { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff.html'; });
+    page.querySelector('[data-act=signin]')?.addEventListener('click', () => { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff'; });
     page.querySelectorAll('[data-punch]').forEach(b => b.onclick = () => punch(b.dataset.punch));
     page.querySelectorAll('[data-period]').forEach(b => b.onclick = () => { S.period = b.dataset.period; render(); });
     page.querySelectorAll('[data-team-period]').forEach(b => b.onclick = () => { S.teamPeriod = b.dataset.teamPeriod; load(); });

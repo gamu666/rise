@@ -7,19 +7,19 @@ self.addEventListener('push', e => {
   try { n = e.data ? e.data.json() : {}; } catch { n = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(n.title || 'THE RISE', {
     body: n.body || '', tag: n.tag || undefined, renotify: !!n.tag, icon: '/assets/app/icon-192.png', badge: '/assets/app/icon-192.png',
-    data: { url: n.url || '/staff.html' }
+    data: { url: n.url || '/staff' }
   }));
 });
 // 2026-12-21: a click used to focus whatever usult.mn window came first — the sign-in page, the public site or a frame —
 // and the owner saw an empty grey screen. Now it goes to an open staff dashboard (and opens the part the notification is
 // about there), or opens a new window that signs in and then opens that part.
-const DASH = /\/(manager|senior-manager|branch-director|general-director|teacher|work)\.html$/;
+const DASH = /\/(manager|senior-manager|branch-director|general-director|teacher|work)(\.html)?$/;
 const partOf = tag => /^pay-/.test(tag) ? 'pay' : /^leave-/.test(tag) ? 'leave' : /^absent-/.test(tag) ? 'attendance'
   : /^balance-/.test(tag) ? 'students' : /^task-/.test(tag) ? 'tasks' : '';
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const part = partOf(e.notification.tag || '');
-  const url = new URL((e.notification.data && e.notification.data.url) || '/staff.html', self.location.origin);
+  const url = new URL((e.notification.data && e.notification.data.url) || '/staff', self.location.origin);
   if (part) url.hash = 'open=' + part;
   e.waitUntil((async () => {
     const wins = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))

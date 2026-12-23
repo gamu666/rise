@@ -198,7 +198,7 @@
     const row = e.target.closest('[data-conv]'); if (row) return openThread(row.dataset.conv);
     const someone = e.target.closest('[data-person]'); if (someone) return chatWith(someone.dataset.person, someone);
     if (e.target.closest('[data-act=retry]')) { list.innerHTML = '<div class="side-chat-empty">Ачаалж байна…</div>'; load(); }
-    if (e.target.closest('[data-act=signin]')) { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff.html'; }
+    if (e.target.closest('[data-act=signin]')) { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff'; }
   });
   search.addEventListener('input', drawList);
 

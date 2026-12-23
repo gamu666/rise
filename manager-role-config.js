@@ -1,2 +1,2 @@
 // Demo page selection only, never an authentication or authorization boundary.
-(()=>{const pages={'senior-manager.html':2,'branch-director.html':3,'general-director.html':4};const level=pages[location.pathname.split('/').pop()]||1;window.RISE_CONFIG={...(window.RISE_CONFIG||{}),staffLevel:level};document.addEventListener('DOMContentLoaded',()=>{document.body.dataset.staffLevel=String(level)});})();
+(()=>{const pages={'senior-manager':2,'branch-director':3,'general-director':4};const level=pages[location.pathname.split('/').pop().replace(/\.html$/,'')]||1;window.RISE_CONFIG={...(window.RISE_CONFIG||{}),staffLevel:level};document.addEventListener('DOMContentLoaded',()=>{document.body.dataset.staffLevel=String(level)});})();

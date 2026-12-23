@@ -246,7 +246,7 @@
   }
   // The password exists in readable form only here, once.
   function credentials(name, made) {
-    const address = location.origin + '/staff.html#student';
+    const address = location.origin + '/staff#student';
     open('Нэвтрэх эрх бэлэн', name, `<dl class="class-login"><div><dt>Хаяг</dt><dd>${esc(address)}</dd></div><div><dt>Нэвтрэх нэр</dt><dd>${esc(made.login)}</dd></div><div><dt>Нууц үг</dt><dd>${esc(made.password)}</dd></div></dl>
       <p class="crm-dialog-meta">Нууц үг зөвхөн одоо харагдана. Сурагчид өгнө үү — анх нэвтрэхдээ өөрийн нууц үгийг тохируулна.</p><div class="crm-actions"><button type="button" class="crm-secondary" data-copy>Хуулах</button></div><button type="button" class="save-button" data-done>Сурагчид өгсөн</button>`);
     locked = true; dialog.querySelector('.dialog-close').hidden = true;

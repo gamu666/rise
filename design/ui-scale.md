@@ -5,10 +5,19 @@ Problem: 49 stylesheets layered on each other gave the staff dashboards ~40 diff
 Compared with: Apple HIG text styles (macOS body 13, headline 13 semibold, title 22–26; iOS body 17, footnote 13, caption 12/11), Linear, Stripe and Vercel dashboards — all use one font, a short fixed type scale (6–9 steps), 13–14 px body text, 11–12 px minimum and 2–4 corner radii.
 
 Rule now (rise-ui.css, loaded last on every staff page):
-- Type: 10 badge · 11 caption · 12 footnote · 13 body · 14 callout · 15 headline · 17 · 20 · 24 page title · 28 home greeting · 40 hero number. Nothing below 10 px.
+- Type (raised 2026-12-22): 11 badge · 12 caption · 13 footnote · 14 body and callout · 15 headline · 17 · 20 · 24 page title · 28 home greeting · 40 hero number. Nothing below 11 px.
 - Weights: 400 · 500 · 600 · 700 (550/650/450/300/900 removed).
 - Radius: 6 · 10 · 14 · 20 · 24 · 28 · round.
 - One font: SF on Apple devices, Inter (variable, all weights) elsewhere.
-- Every section title 24 px / 600; small labels above titles 11 px.
+- Every section title 24 px / 600; small labels above titles 12 px, sentence case (no ALL CAPS).
 
 New CSS must use the tokens in rise-ui.css (--fs-*, --r-*) instead of new pixel values.
+
+## Telling things apart (2026-12-22, owner: "everything is white")
+
+- Three levels: grey page (--ui-page) > white card with a hairline (--ui-hair) > tinted block (--ui-panel), table heads --ui-head.
+- One colour per figure everywhere: income green (--c-income), tasks blue (--c-tasks), registrations orange (--c-people).
+- Status colour: green on pace, orange behind, red far behind, grey nothing yet. Never colour alone: the amount still missing is written out.
+- Goal chart: past bar in the figure's colour, chosen day full strength, days ahead dashed, zero a thin line; axis says "сая" / "мян".
+- Text on a light surface keeps at least 4.5:1 contrast: --ui-secondary, --ui-tertiary.
+- Menu: each section has its own colour, the open one is filled with it. Primary buttons stay near-black.

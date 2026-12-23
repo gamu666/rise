@@ -17,7 +17,7 @@
   const S = { me: null, files: [], people: new Map(), chosen: 'all', state: 'loading', old: [] };
 
   host.classList.add('file-library');
-  host.innerHTML = `<header class="library-header"><div><span class="library-eyebrow">МЭДЭЭЛЛИЙН САН</span><h1>Файлууд</h1><p>Баримт, зураг, сургалтын материалаа нэг дор.</p></div><button type="button" class="library-upload" data-add><span>+</span> Файл нэмэх</button></header>
+  host.innerHTML = `<header class="library-header"><div><span class="library-eyebrow">Мэдээллийн сан</span><h1>Файлууд</h1><p>Баримт, зураг, сургалтын материалаа нэг дор.</p></div><button type="button" class="library-upload" data-add><span>+</span> Файл нэмэх</button></header>
     <div class="library-toolbar"><label class="library-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Файлын нэрээр хайх…" aria-label="Файл хайх"></label><select aria-label="Файл эрэмбэлэх"><option value="new">Сүүлд нэмсэн</option><option value="name">Нэрээр</option><option value="size">Хэмжээгээр</option></select></div>
     <div class="library-categories" role="group" aria-label="Файлын ангилал"></div><div class="library-old" hidden></div><div class="library-status" role="status"></div><div class="library-results" aria-live="polite"></div>
     <footer class="library-footer"><span class="library-total"></span><span>Нэг файл 25 MB хүртэл</span></footer>`;

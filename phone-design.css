@@ -458,3 +458,22 @@
  :root body.has-phone-bar #hub-team input{min-height:44px;border:0!important;border-radius:12px;background:var(--ph-fill)!important}
  :root body.has-phone-bar [class*=director-manager] div>span{font-size:13px!important;line-height:18px!important}
 }
+
+/* ===== With the clear-surface redesign (rise-ui.css, 2026-12-22): rows are bordered cards, search boxes are white with a line,
+   and the person/branch picker of leaders has its own row above the page instead of lying over it ===== */
+@media (max-width:760px){
+ :root body.has-phone-bar .students-toolbar.students-toolbar,:root body.has-phone-bar #hub-students .students-toolbar{background:none!important;border:0!important}
+ :root body.has-phone-bar .crm-row.crm-row{padding:12px!important}
+ :root body.has-phone-bar :is(#hub-goals-design,#hub-students)>.role-owner-picker{position:relative!important;inset:auto!important;z-index:6;order:-1;grid-column:1/-1;display:flex;width:100%;margin:0 0 12px!important;padding:0!important}
+ :root body.has-phone-bar #hub-goals-design>.role-owner-picker{margin:0!important}
+ :root body.has-phone-bar .role-owner-picker .role-manager-control.role-manager-control{width:100%!important;max-width:none!important;margin:0!important}
+ :root body.has-phone-bar .role-owner-picker .role-manager-trigger{width:100%!important;min-height:56px!important;border-radius:12px!important}
+ :root body.has-phone-bar .notif-row{border-bottom:.5px solid var(--ph-line)!important}
+ :root body.teacher-page.has-phone-bar .teacher-main :is(.teacher-input,.teacher-chat-search),:root body.has-phone-bar #hub-team input{background:#fff!important;border:1px solid #b9c1ce!important}
+ :root body.has-phone-bar #hub-goals-design.has-owner-picker>.role-owner-picker{grid-row:1!important}
+ :root body.has-phone-bar #hub-goals-design.has-owner-picker>.goal-periods{grid-row:2!important}
+ :root body.has-phone-bar #hub-goals-design.has-owner-picker>.goal-chart-panel{grid-row:3!important}
+ :root body.has-phone-bar #hub-goals-design.has-owner-picker>.goal-details{grid-row:4!important}
+ :root body.has-phone-bar #hub-students#hub-students.student-workspace{padding:16px var(--ph-edge) 24px!important}
+ :root body.has-phone-bar.phone-chat-on .side-chat{border:0!important}
+}

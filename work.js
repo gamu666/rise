@@ -294,7 +294,7 @@ function msgHtml(m, prev) {
   if (m.kind === 'task') {
     const t = S.tasks.find(x => x.id === m.task_id);
     const st = !t ? '' : isDone(t) ? '<span class="chip ok">Дууссан</span>' : t.status === 'cancelled' ? '<span class="chip">Цуцлагдсан</span>' : overdue(t) ? '<span class="chip bad">Хоцорсон</span>' : '<span class="chip info">Хийгдэж байна</span>';
-    inner = `<div class="taskmsg"><div class="k">ДААЛГАВАР</div><h4>${esc(m.body)}</h4><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap">${st}${t ? dueChip(t) : ''}</div>
+    inner = `<div class="taskmsg"><div class="k">Даалгавар</div><h4>${esc(m.body)}</h4><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap">${st}${t ? dueChip(t) : ''}</div>
       ${t ? `<div class="actions"><button class="btn sm alt" data-task="${t.id}">Дэлгэрэнгүй</button>${t.assignee === S.me.id && t.status === 'todo' ? `<button class="btn sm" data-tick="${t.id}">Дууссан</button>` : ''}</div>` : ''}</div>`;
   } else inner = `<div class="bubble">${esc(m.body)}</div>`;
   return sep + `<div class="msg ${mine ? 'mine' : ''} ${m.deleted_at ? 'deleted' : ''}" data-mid="${m.id}">${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}</span>` : ''}${inner}<span class="at">${fmtTime(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</span></div>`;
@@ -482,7 +482,7 @@ VIEWS.stats = async () => {
   body.innerHTML = `<div class="grid g4">
       <div class="card kpi"><span>Шинэ харилцагч</span><strong>${T.leads}</strong><small>${T.uncontacted} нь холбогдоогүй хүлээж байна</small></div>
       <div class="card kpi"><span>Элсэлт</span><strong>${T.enrolled}</strong><small>Хөрвөлт ${conv}%</small></div>
-      <div class="card kpi"><span>Орлого (элсэлтээр)</span><strong>${money(T.revenue)}</strong><small>${T.enrolled ? 'Дундаж ' + money(T.revenue / T.enrolled) : 'Элсэлт бүртгэгдээгүй'}</small></div>
+      <div class="card kpi"><span>Орлого (элсэлтээр)</span><strong class="long">${money(T.revenue)}</strong><small>${T.enrolled ? 'Дундаж ' + money(T.revenue / T.enrolled) : 'Элсэлт бүртгэгдээгүй'}</small></div>
       <div class="card kpi"><span>Анхны холбоо</span><strong>${T.avg_contact_hours == null ? '—' : T.avg_contact_hours + ' цаг'}</strong><small>Харилцагчтай холбогдох дундаж хугацаа</small></div></div>
     ${days.length > 1 ? `<div class="card" style="margin-top:16px"><div class="toolbar" style="margin:0 0 6px"><strong>Өдөр тутам</strong><span class="grow"></span><span class="legend"><span><i></i>Харилцагч</span><span><i class="e"></i>Элсэлт</span></span></div>
       <div class="bars">${days.map(d => `<div class="b" title="${esc(d.day)}: ${d.leads} харилцагч, ${d.enrolled} элсэлт"><i style="height:${d.leads / maxD * 100}%"></i><i class="e" style="height:${d.enrolled / maxD * 100}%"></i></div>`).join('')}</div>

@@ -469,3 +469,8 @@ em{font-style:normal}
  .student-header-inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
  body.ph-kb-open .student-nav{display:none}
 }
+/* Phones (Ga, 2026-12-23: "everything is white"): the same grey page, card line and field line as the staff pages */
+@media(max-width:859px){
+ :root{--bg:#e3e6ec;--line:#cfd5df;--line-strong:#8b94a3;--muted:#525a67}
+ .student-segment{background:var(--line)}
+}

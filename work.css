@@ -344,3 +344,8 @@ dialog::backdrop{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-ba
 /* statistics tables fit the card on a phone; a longer one scrolls inside its own card */
 @media(max-width:760px){body[data-route=stats] .card:has(>.table){overflow-x:auto}
   body[data-route=stats] .table{font-size:13px}body[data-route=stats] .table :is(th,td){padding:12px 4px;white-space:nowrap}}
+/* Phones: switch tracks, fields and inner task cards must stand out from the grey page and the white cards */
+@media(max-width:760px){.seg{background:var(--line)}
+  .input,select.input,textarea.input{border-color:#8b94a3}
+  .task{border-color:var(--line)}.chip.ok{color:#116a30}
+  .toolbar .grow{display:none}.toolbar>.search{width:100%!important}}

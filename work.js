@@ -33,7 +33,7 @@ const ICON = {
 const svg = (name, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${extra}>${ICON[name]}</svg>`;
 const closeX = `<button class="x" type="button" data-close aria-label="Хаах"><svg viewBox="0 0 12 12">${ICON.x}</svg></button>`;
 
-const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав', 'Нягтлан', 'Гагнуур'];
+const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав (танхим)', 'Нярав (онлайн)', 'Нягтлан (танхим)', 'Нягтлан (онлайн)', 'Гагнуур', 'ХАБЭА (нийт ажилчид)', 'Хүний нөөц', 'Архив'];
 const SOURCES = { facebook: 'Facebook', messenger: 'Messenger', instagram: 'Instagram', web: 'Вэб сайт', phone: 'Утас', walk_in: 'Биеэр ирсэн', referral: 'Танилаар', other: 'Бусад' };
 const LSTATUS = { new: ['Шинэ', 'info'], contacted: ['Холбогдсон', ''], interested: ['Сонирхсон', 'warn'], enrolled: ['Элссэн', 'ok'], lost: ['Татгалзсан', 'bad'] };
 

@@ -832,7 +832,7 @@
   const WEB_PAGES = { home: 'Нүүр хуудас', ekskavator: 'Экскаватор оператор', damp: 'Дамп оператор', kovsh: 'Ковш оператор', manikyur: 'Маникюр', sormuus: 'Сормуус' };
   // Where website views came from (web_source_stats, counted since 2026-11-27): the category the public site sends.
   const VISIT_SOURCES = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['google', 'Google'], ['search', 'Бусад хайлт'], ['site', 'Бусад сайт'], ['direct', 'Шууд орсон']];
-  const TOPICS = [['Экскаватор', /экскаватор/i], ['Дамп', /дамп/i], ['Ковш', /ковш/i], ['Маникюр', /маникюр|хумс/i], ['Сормуус', /сормуус/i], ['Үсчин', /үсчин|үс засал/i], ['Сантехник', /сантехник/i], ['Цахилгаан', /цахилгаанчин|цахилгааны (сургалт|курс)/i], ['Нярав', /нярав/i], ['Нягтлан', /нягтлан/i], ['Гагнуур', /гагнуур/i]];
+  const TOPICS = [['Экскаватор', /экскаватор/i], ['Дамп', /дамп/i], ['Ковш', /ковш/i], ['Маникюр', /маникюр|хумс/i], ['Сормуус', /сормуус/i], ['Үсчин', /үсчин|үс засал/i], ['Сантехник', /сантехник/i], ['Цахилгаан', /цахилгаанчин|цахилгааны (сургалт|курс)/i], ['Нярав', /нярав/i], ['Нягтлан', /нягтлан/i], ['Гагнуур', /гагнуур/i], ['ХАБЭА', /хабэа|хөдөлмөрийн аюулгүй/i], ['Хүний нөөц', /хүний нөөц/i], ['Архив', /архив/i]];
   const MEDIA = { photo: 'Зураг', added_photos: 'Зураг', video: 'Видео', added_video: 'Видео', video_inline: 'Видео', reel: 'Reel', link: 'Холбоос', share: 'Холбоос', album: 'Цомог', status: 'Текст', mobile_status_update: 'Текст', shared_story: 'Хуваалцсан', event: 'Арга хэмжээ' };
   const weekdayOf = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const num = v => new Intl.NumberFormat('en-US').format(Math.round(Number(v) || 0));
@@ -970,7 +970,7 @@
     // someone who chose two courses counts under both
     (w.leads || []).forEach(x => RISE_COURSES.split(x.course).forEach(c => { const t = byCourse.get(c) || { leads: 0, enrolled: 0 }; t.leads += Number(x.leads) || 0; t.enrolled += Number(x.enrolled) || 0; byCourse.set(c, t); }));
     // courses without a page of their own (chosen in the form) are listed by name
-    const noPage = [...byCourse.keys()].filter(c => COURSES.includes(c) && !Object.values(WEB_PAGES).includes(c));
+    const noPage = [...byCourse.keys()].filter(c => COURSES.some(x => RISE_COURSES.same(x, c)) && !Object.values(WEB_PAGES).includes(c));
     return [...new Set(Object.keys(WEB_PAGES).concat([...pages.keys()], noPage))].map(s => { const p = pages.get(s) || {}, name = WEB_PAGES[s] || s, x = byCourse.get(name) || {}; return { slug: s, name, view: Number(p.view) || 0, register: Number(p.register) || 0, call: Number(p.call) || 0, messenger: Number(p.messenger) || 0, leads: Number(x.leads) || 0, enrolled: Number(x.enrolled) || 0 }; });
   }
   function webFindings(M) {

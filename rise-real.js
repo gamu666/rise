@@ -7,12 +7,15 @@
 // Approval (owner request 2026-12-17): only money a leader approved counts (approval / pay_approval = 'approved'); a
 // payment still waiting, or rejected, is kept aside in `waiting` and adds to no total. Rows from before the approval
 // columns existed have none and count as before.
-// The courses every staff form offers (Харилцагч, Анги). One person may take two: leads.course then holds both names
+// The courses every staff form offers (Харилцагч, Анги). One person may take any number: leads.course then holds the names
 // joined with « + » (owner request 2026-12-22).
 window.RISE_COURSES = {
-  list: ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав', 'Нягтлан', 'Гагнуур'],
+  list: ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав (танхим)', 'Нярав (онлайн)', 'Нягтлан (танхим)', 'Нягтлан (онлайн)', 'Гагнуур', 'ХАБЭА (нийт ажилчид)', 'Хүний нөөц', 'Архив'],
   split: v => String(v || '').split(' + ').map(x => x.trim()).filter(Boolean),
-  join: list => [...new Set(list.filter(Boolean))].join(' + ')
+  join: list => [...new Set(list.filter(Boolean))].join(' + '),
+  // 2026-12-23 (owner): Нярав and Нягтлан are separate online and classroom courses. People and classes saved before that
+  // have the plain name, which fits either one.
+  same: (a, b) => { const base = v => String(v || '').replace(/ \((онлайн|танхим)\)$/, ''); return a === b || (base(a) === base(b) && (a === base(a) || b === base(b))); }
 };
 (() => {
   if (!window.RISE) return;

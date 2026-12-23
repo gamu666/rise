@@ -73,7 +73,7 @@
   const when = iso => { const d = dayOf(iso); return d === today() ? 'Өнөөдөр ' + clock(iso) : fmtDay(d); };
   const stamp = iso => fmtDay(dayOf(iso)) + ' ' + clock(iso);
   const money = n => new Intl.NumberFormat('en-US').format(Math.round(Number(n) || 0)) + '₮';
-  const compactMoney = n => { const v = Math.round(Number(n) || 0); return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M₮' : v >= 1e4 ? Math.round(v / 1e3) + 'K₮' : money(v); };
+  const compactMoney = n => { const v = Math.round(Number(n) || 0); return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + ' сая₮' : v >= 1e4 ? Math.round(v / 1e3) + ' мян₮' : money(v); };
   const millions = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + ' сая₮' : money(n);
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const short = name => String(name || '').replace(/^Салбар\s*\d+\s*·\s*/, '').trim();

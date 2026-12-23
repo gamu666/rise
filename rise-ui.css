@@ -750,7 +750,7 @@ html body .planner-task.is-overdue .planner-task-kind{color:var(--bad-text)!impo
 html body dialog.recent-income-dialog:not(#_#_#_) .receipt-list{margin:0!important;padding:2px 14px!important;border:1px solid var(--ui-edge);border-radius:14px;background:#fff}html body dialog.recent-income-dialog:not(#_#_#_) .receipt-list article+article{border-top:1px solid var(--ui-edge)}
 html body.teacher-page .teacher-segment{border:1px solid var(--ui-edge)}html body.teacher-page .teacher-roll li{background:var(--ui-panel)!important}
 /* Choosing a profile picture: the same navy head and purple button as the other windows. */
-html body .avatar-choose .avatar-choose-box:not(#_#_){overflow:hidden;background:var(--ui-sheet)}
-html body .avatar-choose header:not(#_#_){margin:-16px -16px 14px;padding:13px 16px;background:var(--navy);color:#fff}html body .avatar-choose header:not(#_#_) strong{color:#fff;font-size:17px}
-html body .avatar-choose header:not(#_#_) button{background:#ffffff29!important;color:#fff!important}
+html body .avatar-choose .avatar-choose-box:not(#_#_){overflow:hidden;padding:20px;border-radius:24px;background:#fff}html body .avatar-choose:not(#_#_){background:#1e213280}
+html body .avatar-choose header:not(#_#_){margin:0 0 16px}html body .avatar-choose header:not(#_#_) strong{font-size:20px;line-height:26px;font-weight:700;color:#1e2132}
+html body .avatar-choose header:not(#_#_) button{width:36px;height:36px;border:0!important;background:#efeef8!important;color:#1e2132!important}html body .avatar-choose-own:not(#_#_){height:46px!important;margin-top:16px;border-radius:999px!important;font-size:15px!important;font-weight:600!important}
 html body :is(.avatar-choose-own,.avatar-offer button[data-yes]):not(#_#_){background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}html body .avatar-choose-grid button.on:not(#_#_){border-color:var(--acc)!important}

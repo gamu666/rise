@@ -639,3 +639,33 @@ html body .side-chat .side-chat-search input,html body .side-chat .side-chat-sea
 html body .teacher-conversation>header :is(p,small){color:var(--ui-secondary)!important}
 html body dialog .planner-detail-person img{flex:none;width:32px!important;height:32px!important;object-fit:cover;border-radius:50%}
 html body.teacher-page.teacher-page .teacher-main td button:is([data-attendance],[data-student]){min-height:34px!important;padding:6px 12px!important;border-radius:9px!important}
+
+/* Student details: the card heads, the payment wallet and the chosen student use the same colours. */
+html body .students-panels.students-panels>article.students-profile{--b:#fbeadb;--l:#ecc79f;padding-top:20px!important}
+html body .students-panels.students-panels>article.students-payment{--b:#dff3e6;--l:#a5d9b8}
+html body .students-panels.students-panels>#student-detail{--b:#fbeadb;--l:#ecc79f}
+html body .students-panels.students-panels:not(#_#_)>:is(article.students-profile,article.students-payment,#student-detail){background:linear-gradient(var(--b),var(--b)) top/100% 53px no-repeat,linear-gradient(var(--l),var(--l)) 0 53px/100% 1px no-repeat,#fff!important}
+html body .students-panels.students-panels .student-card-heading{margin-bottom:18px!important}
+html body .students-panels .students-payment .student-card-heading :is(span,svg){color:#0f5a2e!important}html body .students-panels #student-detail .student-card-heading :is(span,svg){color:#7d3d00!important}
+html body .students-panels .students-profile .student-eyebrow{color:#7d3d00!important;font-size:14px!important;font-weight:600!important;margin-bottom:20px!important}html body .students-panels .students-profile .student-eyebrow span{color:#7d3d00!important}
+html body .students-panels .students-profile .student-photo-button{top:11px!important;border:1px solid #c9935a!important;background:#fff!important;color:#7d3d00!important}
+html body .students-panels .students-profile .student-hero-copy{justify-items:start!important;align-items:flex-start!important;text-align:left!important}
+html body .students-panels .students-profile .student-hero-copy :is(h1,.student-phone-pill){margin-left:0!important;margin-right:auto!important;justify-content:flex-start!important}
+html body .students-panels .student-phone-pill{border:1px solid var(--ui-blue)!important;background:#fff!important;color:#0a5bc4!important;font-weight:600}html body .students-panels .student-phone-pill :is(span,svg,a){color:#0a5bc4!important}
+html body .students-panels .student-course-item{border:1px solid #b9bfe8!important;background:#eef0fb!important}html body .students-panels .student-course-track>i{background:#4a55c4!important}html body .students-panels .student-course-track{background:#d5d9f1!important}
+html body .students-panels .wallet-paid.wallet-paid{background:#cdeed9!important;border-color:#93d0ab!important}html body .students-panels .wallet-paid :is(span,strong,svg){color:#0f5a2e!important}
+html body .students-panels .wallet-remaining.wallet-remaining{background:#ffe3c2!important;border-color:#eab67c!important}html body .students-panels .wallet-remaining :is(span,strong,svg){color:#7d3d00!important}
+html body .students-panels .student-wallet-pocket.student-wallet-pocket{background:#fff!important;border:1px solid #c5ccda!important}
+html body .students-panels .student-wallet-progress{background:#ffd9ad!important}html body .students-panels .student-wallet-progress>i{background:#00804a!important}
+html body .students-panels :is(.student-wallet-label,.student-wallet-caption){color:var(--ui-secondary)!important}
+html body .students-panels .student-history-button.student-history-button{color:#0a5bc4!important;font-weight:600!important}
+html body .students-panels .student-certificate-choose.student-certificate-choose{background:#a85300!important;color:#fff!important}
+html body .students-panels .student-cert-paid-state{border:1px solid var(--ui-hair);background:#fff!important}
+html body #hub-students#hub-students .students-card{border:1px solid #c5ccda!important}
+html body #hub-students#hub-students .students-card[aria-pressed=true]{background:#fdf0e3!important;border:2px solid #a85300!important;color:var(--ui-label)!important}
+html body #hub-students#hub-students .students-card[aria-pressed=true] :is(.students-card-info,.students-card-name,.students-card-name *){color:var(--ui-label)!important}
+html body #hub-students#hub-students .students-card .students-tags>span{border:1px solid var(--ui-hair)!important;background:#fff!important;color:var(--ui-secondary)!important}
+html body #hub-students#hub-students .students-filter-trigger{border:1px solid var(--ui-field-line)!important;background:#fff!important}
+html body .students-panels .student-deadline-meter{flex:none!important;min-height:24px!important}html body .students-panels .student-deadline-fill{min-width:36px!important}html body .students-panels .student-deadline-fill>span{left:0!important;right:auto!important;margin:0!important}
+html body .students-panels .students-profile .student-eyebrow{position:relative;top:-12px}
+@media (max-width:760px){html body .students-panels .students-profile .student-eyebrow{top:-8px}html body .students-panels.students-panels:not(#_#_)>#student-detail{min-height:352px!important}}

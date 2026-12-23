@@ -158,7 +158,7 @@
   // 2026-12-21 (owner): enrolled people (Харилцагч → Элссэн) who are in no class yet. Until they are, teachers and students
   // see empty pages and no balance can be followed, so the list page and the CRM (after an enrolment) offer a class.
   const unplaced = () => S.leads.filter(l => !S.taken.has(l.id));
-  const takes = (l, g) => RISE_COURSES.split(l?.course).includes(g.course);
+  const takes = (l, g) => RISE_COURSES.split(l?.course).some(c => RISE_COURSES.same(c, g.course));
   const groupsFor = l => S.groups.filter(g => g.active && (l.branch_id == null || g.branch_id === l.branch_id))
     .sort((a, b) => takes(l, b) - takes(l, a) || String(b.starts || '').localeCompare(String(a.starts || '')));
   function placeDialog(list, single = false) {
@@ -210,13 +210,13 @@
     // the balance and its earlier parts come from Харилцагч; the server moves those parts into this class
     const carried = () => S.later.filter(p => f.lead?.value && p.lead_id === f.lead.value && p.approval !== 'rejected').reduce((n, p) => n + Number(p.amount), 0);
     const fromLead = l => {
-      const later = carried(), owed = Number(l?.balance) || 0, carry = form.querySelector('[data-carry]'), other = RISE_COURSES.split(l?.course).filter(c => c !== g.course);
+      const later = carried(), owed = Number(l?.balance) || 0, carry = form.querySelector('[data-carry]'), other = RISE_COURSES.split(l?.course).filter(c => !RISE_COURSES.same(c, g.course));
       f.fee.value = owed || later ? Number(l.amount || 0) + later + owed : ''; f.due.value = l?.balance_due || '';
       carry.hidden = !later; carry.textContent = 'Үлдэгдлээс төлсөн ' + money(later) + ' энэ ангид дагаж орно.';
       // several courses at once: a class for each of the others is chosen here too, their price is inside the total
-      const matching = RISE_COURSES.split(l?.course).includes(g.course) ? other : [], without = matching.filter(c => !others.some(x => x.course === c));
+      const matching = takes(l, g) ? other : [], without = matching.filter(c => !others.some(x => RISE_COURSES.same(c, x.course)));
       moreBox.querySelectorAll('.crm-more-row').forEach(r => r.remove());
-      matching.forEach(c => { const x = others.find(y => y.course === c); if (x) moreClass(x.id); });
+      matching.forEach(c => { const x = others.find(y => y.course === c) || others.find(y => RISE_COURSES.same(c, y.course)); if (x) moreClass(x.id); });
       noClass.hidden = !without.length; noClass.textContent = without.join(', ') + ': нээлттэй анги алга, дараа оруулна.';
       moreBox.hidden = !others.length && !without.length; pairClasses();
     };
@@ -231,7 +231,7 @@
       if (f.lead) { f.lead.value = same ? same.id : ''; f.lead.onchange(); if (same) notes.push('Харилцагчийн бүртгэлээс ' + same.name + '-г сонголоо.'); }
       if (p.name) f.name.value = p.name; if (p.phone) f.phone.value = p.phone; if (p.total_fee > 0) f.fee.value = p.total_fee; else if (!same) f.fee.value = '';
       if (p.paid > 0) f.paid.value = p.paid; if (p.paid_on && p.paid_on <= today()) f.paid_on.value = p.paid_on;
-      if (p.course && p.course !== g.course) notes.push('Анхаар: сургалт нь “' + p.course + '” гэж байна, энэ анги “' + g.course + '”.');
+      if (p.course && !RISE_COURSES.same(p.course, g.course)) notes.push('Анхаар: сургалт нь “' + p.course + '” гэж байна, энэ анги “' + g.course + '”.');
       return { inputs: { name: f.name, phone: f.phone, total_fee: f.fee, paid: f.paid, paid_on: f.paid_on }, notes };
     } });
     wire(form, async () => {

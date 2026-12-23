@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const C = require(path.join(root, 'site-src', 'content.cjs'));
-const VERSION = 'site20';
+const VERSION = 'site21';
 // Address of the published site. Link previews need absolute URLs; change this if the site moves to its own domain.
 const SITE = 'https://usult.mn/';  // own domain since 2026-12-10 (was https://gamu666.github.io/rise/)
 
@@ -43,6 +43,7 @@ const PHOTOS = {
   'course-lash': [800, 1600, 1600, 1067],
   'track-welder': [800, 1600, 1600, 1029],
   'track-calculator': [800, 1600, 1600, 1067],
+  'track-office': [800, 1600, 1600, 1094],
   'practice-operator-cab': [700, 1200, 1200, 1766],
   'safety-hard-hats': [800, 1400, 1400, 933],
   'beauty-lash-artist': [800, 1600, 1600, 1067],
@@ -191,7 +192,7 @@ function trackCard(t, rel) {
     ? `<li><a class="crow" href="${rel}surgalt/${c.slug}.html"><span class="crow-t"><strong>${esc(c.name)}</strong><small>${S(c.sample, c.sample.days + ' хоног')} · ${S(c.sample, money(c.sample.price))}-өөс</small><span class="crow-d">${esc(c.description)}</span></span><span class="crow-go">${icon('arrow')}</span></a></li>`
     : `<li><a class="crow" href="#burtguuleh" data-pick-course="${esc(c.name)}"><span class="crow-t"><strong>${esc(c.name)}<em>Шинэ</em></strong><small>Үнийг менежерээс лавлах</small></span><span class="crow-reg">Бүртгүүлэх</span></a></li>`;
   return `<article class="dir" data-track="${t.id}" data-reveal aria-labelledby="dir-${t.id}">
- <div class="dir-ph">${img(t.image, '', '(max-width: 620px) 100vw, (max-width: 1180px) 50vw, 25vw', { rel, pos: t.imagePos })}<span class="veil" aria-hidden="true"></span><h3 id="dir-${t.id}">${esc(t.full)}</h3><p>${list.length} сургалт</p></div>
+ <div class="dir-ph">${img(t.image, '', '(max-width: 620px) 100vw, (max-width: 1320px) 100vw, 50vw', { rel, pos: t.imagePos })}<span class="veil" aria-hidden="true"></span><h3 id="dir-${t.id}">${esc(t.full)}</h3><p>${list.length} сургалт</p></div>
  <ul class="crows">${list.map(row).join('')}</ul>
 </article>`;
 }
@@ -361,7 +362,7 @@ function home() {
     ['03', 'Гоо сайхан · Нарийвчлал', 'Нарийн ур чадвар', 'Маникюр, сормуусны сургалтад загвар, үйлчлүүлэгч дээр дадлага хийнэ.', img('beauty-lash-artist', 'Сормуусны мастер үйлчлүүлэгчтэй ажиллаж буй нь', '(max-width: 900px) 100vw, 560px')],
     ['04', 'Систем · Самбар', 'Сурагчийн самбар', 'Хуваарь, хичээл, сургалтын явц, төлбөр, сертификатаа утаснаасаа нэг дор харна.', portalMock]
   ];
-  return head('THE RISE сургалт — хүнд машин, маникюр, сормуусны сургалт Улаанбаатар', 'THE RISE (Rise) мэргэжлийн сургалтын төв, Улаанбаатар: хүнд машины сургалт (экскаватор, дамп, ковш оператор), маникюр, сормуус, үсчин, сантехник, цахилгаан, гагнуур, нягтлан, нярав. Дадлага, сертификат — 7772 1170.', rel, 'home', 'hero-mining-shovel', 'home', 'Бүрэнхий үеийн уурхайд ажиллаж буй том экскаватор') + `
+  return head('THE RISE сургалт — хүнд машин, маникюр, сормуусны сургалт Улаанбаатар', 'THE RISE (Rise) мэргэжлийн сургалтын төв, Улаанбаатар: хүнд машины сургалт (экскаватор, дамп, ковш оператор), маникюр, сормуус, үсчин, сантехник, цахилгаан, гагнуур, нягтлан, нярав, ХАБЭА, хүний нөөц, архив. Дадлага, сертификат — 7772 1170.', rel, 'home', 'hero-mining-shovel', 'home', 'Бүрэнхий үеийн уурхайд ажиллаж буй том экскаватор') + `
 ${header(rel, true)}
 <main id="main">
  <section class="hero" data-theme="dark" aria-labelledby="hero-title">
@@ -370,7 +371,7 @@ ${header(rel, true)}
   <div class="hero-copy">
    <p class="eyebrow">THE RISE · Мэргэжлийн сургалтын төв · Улаанбаатар</p>
    ${H('h1', 'hero-title', 'Таны өсөлт —', 'бидний зорилго.')}
-   <p class="hero-desc">Хүнд машин, гоо сайхан, барилга засвар, санхүүгийн мэргэжлийн сургалт.<span>Онол, бодит дадлага, сертификат — танхим болон онлайнаар.</span></p>
+   <p class="hero-desc">Хүнд машин, гоо сайхан, барилга засвар, санхүү, оффисын мэргэжлийн сургалт.<span>Онол, бодит дадлага, сертификат — танхим болон онлайнаар.</span></p>
    <div class="actions"><a class="btn white" href="#surgalt">Сургалт сонгох</a><a class="btn outline-white" href="#burtguuleh">Бүртгүүлэх</a></div>
   </div>
  </section>
@@ -379,11 +380,11 @@ ${header(rel, true)}
   <div class="statement-in" data-reveal>
    <p class="eyebrow">Бидний тухай</p>
    ${H('h2', 'about-title', 'Мэргэжлийг дадлагаар эзэмшинэ.')}
-   <p class="lead">THE RISE нь хүнд машин, гоо сайхан, барилга засвар, санхүүгийн чиглэлээр онол, бодит дадлагыг хослуулсан мэргэжлийн сургалт явуулдаг.<span>Төгсөлтийн шалгалтад тэнцээд сертификатаа авна.</span></p>
+   <p class="lead">THE RISE нь хүнд машин, гоо сайхан, барилга засвар, санхүү, оффисын чиглэлээр онол, бодит дадлагыг хослуулсан мэргэжлийн сургалт явуулдаг.<span>Төгсөлтийн шалгалтад тэнцээд сертификатаа авна.</span></p>
   </div>
   <dl class="stats shell" data-reveal>
    <div><dt>${n}</dt><dd>мэргэжлийн сургалт</dd></div>
-   <div><dt>${C.tracks.length} чиглэл</dt><dd>машин, гоо сайхан, барилга, санхүү</dd></div>
+   <div><dt>${C.tracks.length} чиглэл</dt><dd>машин, гоо сайхан, барилга, санхүү, оффис</dd></div>
    <div><dt>Онол + дадлага</dt><dd>бодит техник, загвар дээр</dd></div>
    <div><dt>Танхим · онлайн</dt><dd>хоёр хэлбэрээр</dd></div>
   </dl>
@@ -417,7 +418,7 @@ ${header(rel, true)}
  <section class="price-sec" id="une" aria-labelledby="price-title">
   <div class="sec-h shell" data-reveal><p class="eyebrow">Үнэ ба хуваарь</p>${H('h2', 'price-title', 'Ил тод үнэ, хуваарь.')}</div>
   <div class="shell"><div class="table" data-reveal><table><thead><tr><th scope="col">Сургалт</th><th scope="col">Үнэ (-аас)</th><th scope="col">Хугацаа</th><th scope="col">Цаг</th><th scope="col">Дараагийн анги</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="faq-more">${C.signupOnly.map(c => esc(c.name)).join(', ')} сургалтын үнэ, хуваарийг <a href="tel:${C.org.tel}">${C.org.phone}</a> дугаараас лавлаарай.</p></div>
+  <p class="faq-more">Бусад ${C.signupOnly.length} сургалтын үнэ, хуваарийг <a href="tel:${C.org.tel}">${C.org.phone}</a> дугаараас лавлаарай.</p></div>
  </section>
 
  ${faqSection('')}

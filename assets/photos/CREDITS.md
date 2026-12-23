@@ -21,3 +21,4 @@
 | excavator-sunset | https://www.pexels.com/photo/yellow-excavator-at-sunset-on-construction-site-31762068/ |
 | track-welder (2026-12-22) | https://www.pexels.com/photo/man-welding-in-workshop-1432112/ |
 | track-calculator (2026-12-22) | https://www.pexels.com/photo/business-calculation-with-financial-document-on-desk-33175649/ |
+| track-office (2026-12-23) | https://www.pexels.com/photo/pondering-female-secretary-picking-folder-in-workplace-3791242/ |

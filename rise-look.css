@@ -562,6 +562,7 @@ html:not(#_#_#_#_#_) body .class-facts dd{margin:2px 0 0!important;font-size:15p
 html:not(#_#_#_#_#_) body .class-facts{display:grid!important;gap:10px!important;margin:0 0 12px!important;padding:14px 16px!important}
 html:not(#_#_#_#_#_) body .class-facts>div{display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;gap:10px!important}
 html:not(#_#_#_#_#_) body .class-facts dt{font-size:14px!important;line-height:20px!important}html:not(#_#_#_#_#_) body .class-facts dd{margin:0!important}
+}
 /* 2026-12-24: the state «Төлбөр хүлээгдэж буй», ad costs and the content calendar (manager-marketing.js) */
 html:not(#_#_#_#_#_) body .s-paying{--dot:#b05ad8}html:not(#_#_#_#_#_) body .k-active{--dot:#1fa968}html:not(#_#_#_#_#_) body :is(.k-planned){--dot:#38b6e8}html:not(#_#_#_#_#_) body .k-ready{--dot:#5646ee}html:not(#_#_#_#_#_) body .k-published{--dot:#1fa968}html:not(#_#_#_#_#_) body .k-late{--dot:#d4213d}html:not(#_#_#_#_#_) body .k-done{--dot:#6b6d82}
 html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):not(#_) select[name=status]:has(option[value=paying]:checked){background-color:#f6ebfb!important;color:#7a2f9e!important;-webkit-text-fill-color:#7a2f9e;border:1px solid #b05ad8!important;font-weight:600!important}

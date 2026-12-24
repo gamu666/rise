@@ -12,7 +12,8 @@
  // Confirmed by the school owner (2026-11-15): ХММ and Гоо сайхан are both 25,000₮ per certificate.
  const PRICES=[{track:'ХММ',match:/экскаватор|ковш|дамп|оператор|хүнд машин/i,price:25000},{track:'Гоо сайхан',match:/маникюр|сормуус|гоо сайхан|beauty/i,price:25000}];
  const DEFAULT_PRICE=25000;
- const priceOf=courseName=>(PRICES.find(p=>p.match.test(courseName||''))||{price:DEFAULT_PRICE}).price;
+ // A class can teach several courses ("A + B"): each one has its own certificate price.
+ const priceOf=courseName=>String(courseName||'').split(' + ').reduce((n,name)=>n+(PRICES.find(p=>p.match.test(name))||{price:DEFAULT_PRICE}).price,0);
  const PASS_SCORE=70;
  const STEPS=[['ordered','Захиалсан'],['payment_review','Төлбөр шалгаж байна'],['confirmed','Баталгаажсан'],['printing','Хэвлэж байна'],['ready','Авахад бэлэн'],['delivered','Гардуулсан']];
  const LABEL=Object.fromEntries(STEPS);

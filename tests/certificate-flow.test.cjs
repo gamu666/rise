@@ -3,7 +3,7 @@ const now='2026-11-20T10:00:00.000Z';
 const exc={courseId:'c1',courseName:'Экскаватор',finalScore:85},kov={courseId:'c2',courseName:'Ковш',finalScore:72};
 const base={studentId:'s1',studentName:'Э. Халиун',printName:'Энхбаяр Халиун',delivery:'pickup',courses:[exc],payment:{method:'qpay'}};
 // Price comes from the courses, never from a teacher or manager: 1 ХММ course = 25,000₮, 2 courses = 50,000₮.
-assert.equal(C.priceOf('Экскаватор'),25000);
+assert.equal(C.priceOf('Экскаватор'),25000);assert.equal(C.priceOf('Экскаватор оператор + Дамп оператор + Ковш оператор'),75000);
 let one=C.create([],base,now).request;assert.equal(one.fee,25000);assert.equal(one.items.length,1);
 let two=C.create([],{...base,courses:[exc,kov]},now).request;assert.equal(two.fee,50000);assert.deepEqual(two.items.map(i=>i.fee),[25000,25000]);
 // Ordering rules

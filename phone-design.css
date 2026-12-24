@@ -1,0 +1,570 @@
+/* 2026-12-22 phone design (owner: «хэмжээ, харьцаа, зай нарийн»): one set of sizes for every staff page under 760px,
+   drawn first in Figma (RISE апп — шинэ загвар). Loaded last on the staff pages, so it only overrides.
+   Edge 16px; gaps 8/12/16/24; text 28 title / 20 section / 17 body / 15 secondary / 13 small, nothing under 13;
+   every tap target at least 44px, main buttons 50px; fields 17px so iPhone does not zoom; corners 12 controls,
+   16 cards, round for pills and photos; top bar 52px, bottom bar 49px plus the phone's own bottom space. */
+@media (max-width:760px){
+ :root{--ph-edge:16px;--ph-ink:var(--lk-ink,#1e2132);--ph-ink2:var(--lk-mute,#5f6278);--ph-ink3:var(--lk-mute,#5f6278);--ph-line:var(--lk-line,#dcdaea);--ph-fill:var(--lk-fill,#efeef8);--ph-bg:var(--lk-page,#e9e8f5);--ph-field:var(--lk-line,#dcdaea);--ph-blue:#3797f0;--ph-red:#e5484d;--ph-top:52px;--ph-tab:49px;
+  --ph-safe-b:env(safe-area-inset-bottom,0px);--ph-safe-t:env(safe-area-inset-top,0px)}
+ html,html body,html body.teacher-page{background:var(--ph-bg)!important}
+
+ /* ── top bar ── */
+ body .phone-top{height:calc(var(--ph-top) + var(--ph-safe-t));padding:var(--ph-safe-t) 8px 0 var(--ph-edge);background:#fff;border-bottom:.5px solid var(--ph-line);backdrop-filter:none;-webkit-backdrop-filter:none}
+ body .phone-top .phone-logo{height:30px;width:auto;margin-left:-4px}
+ body .phone-top-actions{gap:0}
+ body .phone-top-actions button[aria-current=page]{background:none}
+ body .phone-count{top:4px!important;left:calc(50% + 4px)!important;right:auto!important;min-width:22px;height:22px;padding:0 5px;border:2px solid #fff;border-radius:11px;font:600 13px/18px Inter,Arial,sans-serif}
+ body .phone-dot{top:2px;left:calc(50% + 8px);right:auto;width:12px;min-width:12px;height:12px;border:2px solid #fff;border-radius:6px}
+
+ /* ── stories ── */
+ body .phone-stories:not([hidden]){gap:12px;padding:12px var(--ph-edge);border-bottom:.5px solid var(--ph-line)}
+ body .phone-stories button{width:72px;gap:6px;font:500 13px/18px Inter,Arial,sans-serif;min-height:44px}
+ body .phone-stories small{max-width:72px;font:inherit}
+ body .phone-stories .phone-ring{width:64px;height:64px}
+
+ /* ── bottom bar: 49px, labels 13px, the current page in ink with a heavier icon (no black pill) ── */
+ body.has-phone-bar{padding-bottom:calc(var(--ph-tab) + var(--ph-safe-b))!important}
+ body .phone-bar{gap:0;padding:0 0 var(--ph-safe-b);border-top:.5px solid var(--ph-line);background:#fffffff7}
+ body .phone-bar button{min-height:var(--ph-tab);height:var(--ph-tab);gap:2px;padding:0;border-radius:0;color:var(--ph-ink3);font:500 13px/16px Inter,Arial,sans-serif}
+ body .phone-bar button[aria-current=page]{color:var(--ph-ink);font-weight:600}
+ body .phone-bar .phone-icon{width:44px;height:26px;border-radius:0}
+ body .phone-bar button[aria-current=page] .phone-icon{background:none;color:var(--ph-ink)}
+ body .phone-bar .phone-icon>svg{width:24px!important;height:24px!important}
+ body .phone-bar button[aria-current=page] .phone-icon>svg{stroke-width:2.3}
+ body .phone-bar .phone-icon.is-face img{width:26px;height:26px}
+ body .phone-bar button[aria-current=page] .phone-icon.is-face img{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ph-ink)}
+ body .phone-bar .phone-count{top:-2px!important;left:calc(50% + 4px)!important}
+
+ /* ── page heights: top bar + page + bottom bar fill the screen exactly ── */
+ body.has-phone-bar:has(.phone-top) .workspace>.main-column:not(:has(>.work-hub:is([data-section=students],[data-section=goal],[data-section=planner]))){height:calc(100dvh - var(--ph-top) - var(--ph-tab) - var(--ph-safe-b) - var(--ph-safe-t))!important;min-height:480px}
+ body.has-phone-bar:has(.phone-stories:not([hidden])) .workspace>.main-column:not(:has(>.work-hub:is([data-section=students],[data-section=goal],[data-section=planner]))){height:calc(100dvh - var(--ph-top) - var(--ph-tab) - 113px - var(--ph-safe-b) - var(--ph-safe-t))!important;min-height:440px}
+ /* the plan page is as tall as its list, so the page scrolls (the :has(.phone-top) rule in employee-layout.css cut it off) */
+ html body.has-phone-bar:has(.phone-top) .workspace>.main-column:has(>.work-hub[data-section=planner]){height:auto!important;min-height:calc(100dvh - var(--ph-top) - var(--ph-tab) - var(--ph-safe-b) - var(--ph-safe-t))!important}
+ body.has-phone-bar.teacher-page:has(.phone-top) .teacher-main[data-view=home] #teacher-content{height:calc(100dvh - var(--ph-top) - var(--ph-tab) - 40px - var(--ph-safe-b) - var(--ph-safe-t))}
+ body.has-phone-bar.teacher-page:has(.phone-stories:not([hidden])) .teacher-main[data-view=home] #teacher-content{height:calc(100dvh - var(--ph-top) - var(--ph-tab) - 153px - var(--ph-safe-b) - var(--ph-safe-t))}
+
+ /* ── desktop-only pieces stay off the phone: the black notch banner, and the income + chat column that was stacked
+       under every page (income has its own page under Зорилго; the chat opens full screen from the top bar) ── */
+ body.has-phone-bar .main-column>.rise-notch{display:none!important}
+ body.has-phone-bar .main-column:has(>.rise-notch) .browser-stage{padding-top:12px!important}
+ body.has-phone-bar .workspace>.task-viewport>:not(.side-chat){display:none!important}
+ body.has-phone-bar:not(.phone-chat-on) .workspace>.task-viewport,
+ body.has-phone-bar:not(.phone-chat-on) .side-chat{display:none!important}
+ body.has-phone-bar.teacher-page .teacher-right>.teacher-priorities{display:none!important}
+
+ /* ── menu sheet ── */
+ body dialog.phone-sheet{padding:8px var(--ph-edge) calc(16px + var(--ph-safe-b));border-radius:16px 16px 0 0;background:var(--ph-bg)}
+ body dialog.phone-sheet::before{content:"";display:block;width:36px;height:5px;margin:0 auto 8px;border-radius:3px;background:#c5c8cf}
+ body .phone-sheet header{margin:0 0 16px}
+ body .phone-person img{width:52px;height:52px}
+ body .phone-person strong{font-size:20px;line-height:25px}
+ body .phone-person small{font-size:15px;line-height:20px;color:var(--ph-ink2)}
+ body .phone-sheet .phone-close{background:var(--ph-fill)}
+ body .phone-grid button{min-height:88px;gap:8px;padding:12px 4px;border:1px solid var(--ph-line);border-radius:16px;font:500 15px/20px Inter,Arial,sans-serif}
+ body .phone-grid .phone-icon{width:44px;height:24px}
+ body .phone-grid .phone-icon>svg{width:24px!important;height:24px!important}
+ body .phone-grid .phone-count{top:-6px!important;left:calc(50% + 6px)!important}
+ body .phone-sheet footer{gap:8px;margin-top:12px}
+ body .phone-sheet footer button{min-height:50px;border:1px solid var(--ph-line);border-radius:12px;background:#fff;font:600 17px/22px Inter,Arial,sans-serif}
+}
+
+/* ───────── Чат: full screen like Instagram's messages (employee-phone.js adds body.phone-chat-on) ───────── */
+.phone-chat-close{display:none!important}
+@media (max-width:760px){
+ body.phone-chat-on{overflow:hidden}
+ body.phone-chat-on .phone-top,body.phone-chat-on .phone-stories,body.phone-chat-on .phone-bar{display:none!important}
+ body.phone-chat-on .workspace>.task-viewport{display:block!important;position:static!important}
+ body.phone-chat-on.teacher-page .teacher-right{display:block!important}
+ body.phone-chat-on .side-chat{position:fixed!important;inset:0!important;z-index:420!important;display:flex!important;flex-direction:column!important;width:auto!important;height:100dvh!important;max-height:none!important;min-height:0!important;margin:0!important;padding:var(--ph-safe-t) 0 0!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;font-family:Inter,Arial,sans-serif}
+ body.phone-chat-on .side-chat .phone-chat-close{display:grid!important}
+ body.phone-chat-on .side-chat .side-chat-icon{display:grid;place-items:center;width:44px!important;height:44px!important;min-width:44px;padding:0!important;border:0!important;border-radius:22px!important;background:none!important;color:var(--ph-ink)!important}
+ body.phone-chat-on .side-chat .side-chat-icon[hidden]{display:none!important}
+ body.phone-chat-on .side-chat .side-chat-icon svg{width:24px!important;height:24px!important;stroke-width:1.8}
+ /* list */
+ body.phone-chat-on .side-chat-head{flex:none;display:flex!important;align-items:center;gap:0!important;height:var(--ph-top)!important;min-height:0!important;margin:0!important;padding:0 4px!important;border:0!important;background:#fff!important}
+ body.phone-chat-on .side-chat-head h2{flex:1;margin:0 0 0 4px!important;font-size:20px!important;line-height:25px!important;font-weight:700!important;letter-spacing:-.2px;color:var(--ph-ink)!important}
+ body.phone-chat-on .side-chat-head .side-chat-total{display:none!important}
+ body.phone-chat-on .side-chat-head:has(~.side-chat-body .side-chat-thread:not([hidden])){display:none!important}
+ body.phone-chat-on .side-chat-body{flex:1 1 auto;min-height:0!important;height:auto!important;display:flex!important;flex-direction:column;overflow:hidden!important;padding:0!important;margin:0!important;border:0!important;background:#fff!important}
+ body.phone-chat-on .side-chat-home{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 0 var(--ph-safe-b)!important;background:#fff!important}
+ body.phone-chat-on .side-chat-home[hidden]{display:none!important}
+ body.phone-chat-on .side-chat-search{display:flex!important;align-items:center;gap:8px;height:36px!important;min-height:0!important;margin:4px var(--ph-edge) 8px!important;padding:0 10px!important;border:0!important;border-radius:10px!important;background:#efefef!important;color:#737373!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat-search svg{width:20px!important;height:20px!important}
+ body.phone-chat-on .side-chat-search input{flex:1;min-width:0;height:36px!important;padding:0!important;border:0!important;background:none!important;font-size:17px!important;line-height:22px!important;color:var(--ph-ink)!important;outline:0!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat-list{padding:0!important;gap:0!important}
+ body.phone-chat-on .side-chat-row{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:72px!important;height:auto!important;margin:0!important;padding:8px 4px 8px var(--ph-edge)!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat-row .side-chat-av{width:56px!important;height:56px!important;min-width:56px;border-radius:28px!important;font-size:20px!important}
+ body.phone-chat-on .side-chat-row .side-chat-av svg{width:26px!important;height:26px!important}
+ body.phone-chat-on .side-chat-row .side-chat-copy{flex:1;min-width:0;display:flex!important;flex-direction:column;gap:2px}
+ body.phone-chat-on .side-chat-row .side-chat-copy strong{font-size:17px!important;line-height:22px!important;font-weight:400!important;color:var(--ph-ink)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.phone-chat-on .side-chat-row .side-chat-copy small{font-size:15px!important;line-height:20px!important;font-weight:400!important;color:#737373!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.phone-chat-on .side-chat-row.unread .side-chat-copy strong{font-weight:600!important}
+ body.phone-chat-on .side-chat-row.unread .side-chat-copy small{color:var(--ph-ink)!important;font-weight:600!important}
+ body.phone-chat-on .side-chat-row .side-chat-meta{flex:none;display:flex!important;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;min-width:44px;padding-right:12px}
+ body.phone-chat-on .side-chat-row .side-chat-meta time{font-size:13px!important;line-height:18px!important;color:#737373!important}
+ body.phone-chat-on .side-chat-row .side-chat-badge{width:8px!important;height:8px!important;min-width:8px!important;padding:0!important;border:0!important;border-radius:4px!important;background:var(--ph-blue)!important;font-size:0!important;line-height:0!important;color:transparent!important;overflow:hidden}
+ body.phone-chat-on .side-chat-empty{font-size:15px!important;line-height:20px!important;color:#737373!important}
+ /* conversation */
+ body.phone-chat-on .side-chat-thread{flex:1 1 auto;min-height:0!important;height:auto!important;display:flex!important;flex-direction:column;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#fff!important}
+ body.phone-chat-on .side-chat-thread[hidden]{display:none!important}
+ body.phone-chat-on .side-chat-thread-head{flex:none;display:flex!important;align-items:center;gap:0!important;height:var(--ph-top)!important;min-height:0!important;margin:0!important;padding:0 4px!important;border:0!important;border-bottom:.5px solid var(--ph-line)!important;background:#fff!important}
+ body.phone-chat-on .side-chat-thread-who{flex:1;min-width:0;display:flex!important;align-items:center;gap:10px!important;height:44px}
+ body.phone-chat-on .side-chat-thread-who>.side-chat-av{width:32px!important;height:32px!important;min-width:32px;border-radius:16px!important;font-size:13px!important}
+ body.phone-chat-on .side-chat-thread-who>.side-chat-av svg{width:18px!important;height:18px!important}
+ body.phone-chat-on .side-chat-thread-who .side-chat-copy{flex:1;min-width:0;display:flex!important;flex-direction:column}
+ body.phone-chat-on .side-chat-thread-who .side-chat-copy strong{font-size:17px!important;line-height:20px!important;font-weight:600!important;color:var(--ph-ink)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.phone-chat-on .side-chat-thread-who .side-chat-copy small{font-size:13px!important;line-height:16px!important;color:var(--ph-ink2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.phone-chat-on .side-chat-msgs{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;padding:8px var(--ph-edge) 12px 12px!important;background:#fff!important}
+ body.phone-chat-on .side-chat-day{margin:12px auto 8px!important;padding:0!important;background:none!important;font-size:13px!important;line-height:18px!important;font-weight:600!important;color:#737373!important}
+ body.phone-chat-on .side-chat-msg .who{padding-left:12px;font-size:13px!important;line-height:18px!important;font-weight:400!important;color:#737373!important}
+ body.phone-chat-on .side-chat-msg .side-chat-bubble p.tx{font-size:17px!important;line-height:22px!important}
+ body.phone-chat-on .side-chat-msg .side-chat-bubble{border-radius:22px!important}
+ body.phone-chat-on .side-chat .side-chat-msg .side-chat-bubble p.tx{padding:9px 14px!important;margin:0!important;background:transparent!important;border-radius:inherit!important}
+ body.phone-chat-on .side-chat-msg:not(.mine):not(.run-last) .side-chat-bubble{border-bottom-left-radius:6px!important}
+ body.phone-chat-on .side-chat-msg:not(.mine):not(.run-first) .side-chat-bubble{border-top-left-radius:6px!important}
+ body.phone-chat-on .side-chat-msg.mine:not(.run-last) .side-chat-bubble{border-bottom-right-radius:6px!important}
+ body.phone-chat-on .side-chat-msg.mine:not(.run-first) .side-chat-bubble{border-top-right-radius:6px!important}
+ body.phone-chat-on .side-chat-msg:not(.mine) .side-chat-bubble{background:#efefef!important;color:var(--ph-ink)!important}
+ body.phone-chat-on .side-chat-msg.mine .side-chat-bubble{background:var(--ph-blue)!important;color:#fff!important}
+ body.phone-chat-on .side-chat-msg.mine .side-chat-bubble :is(p,a,.t){color:#fff!important}
+ body.phone-chat-on .side-chat-msg>time,body.phone-chat-on .side-chat-seen{font-size:13px!important;line-height:18px!important;color:#737373!important}
+ /* writing bar */
+ body.phone-chat-on .side-chat-compose{flex:none;position:relative;margin:0!important;padding:8px 12px calc(8px + var(--ph-safe-b))!important;border:0!important;background:#fff!important}
+ body.phone-chat-on .side-chat-pill{display:flex!important;align-items:flex-end!important;gap:0!important;min-height:44px!important;padding:0 4px!important;border:0!important;border-radius:22px!important;background:#efefef!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat .side-chat-compose .side-chat-pill textarea{flex:1;min-width:0;align-self:center;height:22px;min-height:22px!important;max-height:110px;margin:11px 4px!important;padding:0!important;border:0!important;background:none!important;font-size:17px!important;line-height:22px!important;color:var(--ph-ink)!important;outline:0!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat-pill textarea::placeholder{color:#737373}
+ body.phone-chat-on .side-chat .side-chat-compose .side-chat-pill :is(.chat-attach-button,.side-chat-tool){display:grid!important;place-items:center;width:44px!important;height:44px!important;min-width:44px;padding:0!important;border:0!important;border-radius:22px!important;background:none!important;color:var(--ph-ink)!important}
+ body.phone-chat-on .side-chat-pill :is(.chat-attach-button,.side-chat-tool) svg{width:24px!important;height:24px!important}
+ body.phone-chat-on .side-chat .side-chat-compose :is(.side-chat-tools,.side-chat-extras){display:flex!important;align-items:center;height:44px!important;gap:0!important}
+ body.phone-chat-on .side-chat-tools .chat-attach-button{width:44px!important}
+ body.phone-chat-on .side-chat .side-chat-compose .side-chat-send{display:grid!important;place-items:center;width:44px!important;height:44px!important;min-width:44px;padding:0!important;border:0!important;border-radius:22px!important;background:none!important;color:var(--ph-blue)!important}
+ body.phone-chat-on .side-chat-send svg{width:26px!important;height:26px!important}
+}
+@media (max-width:760px){
+ /* like Instagram: the send arrow appears once something is typed; the other tools step aside then */
+ body.phone-chat-on .side-chat-compose:not(.typing):not(.has-files) .side-chat-pill>.side-chat-send{display:none!important}
+ body.phone-chat-on .side-chat-compose:is(.typing,.has-files) .side-chat-extras{display:none!important}
+}
+
+/* ===== Pages: one layout for every staff page (16px edge, 28px title, 13px minimum text, 44px targets, 17px inputs) ===== */
+@media (max-width:760px){
+ :root body.has-phone-bar{--ph-page:var(--lk-page,#e9e8f5)}
+ :root body.has-phone-bar .main-column>.work-hub:not([data-section=goal]) .browser-stage{padding:0!important}
+ :root body.has-phone-bar .main-column>.work-hub[data-section=goal] .browser-stage{padding-top:0!important}
+ :root body.has-phone-bar .main-column>.work-hub[data-section=planner]{padding:0!important}
+ :root body.has-phone-bar .main-column>.work-hub[data-section=ranking],:root body.has-phone-bar .main-column>.work-hub:has(.team-champions){padding:0!important}
+ /* the page itself: edge to edge, the grey page colour; the white cards with a line lie on it */
+ :root body.has-phone-bar :is(.crm-home,.file-home,.att-page,.planner-root,.team-champions,.ai-home){border-radius:0!important;box-shadow:none!important;border:0!important;background:var(--ph-page)!important;padding:16px var(--ph-edge) 24px!important;min-height:100%;backdrop-filter:none!important}
+ :root body.has-phone-bar .ai-home{padding:16px var(--ph-edge)!important}
+ :root body.has-phone-bar .hub-view.student-workspace{padding:16px var(--ph-edge) 24px!important;background:var(--ph-page)}
+ :root body.has-phone-bar .hub-view.goals-design{padding:16px var(--ph-edge) 24px!important}
+ :root body.has-phone-bar .students-toolbar{background:transparent!important}
+ :root body.has-phone-bar .students-roster{margin:0 calc(-1 * var(--ph-edge))!important;width:auto!important;border-radius:0!important;padding:8px var(--ph-edge) 16px!important;background:transparent!important}
+ /* titles */
+ :root body.has-phone-bar :is(.library-header,.planner-heading,.att-head) h1,:root body.has-phone-bar .students-list-heading h2,:root body.has-phone-bar .notification-center-header h2{font-size:28px!important;line-height:34px!important;font-weight:700!important;letter-spacing:-.4px!important;margin:0!important}
+ :root body.has-phone-bar :is(.planner-eyebrow,.library-eyebrow,.att-eyebrow){font-size:13px!important;line-height:18px!important;letter-spacing:.2px!important}
+ :root body.has-phone-bar :is(.planner-heading,.library-header,.att-head) p{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .team-list-heading h2{font-size:20px!important;line-height:25px!important}
+ :root body.has-phone-bar .library-empty h2{font-size:17px!important;line-height:22px!important}
+ /* secondary text: never under 13px */
+ :root body.has-phone-bar :is(.main-column,.teacher-main,.notification-overlay) :is(
+  .planner-task-kind,.planner-task-bottom time,.planner-avatar>span,.planner-footer span,.planner-heading span,
+  .goal-ring b,.goal-periods small,.goal-axis span,.goal-chart small,.goal-bar-value,.goal-metric-label,.goal-table-head span,.goal-demo,
+  .students-result-count,.students-clear,.students-clear span,.students-empty,
+  .crm-avatar,.crm-copy span,.crm-status,.library-footer span,.library-empty p,.library-total,
+  .notification-center-total,.notif-tab span,.notif-count,.notif-sender,.notif-entry-meta time,
+  .att-head span,.att-head p,.att-status,.att-card article span,.att-tr span,
+  .team-list-heading small,.team-role,.team-currency,.team-score strong,
+  .home-registration-description){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .team-profile-button h3{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .notif-tab span{font-size:15px!important}
+ /* segmented controls: 44px buttons */
+ :root body.has-phone-bar :is(.library-categories,.notification-center-tabs,.team-rank-tabs,.planner-filters,.att-pills){min-height:48px;padding:2px!important;border-radius:12px!important;gap:2px!important;align-items:stretch!important;overflow-x:auto;scrollbar-width:none}
+ :root body.has-phone-bar :is(.library-categories,.notification-center-tabs,.team-rank-tabs,.planner-filters,.att-pills)>button{min-height:44px!important;height:44px!important;padding:0 14px!important;font-size:15px!important;line-height:20px!important;border-radius:10px!important;flex:0 0 auto!important;white-space:nowrap}
+ :root body.has-phone-bar .planner-filter-row{height:auto!important;min-height:48px}
+ /* buttons */
+ :root body.has-phone-bar :is(.planner-primary,.library-upload,.att-btn,.goal-all,.planner-date-tools>button,.students-filter-trigger){min-height:44px!important;height:auto!important;font-size:15px!important;line-height:20px!important;border-radius:12px!important}
+ :root body.has-phone-bar :is(.planner-primary,.att-btn){min-height:50px!important;font-size:17px!important;font-weight:600!important}
+ :root body.has-phone-bar .students-clear{min-height:44px!important;padding:0 4px!important}
+ :root body.has-phone-bar :is(.planner-day-add){width:44px!important;height:44px!important;min-width:44px}
+ :root body.has-phone-bar .notification-center-close{width:44px!important;height:44px!important;margin:-8px -8px -8px 0}
+ /* inputs: 17px so phones never zoom, 44px tall */
+ :root body.has-phone-bar :is(.library-search,.students-query){min-height:44px!important;height:44px!important;border-radius:12px!important}
+ :root body.has-phone-bar :is(.main-column,.teacher-main,.notification-overlay) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:17px!important}
+ :root body.has-phone-bar .library-toolbar>select{min-height:44px!important;height:44px!important;border-radius:12px!important}
+ :root body.has-phone-bar .library-toolbar{height:auto!important;gap:8px!important}
+ :root body.has-phone-bar .planner-date-tools label{min-height:44px!important;display:flex!important;align-items:center}
+ /* notification overlay: full page like the others */
+ :root body.has-phone-bar .notification-center{border-radius:0!important;padding:16px var(--ph-edge) 12px!important;border:0!important;background:var(--ph-page)!important;box-shadow:none!important}
+}
+@media (max-width:760px){
+ :root body.has-phone-bar :is(.planner-heading,.att-head,.att-page article,.att-card) :is(span,small){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .att-card :is(strong,b):not(.att-who *,table *,li *,p *,.leave-panel *,.leave-form *){font-size:28px!important;line-height:34px!important}
+ :root body.has-phone-bar .att-table.team:not(.sum) .att-tr{grid-template-columns:minmax(0,1fr) 72px 72px!important}
+ :root body.has-phone-bar .att-table.team.sum .att-tr{grid-template-columns:minmax(0,1fr) 46px 76px 66px!important;column-gap:6px!important}
+ :root body.has-phone-bar .att-table.team.sum .att-who>i{display:none!important}
+ :root body.has-phone-bar .att-who strong{font-size:15px!important;line-height:20px!important;white-space:normal!important;overflow-wrap:anywhere}
+ :root body.has-phone-bar .att-table.team.sum .att-who strong{font-size:13px!important;line-height:18px!important}
+}
+@media (max-width:760px){
+ :root body.has-phone-bar .planner-range span{font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .planner-avatar{width:24px!important;height:24px!important}
+ :root body.has-phone-bar .planner-avatar>span{font-size:13px!important}
+ :root body.has-phone-bar .planner-date-tools label>input{height:44px!important;min-height:44px!important;flex:1;font-size:17px!important}
+}
+@media (max-width:760px){
+ /* notifications: a full page between the bars, like every other page */
+ :root body.has-phone-bar .main-column>.notification-overlay,:root body.has-phone-bar.teacher-page .teacher-main>.notification-overlay{position:fixed!important;left:0!important;right:0!important;top:calc(var(--ph-top) + var(--ph-safe-t))!important;bottom:calc(var(--ph-tab) + var(--ph-safe-b))!important;height:auto!important;max-height:none!important;padding:0!important;margin:0!important;border-radius:0!important;z-index:40}
+ :root body.has-phone-bar .notification-overlay .notification-center{width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;border-radius:0!important}
+ :root body.has-phone-bar .notification-center-scrim{display:none!important}
+ /* planner date row */
+ :root body.has-phone-bar .planner-date-tools{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:center}
+ :root body.has-phone-bar .planner-date-tools label{min-width:0;padding:0 12px!important;border-radius:12px!important;background:#fff!important;border:1px solid var(--ph-field)!important;gap:8px}
+ :root body.has-phone-bar .planner-date-tools label>input{min-width:0;width:100%;background:transparent!important;border:0!important;padding:0!important}
+ /* tab bar: no square focus box after a tap; the photo gets a ring instead */
+ body.has-phone-bar .phone-bar button:focus,body.has-phone-bar .phone-bar button:focus-visible{outline:none!important}
+ body.has-phone-bar .phone-bar button:focus-visible .phone-icon{box-shadow:0 0 0 2px var(--ph-blue)}
+}
+@media (max-width:760px){
+ :root body .phone-bar button[aria-current=page] .phone-icon.is-face{box-shadow:none!important}
+ :root body.has-phone-bar .main-column{filter:none!important}
+}
+@media (max-width:760px){
+ :root body.has-phone-bar .main-column>.work-hub>.browser-stage{border-radius:0!important;box-shadow:none!important}
+ :root body.has-phone-bar .main-column>.work-hub:not([data-section=goal])>.browser-stage{background:var(--ph-page)!important}
+ :root body.has-phone-bar :is(.library-categories,.notification-center-tabs,.team-rank-tabs,.planner-filters,.att-pills)>button:focus-visible{outline:none!important}
+}
+@media (max-width:760px){
+ :root body.has-phone-bar :is(.role-manager-current i,.role-manager-current~* small,.role-empty,.director-section-heading span,.role-member-copy span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar :is(.main-column,.teacher-main) :is(.role-manager-picker,.role-manager-switch,[class*=role-manager]) small{font-size:13px!important;line-height:18px!important}
+}
+
+/* ===== Teacher pages and home shortcuts ===== */
+@media (max-width:760px){
+ :root body.teacher-page.has-phone-bar .teacher-main{padding:0!important;background:var(--ph-page)!important}
+ :root body.teacher-page.has-phone-bar .teacher-main>div:not(:has(.planner-root,.att-page,.ai-home,.notification-center)){padding:0 var(--ph-edge) 24px!important}
+ :root body.teacher-page.has-phone-bar .teacher-page-head{padding:16px var(--ph-edge) 16px!important;margin:0!important;align-items:flex-end}
+ :root body.teacher-page.has-phone-bar .teacher-page-head p{font-size:13px!important;line-height:18px!important;margin:0 0 2px!important}
+ :root body.teacher-page.has-phone-bar .teacher-page-head h1{font-size:28px!important;line-height:34px!important;font-weight:700!important;letter-spacing:-.4px!important;margin:0!important}
+ :root body.teacher-page.has-phone-bar .teacher-page-head .teacher-notifications,:root body.teacher-page.has-phone-bar .ai-home .teacher-icon-button{display:none!important}
+ :root body.teacher-page.has-phone-bar .teacher-icon-button{min-width:44px;min-height:44px}
+ :root body.teacher-page.has-phone-bar .teacher-main :is(.teacher-empty-card,[class*=teacher-][class*=-card]){border-radius:16px!important;background:#fff!important;border:1px solid var(--ph-line)!important;box-shadow:none!important}
+ :root body.teacher-page.has-phone-bar .teacher-empty{font-size:15px!important;line-height:20px!important;padding:16px!important}
+ :root body.teacher-page.has-phone-bar .teacher-empty strong{font-size:17px!important;line-height:22px!important}
+ /* the clock-in buttons are the main buttons of that page: 50px */
+ :root body.has-phone-bar .att-actions>.att-btn{min-height:50px!important;height:50px!important;font-size:17px!important;font-weight:600!important}
+ :root body.has-phone-bar :is(.att-card,.att-kpis>article){background:#fff!important;border:1px solid var(--ph-line)!important;border-radius:16px!important;box-shadow:none!important}
+ /* home shortcuts: a clean list, one row each (56px icon row, title 17, text 15) */
+ :root body.has-phone-bar .ai-home .home-quick-actions{display:flex!important;flex-direction:column!important;gap:8px!important;height:auto!important}
+ :root body.has-phone-bar .ai-home .home-registration-card{display:grid!important;grid-template-columns:40px 1fr 20px!important;grid-template-rows:auto auto;column-gap:12px!important;align-items:center!important;text-align:left!important;width:100%!important;height:auto!important;min-height:64px!important;padding:12px 16px!important;border-radius:16px!important;background:#fff!important;border:1px solid var(--ph-line)!important;box-shadow:none!important}
+ :root body.has-phone-bar .ai-home .home-registration-top{display:contents!important}
+ :root body.has-phone-bar .ai-home .home-registration-icon{grid-row:1/3;grid-column:1;width:40px!important;height:40px!important;border-radius:12px!important;background:var(--ph-fill)!important;display:grid!important;place-items:center;margin:0!important}
+ :root body.has-phone-bar .ai-home .home-registration-icon svg{width:22px!important;height:22px!important}
+ :root body.has-phone-bar .ai-home .home-registration-card>strong{grid-column:2;grid-row:1;font-size:17px!important;line-height:22px!important;font-weight:600!important;margin:0!important;align-self:end}
+ :root body.has-phone-bar .ai-home .home-registration-description{grid-column:2;grid-row:2;font-size:15px!important;line-height:20px!important;margin:0!important;color:var(--ph-ink2)!important;align-self:start}
+ :root body.has-phone-bar .ai-home .home-registration-arrow{grid-column:3;grid-row:1/3;width:20px!important;height:20px!important;position:static!important;margin:0!important;color:var(--ph-ink3)}
+}
+@media (max-width:760px){
+ :root body.teacher-page.has-phone-bar .teacher-main{min-height:calc(100dvh - var(--ph-top) - var(--ph-tab) - var(--ph-safe-t) - var(--ph-safe-b))!important}
+ :root body.teacher-page.has-phone-bar,:root body.teacher-page.has-phone-bar :is(.teacher-shell,.teacher-layout,.teacher-app){background:var(--ph-page)!important}
+}
+
+/* ===== Chat extras on phones: file cards, emoji picker, GIF picker (same sizes as the rest) ===== */
+@media (max-width:760px){
+ body.phone-chat-on .side-chat .side-chat-msg .side-chat-file{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px 10px 10px!important;border-radius:22px!important;background:#efefef!important;color:var(--ph-ink)!important;border:0!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat .side-chat-msg.mine .side-chat-file{background:var(--ph-blue)!important;color:#fff!important}
+ body.phone-chat-on .side-chat .side-chat-file .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff!important;color:var(--ph-ink)!important}
+ body.phone-chat-on .side-chat .side-chat-msg.mine .side-chat-file .ico{background:rgba(255,255,255,.22)!important;color:#fff!important}
+ body.phone-chat-on .side-chat .side-chat-file strong{font-size:15px!important;line-height:20px!important;color:inherit!important}
+ body.phone-chat-on .side-chat .side-chat-file small{font-size:13px!important;line-height:18px!important;color:inherit!important;opacity:.75}
+ body.phone-chat-on .side-chat .side-chat-msg .side-chat-bubble:has(>.side-chat-file){background:transparent!important;padding:0!important}
+ body.phone-chat-on .side-chat .side-chat-av.s{font-size:13px!important}
+ body.phone-chat-on .side-chat .side-chat-note{font-size:13px!important;line-height:18px!important}
+ /* emoji picker */
+ body.phone-chat-on .chat-emoji-panel{left:8px!important;right:8px!important;width:auto!important;border-radius:16px!important;padding:8px 12px 12px!important}
+ body.phone-chat-on .chat-emoji-panel>header{min-height:44px;display:flex;align-items:center;justify-content:space-between}
+ body.phone-chat-on .chat-emoji-panel>header strong{font-size:17px!important;line-height:22px!important;font-weight:600!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-close{width:44px!important;height:44px!important;margin-right:-10px;font-size:24px!important;line-height:1!important;display:grid;place-items:center}
+ body.phone-chat-on .chat-emoji-panel .emoji-search{height:36px!important;min-height:36px!important;border:0!important;border-radius:10px!important;background:#efefef!important;font-size:17px!important;padding:0 12px!important;box-shadow:none!important;outline:none!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-categories{gap:0!important;justify-content:space-between}
+ body.phone-chat-on .chat-emoji-panel .emoji-category{width:44px!important;min-width:44px!important;height:44px!important;display:grid!important;place-items:center;padding:0!important;border-radius:10px!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-results{font-size:13px!important;line-height:18px!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))!important;gap:0!important}
+ body.phone-chat-on .chat-emoji-panel .emoji-item{width:auto!important;height:44px!important;min-height:44px!important;display:grid!important;place-items:center;padding:0!important}
+ /* GIF picker */
+ body.phone-chat-on .side-chat-gifs{border-radius:16px!important}
+ body.phone-chat-on .side-chat-gifs>header{gap:8px!important;align-items:center;padding:8px 8px 8px 12px!important}
+ body.phone-chat-on .side-chat-gifs>header input{height:36px!important;min-height:36px!important;border:0!important;border-radius:10px!important;background:#efefef!important;font-size:17px!important;padding:0 12px!important;box-shadow:none!important;outline:none!important}
+ body.phone-chat-on .side-chat-gifs>header .side-chat-icon{width:44px!important;height:44px!important;background:none!important;box-shadow:none!important}
+ body.phone-chat-on .side-chat-gifs>footer{min-height:44px;align-items:center;padding:0 12px!important}
+ body.phone-chat-on .side-chat-gifs>footer button{min-height:44px!important;font-size:15px!important}
+ body.phone-chat-on .side-chat-gifs>footer span{font-size:13px!important}
+ body.phone-chat-on .side-chat-gifs :is(p,.side-chat-gif-empty){font-size:15px!important;line-height:20px!important}
+}
+@media (max-width:760px){
+ /* the page ends at the tab bar: no empty grey strip to scroll into under short pages */
+ :root body.has-phone-bar .os-shell{min-height:0!important;height:auto!important}
+ :root body.has-phone-bar{background:var(--ph-page)!important}
+}
+@media (max-width:760px){
+ /* home: greeting at the top, shortcuts under it, the writing box at the bottom (no empty middle) */
+ :root body.has-phone-bar .ai-home:not([hidden]){display:flex!important;flex-direction:column!important;gap:16px!important;height:100%!important;padding:24px var(--ph-edge) 16px!important;box-sizing:border-box}
+ :root body.has-phone-bar .ai-home>:is(.rise-home-face,.ai-welcome,.home-quick-actions,.ai-composer,.ai-status){position:static!important;inset:auto!important;transform:none!important;margin:0!important;width:auto!important}
+ :root body.has-phone-bar .ai-home>.rise-home-face{display:none!important}
+ :root body.has-phone-bar .ai-home>.ai-welcome{order:1;padding:0!important;text-align:left!important}
+ :root body.has-phone-bar .ai-home .ai-welcome h1{font-size:28px!important;line-height:34px!important;letter-spacing:-.4px!important;margin:0 0 4px!important;text-align:left!important}
+ :root body.has-phone-bar .ai-home .ai-welcome p{font-size:15px!important;line-height:20px!important;text-align:left!important;margin:0!important}
+ :root body.has-phone-bar .ai-home>.home-quick-actions{order:2}
+ :root body.has-phone-bar .ai-home>.ai-status{order:3}
+ :root body.has-phone-bar .ai-home>.ai-composer{order:4;margin-top:auto!important;min-height:44px;border-radius:22px!important;background:#fff!important;box-shadow:none!important;border:1px solid var(--ph-field)!important}
+ :root body.has-phone-bar .ai-home .ai-composer button[type=submit],:root body.has-phone-bar .ai-home .ai-composer>button:last-child{width:36px!important;height:36px!important;min-width:36px}
+ /* list rows (customers): 44px photo, 17px name, 15px details */
+ :root body.has-phone-bar .crm-row{min-height:72px;gap:12px!important;padding:12px 0!important;align-items:center!important}
+ :root body.has-phone-bar .crm-row .crm-avatar{width:44px!important;height:44px!important;min-width:44px;font-size:17px!important}
+ :root body.has-phone-bar .crm-row .crm-copy strong{font-size:17px!important;line-height:22px!important;font-weight:600!important}
+ :root body.has-phone-bar .crm-row .crm-copy>span{font-size:15px!important;line-height:20px!important}
+}
+@media (max-width:760px){
+ :root body.has-phone-bar .crm-row .crm-avatar{border-radius:50%!important}
+ :root body.has-phone-bar .planner-attention>button{min-height:44px!important;font-size:15px!important;line-height:20px!important;border-radius:12px!important}
+ :root body.has-phone-bar .planner-attention>button b{font-size:13px!important}
+}
+@media (max-width:760px){
+ /* teacher: today's lessons stay under the home page (page scrolls to them); no empty strip below */
+ :root body.teacher-page.has-phone-bar .teacher-shell{min-height:0!important;height:auto!important}
+ :root body.teacher-page.has-phone-bar:not(.phone-chat-on) .teacher-right{padding:0 var(--ph-edge) 16px!important;background:var(--ph-page)}
+ :root body.teacher-page.has-phone-bar .teacher-right>.teacher-day{border-radius:16px!important;background:#fff!important;border:1px solid var(--ph-line)!important;box-shadow:none!important;padding:16px!important;backdrop-filter:none!important}
+ :root body.teacher-page.has-phone-bar .teacher-day :is(h2,h3,header strong){font-size:20px!important;line-height:25px!important}
+}
+@media (max-width:760px){
+ /* teacher home: the page grows with its content so today's lessons follow right after the writing box */
+ :root body.teacher-page.has-phone-bar .teacher-main:has(.ai-home:not([hidden])){height:auto!important;min-height:0!important}
+ :root body.teacher-page.has-phone-bar .teacher-main:has(.ai-home:not([hidden])) :is(.ai-home,.hub-view,.browser-stage,.work-hub,.teacher-main>div){height:auto!important;min-height:0!important}
+ :root body.teacher-page.has-phone-bar .teacher-main .ai-home>.ai-composer{margin-top:8px!important}
+}
+@media (max-width:760px){
+ /* keyboard open (iPhone): the full-screen chat fits the visible area so the writing box sits right above the keyboard */
+ body.phone-chat-on .side-chat{top:var(--ph-vv-top,0px)!important;bottom:auto!important;height:var(--ph-vv-h,100dvh)!important}
+ body.ph-kb-open.phone-chat-on .side-chat .side-chat-compose{padding-bottom:8px!important}
+ /* typing on a page: the tab bar steps aside instead of floating over the keyboard */
+ body.ph-kb-open .phone-bar{display:none!important}
+ /* landscape / rounded corners: nothing under the camera notch at the sides */
+ body .phone-top{padding-left:max(var(--ph-edge),env(safe-area-inset-left,0px))!important;padding-right:max(8px,env(safe-area-inset-right,0px))!important}
+ body .phone-bar{padding-left:env(safe-area-inset-left,0px)!important;padding-right:env(safe-area-inset-right,0px)!important}
+}
+@media (max-width:760px){
+ /* replying to a message: the bar above the writing box, readable sizes */
+ body.phone-chat-on .side-chat-replying{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 4px 6px 16px!important;border-top:.5px solid var(--ph-line);background:#fff!important}
+ body.phone-chat-on .side-chat-replying[hidden]{display:none!important}
+ body.phone-chat-on .side-chat-replying small{display:flex;align-items:center;gap:4px;font-size:13px!important;line-height:18px!important;font-weight:600!important;color:var(--ph-ink)!important}
+ body.phone-chat-on .side-chat-replying small svg{width:14px;height:14px}
+ body.phone-chat-on .side-chat-replying .q{font-size:15px!important;line-height:20px!important;color:var(--ph-ink2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ body.phone-chat-on .side-chat-replying .side-chat-copy{flex:1;min-width:0}
+}
+
+/* ===== Windows and forms on phones: every dialog is one bottom sheet, with the same sizes as the pages ===== */
+@media (max-width:760px){
+ :root body.has-phone-bar>dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg){position:fixed;inset:auto 0 0 0;width:100%;max-width:none;max-height:calc(var(--ph-vv-h,100dvh) - var(--ph-safe-t) - 24px);margin:0;box-sizing:border-box;padding:20px var(--ph-edge) calc(20px + var(--ph-safe-b));border-radius:16px 16px 0 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+ :root body.has-phone-bar.ph-kb-open>dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg){bottom:var(--ph-kb,0px);padding-bottom:20px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) h2{font-size:20px;line-height:28px;padding-right:48px;margin-bottom:4px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(p,label,.crm-dialog-meta){font-size:15px;line-height:20px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(small,em,label>span,legend,.crm-event-meta,.crm-error){font-size:13px;line-height:18px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea){font-size:17px;line-height:22px;min-height:48px;padding:12px;border-radius:12px;box-sizing:border-box;width:100%}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) textarea{min-height:96px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(button,a.crm-secondary){min-height:44px;font-size:15px;line-height:20px;border-radius:12px;box-sizing:border-box}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(.save-button,.dialog-submit,.registration-submit,button[type=submit]){min-height:50px;font-size:17px;line-height:22px;font-weight:600;border-radius:12px;width:100%}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg) :is(.dialog-close,.planner-close,.role-dialog-close,.chat-manage-close,button[aria-label="Хаах"]){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:7px!important;box-sizing:border-box;background:var(--action-red,#ff3b30) content-box!important;border-radius:50%!important;box-shadow:none!important}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg)>.dialog-close{position:absolute;top:12px;right:9px}
+ :root body.has-phone-bar .leave-form :is(label,.leave-duration>span){font-size:15px;line-height:20px}
+ :root body.has-phone-bar .leave-form .leave-save{min-height:50px;font-size:17px;line-height:22px;border-radius:12px}
+ :root body.has-phone-bar .students-filter-popover button{min-height:44px;font-size:17px;line-height:22px}
+ :root body.has-phone-bar .goal-bonus :is(.bonus-head>span,small){font-size:13px;line-height:18px}
+ :root body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,[id^=rise-],#dlg)>form{margin-top:12px}
+ :root body.has-phone-bar dialog:is(.crm-dialog,#certificate-dialog,#certificate-payment-dialog,#graduation-dialog,#goal-dialog,#task-dialog) :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea){border:1px solid var(--ph-field);background-color:#fff}
+ :root body.has-phone-bar .planner-dialog div>span{font-size:13px;line-height:18px}
+ :root body.has-phone-bar #attendance-popover :is(.leave-panel,.leave-form,section) p{font-size:13px;line-height:18px}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-people{max-height:none;margin:0;padding:0}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-person{min-height:56px;gap:12px;padding:6px 0;font-size:15px!important;line-height:20px}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-person>input{width:24px!important;height:24px;order:3;margin-left:auto!important}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-search{margin:4px 0 8px!important;height:44px!important}
+ :root body.has-phone-bar .side-chat-dialog .side-chat-search input{height:44px!important;min-height:44px;border:0;background:none}
+ :root body.has-phone-bar #attendance-popover header p{font-size:13px;line-height:18px}
+}
+
+/* ===== Lists with content: files, attendance office, teacher pages ===== */
+@media (max-width:760px){
+ :root body.has-phone-bar .library-file{min-height:64px;gap:12px;padding:10px 8px 10px 12px;border:1px solid var(--ph-line);border-radius:12px;background:#fff}
+ :root body.has-phone-bar .library-file-copy strong{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .library-file-copy span{font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .library-file .library-download{width:44px!important;height:44px!important;min-width:44px;min-height:44px;border-radius:50%}
+ :root body.has-phone-bar .library-file .library-download+.library-download{margin-left:-8px}
+ :root body.has-phone-bar .att-page :is(.att-hint,.att-office p,.att-office li,.att-office li small,.att-office li label,.att-who i){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar #attendance-leave-view p{font-size:13px;line-height:18px}
+ :root body.teacher-page.has-phone-bar{background:var(--ph-page)!important}
+ html:has(>body.teacher-page.has-phone-bar){background:var(--ph-bg)!important}
+ :root body.teacher-page.has-phone-bar :is(.teacher-schedule-item>span,.teacher-schedule-item>small,.teacher-tag,.teacher-sub,.teacher-person small,.teacher-avatar,.teacher-course-cover>span,.teacher-course-meta>span,.teacher-main footer>span,.teacher-bubble small,.teacher-bubble-delete,.teacher-table td,.teacher-chat-group-title){font-size:13px!important;line-height:18px!important}
+ :root body.teacher-page.has-phone-bar :is(.teacher-schedule-item>strong,.teacher-person strong,.teacher-course-copy p,.teacher-course-link,.teacher-course-link>span){font-size:15px!important;line-height:20px!important}
+ :root body.teacher-page.has-phone-bar :is(.teacher-main,#teacher-dialog) .teacher-segment{border-radius:12px;padding:2px}
+ :root body.teacher-page.has-phone-bar :is(.teacher-main,#teacher-dialog) .teacher-segment button{min-height:44px;font-size:15px!important;line-height:20px;padding:0 14px;border-radius:10px}
+ :root body.teacher-page.has-phone-bar :is(.teacher-main,#teacher-dialog) .teacher-button{min-height:44px;font-size:15px!important;line-height:20px;border-radius:12px}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-table button{min-height:44px;font-size:15px}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-input{min-height:44px;border-radius:12px}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-chat-search{height:44px;padding:0 12px;border-radius:12px}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-chat-search input{height:44px;min-height:44px}
+ :root body.teacher-page.has-phone-bar .teacher-avatar{width:44px;height:44px;flex:none}
+ :root body.teacher-page.has-phone-bar .teacher-bubble-delete{display:inline-block;min-height:44px;padding:13px 4px!important;margin:-13px 0}
+ :root body.teacher-page.has-phone-bar .teacher-preview-copy>a{display:inline-flex;align-items:center;min-height:44px}
+ :root body.teacher-page.has-phone-bar #teacher-dialog>header{align-items:center;margin-bottom:12px}
+ :root body.teacher-page.has-phone-bar #teacher-dialog>header h2{margin:0}
+ :root body.teacher-page.has-phone-bar #teacher-dialog :is(h3,.teacher-form-title){font-size:17px;line-height:22px}
+ :root body.teacher-page.has-phone-bar #teacher-dialog .teacher-roll li{min-height:56px;padding:6px 8px 6px 12px;border-radius:12px}
+ :root body.teacher-page.has-phone-bar #teacher-dialog .teacher-roll .teacher-segment button{padding:0 12px;width:auto}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-back{min-height:44px;font-size:15px!important;line-height:20px;padding:0 8px 0 0}
+ :root body.teacher-page.has-phone-bar #teacher-content :is(p,.teacher-chat small,span>small){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .library-categories.crm-views button{flex:1 1 auto;padding:0 8px!important}
+ :root body.has-phone-bar .crm-table-wrap :is(th,td,th>button,td>strong,button>span){font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .crm-grid-wrap td{height:48px;padding-top:0;padding-bottom:0}
+ :root body.has-phone-bar .crm-table-wrap th>button{min-height:44px;min-width:44px;font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .crm-board-wrap header>h3,:root body.has-phone-bar .crm-lead-card>strong{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .crm-board-wrap :is(header>b,.crm-lead-card>span,.crm-lead-foot>span,.crm-lead-foot>i,.crm-col-empty,.crm-col-sum){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .crm-stats :is(.crm-scope,.crm-kpi>span,.crm-kpi>small,.crm-delta>span,.crm-legend>span,summary,th,td,.crm-card-head>span,.crm-funnel-label,.crm-funnel-row b,.crm-funnel-row small,.crm-note,.crm-none,.crm-col-bar>b,.crm-col-bar>small,.crm-hbar2>span,.crm-hbar2>b,.crm-hbar2>small,.crm-heat>small,.crm-heat-key>span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .crm-stats summary{min-height:44px;display:flex;align-items:center}
+ :root body.has-phone-bar :is(.goal-today-reference,.goal-task-record>span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .goal-task-record>strong{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .notif-expanded button{min-height:44px;font-size:15px}
+ :root body.has-phone-bar .planner-dialog .planner-task-kind,:root body.has-phone-bar .planner-dialog time{font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .students-toolbar>.students-clear{grid-row:5!important;justify-self:end}
+ :root body.has-phone-bar .students-roster>.students-card{margin:0!important;width:100%}
+ :root body.has-phone-bar .students-panels{padding:0 0 16px!important}
+ :root body.has-phone-bar .students-card .students-card-name strong{font-size:17px!important;line-height:22px!important}
+ :root body.has-phone-bar :is(.students-card,.students-panels,#students-record-dialog) :is(.students-tags>span,.student-eyebrow,.student-eyebrow>span,.student-course-percent,.student-course-dates,.student-wallet-tab>span,.student-wallet-label,.student-wallet-caption,.student-payment-footer>span,.student-payment-history span,.student-payment-history time,.student-payment-history small,.student-history-total>span,.student-deadline-summary span,.student-deadline-summary small,.student-deadline-summary button,.student-deadline-date strong,.student-deadline-fill>span,.student-deadline-range>span,.student-certificate-status-box span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) :is(.student-card-heading>span,.student-wallet-tab>strong,.student-history-button,.student-certificate-choose,.student-payment-history strong,.student-history-total>strong){font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) :is(.student-photo-button,.student-wallet-return){min-width:44px;min-height:44px}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) .student-history-button{min-height:44px}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) .student-certificate-choose{min-height:50px;border-radius:12px;font-size:17px!important;line-height:22px!important}
+ :root body.has-phone-bar .toast{font-size:15px;line-height:20px}
+ :root body.has-phone-bar :is(.students-panels,#students-record-dialog) .student-certificate-action .student-certificate-choose{height:auto!important;min-height:50px!important;max-height:none!important}
+ :root body.has-phone-bar .role-manager-option>i{font-size:13px!important}
+ :root body.has-phone-bar .role-manager-search input{min-height:44px}
+ :root body.has-phone-bar .goal-bonus :is(.bonus-people>span,.bonus-people b),:root body.has-phone-bar [class*=gms-] :is(small,p,p>b,div>span){font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar .gms-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ :root body.has-phone-bar .gms-actions>.gms-primary{grid-column:1/-1}
+ :root body.has-phone-bar .gms-actions>button{min-height:44px!important;width:auto;font-size:15px!important;line-height:20px!important;border-radius:12px}
+ :root body.has-phone-bar #hub-students.student-cards-layout #certificate-order.student-certificate-choose,:root body.has-phone-bar #students-record-dialog #certificate-order.student-certificate-choose{min-height:50px;font-size:17px;line-height:22px}
+ :root body.has-phone-bar .director-segmented button{min-height:44px;font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .director-leave-actions button{min-height:44px;font-size:15px!important;line-height:20px!important;border-radius:12px}
+ :root body.has-phone-bar :is([class*=leadership],.leave-status,.director-leave-queue) :is(small,span:not(:has(strong)),time),:root body.has-phone-bar .leave-status,:root body.has-phone-bar .leadership-kicker{font-size:13px!important;line-height:18px!important}
+ :root body.has-phone-bar [class*=leadership] span>strong{font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .director-back{min-height:44px;font-size:15px}
+ :root body.has-phone-bar .class-back{min-height:44px;font-size:15px!important;line-height:20px!important}
+ :root body.has-phone-bar .crm-table-wrap tr[data-member]{padding:12px 0!important}
+ :root body.has-phone-bar .crm-table-wrap tr[data-member] td{height:auto}
+ :root body.has-phone-bar dialog li>:is(span,b){font-size:13px;line-height:18px}
+ :root body.has-phone-bar dialog .crm-form h3,:root body.has-phone-bar dialog section>h3{font-size:17px;line-height:22px}
+ :root body.has-phone-bar #hub-team.team-workspace{padding:16px var(--ph-edge) 24px!important}
+ :root body.has-phone-bar #hub-team input{min-height:44px;border-radius:12px}
+ :root body.has-phone-bar [class*=director-manager] div>span{font-size:13px!important;line-height:18px!important}
+}
+
+/* ===== With the clear-surface redesign (rise-ui.css, 2026-12-22): rows are bordered cards, search boxes are white with a line,
+   and the person/branch picker of leaders has its own row above the page instead of lying over it ===== */
+@media (max-width:760px){
+ :root body.has-phone-bar .students-toolbar.students-toolbar,:root body.has-phone-bar #hub-students .students-toolbar{background:none!important;border:0!important}
+ :root body.has-phone-bar .crm-row.crm-row{padding:12px!important}
+ :root body.has-phone-bar :is(#hub-goals-design,#hub-students)>.role-owner-picker{position:relative!important;inset:auto!important;z-index:6;order:-1;grid-column:1/-1;display:flex;width:100%;margin:0 0 12px!important;padding:0!important}
+ :root body.has-phone-bar #hub-goals-design>.role-owner-picker{margin:0!important}
+ :root body.has-phone-bar .role-owner-picker .role-manager-control.role-manager-control{width:100%!important;max-width:none!important;margin:0!important}
+ :root body.has-phone-bar .role-owner-picker .role-manager-trigger{width:100%!important;min-height:56px!important;border-radius:12px!important}
+ :root body.teacher-page.has-phone-bar .teacher-main :is(.teacher-input,.teacher-chat-search),:root body.has-phone-bar #hub-team input{background:#fff!important;border:1px solid var(--ph-field)!important}
+ :root body.has-phone-bar #hub-goals-design.has-owner-picker>.role-owner-picker{grid-row:1!important}
+ :root body.has-phone-bar #hub-goals-design.has-owner-picker>.goal-periods{grid-row:2!important}
+ :root body.has-phone-bar #hub-goals-design.has-owner-picker>.goal-chart-panel{grid-row:3!important}
+ :root body.has-phone-bar #hub-goals-design.has-owner-picker>.goal-details{grid-row:4!important}
+ :root body.has-phone-bar #hub-students#hub-students.student-workspace{padding:16px var(--ph-edge) 24px!important}
+ :root body.has-phone-bar.phone-chat-on .side-chat{border:0!important}
+ /* on the grey page the switch tracks need a darker grey, or only the chosen button can be seen */
+ :root body.has-phone-bar :is(.library-categories,.notification-center-tabs,.team-rank-tabs,.planner-filters,.att-pills){background:var(--ph-line)!important}
+ /* list rows: exactly on the 16px edge, the status under the name */
+ :root body.has-phone-bar .library-results{margin-left:-2px!important;margin-right:-2px!important}
+ :root body.has-phone-bar .crm-row .crm-status{margin-left:56px}
+ /* notifications: every row is a white card, like the other lists */
+ :root body.has-phone-bar .notification-center-list{padding:12px 0!important}
+ :root body.has-phone-bar .notif-entry{margin:0 0 8px!important;padding:0 12px!important;border:1px solid var(--ph-line)!important;border-radius:12px!important;background:#fff!important}
+ :root body.has-phone-bar .notif-row.notif-row{padding:12px 0!important;border:0!important}
+ :root body.has-phone-bar .notif-entry-icon{background:var(--ph-fill)!important}
+ :root body.has-phone-bar .notification-center-close{margin:-8px 0!important}
+ /* a filter on the page made the notification window start 52px too low on the teacher pages */
+ :root body.teacher-page.has-phone-bar .teacher-main{filter:none!important}
+ :root body.has-phone-bar #overview .work-hub[data-section=ranking] #hub-ranking.team-champions.team-champions{background:var(--ph-page)!important;border:0!important}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-assignment{border:1px solid var(--ph-line)!important}
+ :root body.teacher-page.has-phone-bar .teacher-main .teacher-button:not(.teacher-dark){border:1px solid var(--ph-line)!important}
+ :root body.has-phone-bar .director-segmented{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:2px!important;gap:2px!important;border-radius:12px!important;background:var(--ph-line)!important}
+ :root body.has-phone-bar .director-segmented button{flex:0 0 auto!important;width:auto!important;padding:0 14px!important;white-space:nowrap;border-radius:10px!important;color:var(--ui-label,#1d1d1f)!important}
+ :root body.has-phone-bar .team-rank-none{background:#fff!important;border-color:var(--ph-line)!important}
+}
+
+/* ===== With the look of 2026-12-23 (rise-look.css). That file sets the colours and shapes with a very strong selector; this block keeps
+   the phone sizes over it: 44px to tap, 13px and up to read, 16px and up to type, pages edge to edge on one page colour ===== */
+@media (max-width:760px){
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.crm-home,.file-home,.ai-home,.notification-center,#hub-ranking,.att-page,.planner-root,.leadership-home,.center-page,.class-home,.teacher-main,.teacher-right){background:var(--lk-page)!important;border-radius:0!important}
+ /* tabs keep their 36px pill, the finger gets 44px */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-categories,.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs,.director-segmented,.teacher-segment)>button{height:44px!important;min-height:44px!important;border:solid transparent!important;border-width:4px 0!important;background-clip:padding-box!important;box-sizing:border-box!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-toolbar~.library-categories,.planner-filters,.att-row .att-pills,.crm-stats-bar .library-categories,.lk-list .library-categories:not(.crm-views))>button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--lk-line)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-header .library-upload,.planner-heading .planner-primary,.class-notice .library-upload){height:44px!important;min-height:44px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .planner-range .planner-arrow{width:44px!important;height:44px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-search,.students-query,.role-directory-search,.teacher-chat-search,.side-chat-dialog) input{font-size:16px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .teacher-table td>button{height:44px!important;min-height:44px!important}
+ /* round close buttons: 36px circle inside a 44px target */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]) button:is(.dialog-close,[aria-label="Хаах"],.role-dialog-close,.teacher-close,.planner-close,.chat-manage-close),.notification-center-close){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border:4px solid transparent!important;border-radius:50%!important;padding:0!important;background-clip:padding-box!important;box-sizing:border-box!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .notification-center-close{margin:-8px -4px -8px 0!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar dialog .crm-add{height:44px!important;min-height:44px!important}
+ /* small text */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.lk-sum .lk-figs small,.lk-sum .lk-bars small,.lk-detail .lk-steps li,.planner-task .planner-task-kind,.crm-stats>.crm-kpis .crm-kpi small){font-size:13px!important;line-height:18px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.lk-sum .lk-bars small,.lk-detail .lk-steps li){letter-spacing:-.03em!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-count{font-size:13px!important}
+ /* bottom bar: the own photo gets a purple ring, not a pill behind it; stories in the same purple */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-bar button[aria-current=page] .phone-icon.is-face{background:none!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-bar button[aria-current=page] .phone-icon.is-face img{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--lk-acc)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-stories .phone-ring{background:var(--lk-acc)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-stories .is-seen .phone-ring{background:var(--lk-line)!important}
+ /* full-screen forms: clear of the status bar and the home line, and as tall as what the keyboard leaves */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]):has(.form-part,.lk-detail):not(.home-docked){bottom:auto!important;height:var(--ph-vv-h,100dvh)!important;padding-top:var(--ph-safe-t)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]):has(.form-part,.lk-detail):not(.home-docked)>.dialog-close{top:calc(14px + var(--ph-safe-t))!important;right:auto!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar:not(.ph-kb-open) dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]) form:has(.form-part) .save-button{bottom:calc(16px + var(--ph-safe-b))!important;margin-bottom:calc(16px + var(--ph-safe-b))!important}
+ /* round faces stay round, initials readable */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .planner-detail-person .planner-avatar{flex:none!important;width:42px!important;height:42px!important;min-width:42px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .crm-owner.lk-face{font-size:13px!important;letter-spacing:-.02em}
+ /* home on a short phone scrolls instead of cutting its last card */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .ai-home:not([hidden]){overflow-y:auto!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .ai-home>:is(.ai-welcome,.home-quick-actions,.ai-composer){flex-shrink:0!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]) input[type=file]{font-size:16px!important}
+ /* tinted blocks keep a visible edge; weak grey text in the shared grey */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.planner-task.is-assigned,.student-course-item,.student-certificate-status-box,.leave-duration){box-shadow:inset 0 0 0 1px var(--lk-line)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-file-copy>span,.teacher-assignment>footer,.teacher-assignment>footer span,.leave-form p,.leave-form>small){color:var(--lk-mute)!important}
+ /* one left and right edge (16) on every page; no empty band above the first control */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .crm-home:not([hidden]){padding:16px var(--ph-edge) 24px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .student-workspace.has-owner-picker.viewing-team-students{padding-top:16px!important}
+ /* a list to choose from shows its arrow, 44px high with the words in the middle */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-toolbar select,.att-page select,select.teacher-input){height:44px!important;min-height:44px!important;padding:0 34px 0 14px!important;line-height:22px!important;font-size:16px!important;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e2132' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px 16px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .library-search input::placeholder{text-overflow:ellipsis}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-empty .att-btn{font-size:15px!important;white-space:nowrap!important;padding:0 16px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-empty{background:#fff!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.att-empty span,.att-leave p,.att-leave small,.teacher-schedule-item>span,.teacher-schedule-item>small){color:var(--lk-mute)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-leave:has(>.att-empty){padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-leave>.att-empty{padding:24px 16px!important;border:1px solid var(--lk-soft)!important;border-radius:18px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-empty .att-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;width:100%!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-empty .att-actions .att-btn{flex:1 1 auto!important;width:auto!important;max-width:none!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .library-toolbar{flex-wrap:wrap!important;gap:8px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .library-toolbar>:is(select,.library-search){flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0!important}
+ /* chat header: plain icons side by side, as in Instagram; filled circles touch each other there */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar.phone-chat-on .side-chat :is(.side-chat-head button,.side-chat-icon){background:none!important}
+ /* thinner goal ring so that 100% and more fits inside */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .goals-design .goal-periods .goal-ring{display:grid!important;place-items:center!important;padding:0!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .goals-design .goal-periods .goal-ring b{position:static!important;inset:auto!important;margin:0!important;width:44px!important;height:44px!important;letter-spacing:-.03em!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .crm-stats-bar select{height:44px!important;min-height:44px!important;font-size:16px!important}
+ /* the student list ends at the bottom bar, not a strip above it */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar #hub-students .students-roster{height:max(320px,calc(100dvh - 230px - var(--ph-top) - var(--ph-tab) - var(--ph-safe-b) - var(--ph-safe-t)))!important;max-height:none!important}
+}
+@media (max-width:380px){
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .lk-sum .lk-bars small{letter-spacing:-.05em!important;overflow:visible!important;text-overflow:clip!important}
+}

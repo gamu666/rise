@@ -89,3 +89,15 @@
 .login-back{display:block;margin:12px auto 0;border:0;background:none;color:#6c6a75;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .login-error.is-ok{color:#067647;background:#ecfdf3;border-color:#abefc6}
 #forgot label,#lost-phone label{margin-top:16px}
+
+/* Phone sign-in (2026-12-22, same rules as the apps): 17px inputs so phones don't zoom, 44px targets, 13px minimum text */
+@media(max-width:760px){
+ .login-switch button{height:44px;font-size:15px}
+ .login-card .login-form input{height:50px;font-size:17px}
+ .login-card .password-field .password-toggle{width:44px!important;height:44px!important}
+ .login-note span{font-size:13px!important}
+ .login-back{min-height:44px;font-size:15px}
+ .login-note{font-size:13px;line-height:18px}
+ .staff-header .wordmark,.staff-header .staff-public{min-height:44px;display:inline-flex;align-items:center}
+ .login-submit{min-height:50px;font-size:17px}
+}

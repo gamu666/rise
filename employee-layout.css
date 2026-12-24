@@ -321,3 +321,61 @@ button:not(:disabled),a[href],summary,[role=button],[role=tab],[role=option]{cur
 .att-ask h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;color:#18191a}
 .att-ask p{margin:0;color:#4f4a58;font-size:14px;line-height:1.5}
 .att-ask .att-actions{margin-top:6px}
+
+/* 2026-12-21 phone app (employee-phone.js): top bar, story circles, full-screen story cards, own photo on the menu tab.
+   Sizes on a 4/8 px grid: top bar 52, touch targets 44, ring 64 (2 px ring + 2 px gap), labels 12/16. */
+.phone-top,.phone-stories,.phone-story{display:none}
+@media(max-width:760px){
+ .phone-top{position:sticky;top:0;z-index:290;display:flex;align-items:center;justify-content:space-between;height:52px;box-sizing:border-box;padding:0 8px 0 16px;padding-top:env(safe-area-inset-top,0px);height:calc(52px + env(safe-area-inset-top,0px));background:#fffffff5;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ .phone-logo{display:block;height:24px;width:auto}
+ .phone-top-actions{display:flex;gap:4px}
+ .phone-top-actions button{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:22px;background:none;color:#111213;padding:0}
+ .phone-top-actions button[aria-current=page]{background:#f0f1f4}
+ .phone-top-actions svg{width:24px!important;height:24px!important;stroke-width:1.8}
+ .phone-top-actions .phone-count{top:4px;right:4px}
+ .phone-stories:not([hidden]){display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:4px 16px 12px;background:#fff;border-bottom:1px solid #eeeff2}
+ .phone-stories::-webkit-scrollbar{display:none}
+ .phone-stories button{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:68px;padding:0;border:0;background:none;color:#111213;font:500 12px/16px ReferenceInter,Inter,Arial,sans-serif}
+ .phone-stories small{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:#111213!important}
+ .phone-stories .is-seen small{color:#6e7079!important}
+ body.has-phone-bar:has(.phone-top) .workspace>.main-column:not(:has(>.work-hub:is([data-section=students],[data-section=goal]))){height:calc(100dvh - 124px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px))!important}
+ body.has-phone-bar:has(.phone-stories:not([hidden])) .workspace>.main-column:not(:has(>.work-hub:is([data-section=students],[data-section=goal]))){height:calc(100dvh - 225px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px))!important;min-height:480px}
+ body.has-phone-bar.teacher-page:has(.phone-top) .teacher-main[data-view=home] #teacher-content{height:calc(100dvh - 164px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));min-height:480px}
+ body.has-phone-bar.teacher-page:has(.phone-stories:not([hidden])) .teacher-main[data-view=home] #teacher-content{height:calc(100dvh - 265px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));min-height:440px}
+ .phone-icon.is-face{width:28px;height:28px;border-radius:50%}
+ .phone-icon.is-face img{width:28px;height:28px;border-radius:50%;object-fit:cover;display:block}
+ .phone-bar button[aria-current=page] .phone-icon.is-face{background:none;box-shadow:0 0 0 2px #fff,0 0 0 4px #111213}
+ .phone-icon.is-face .phone-dot{top:-2px;right:-2px}
+ .phone-story{position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(8px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));background:#111213;color:#fff;font-family:ReferenceInter,Inter,Arial,sans-serif;animation:phone-story-in .18s ease-out}
+ .phone-story[data-kind=clock]{background:#0b3a8a}
+ .phone-story[data-kind=goal]{background:#064e3b}
+ .phone-story[data-kind=notif]{background:#3b1d6e}
+}
+.phone-ring{position:relative;display:grid;place-items:center;width:64px;height:64px;box-sizing:border-box;padding:2px;border-radius:50%;background:#111213}
+.is-seen .phone-ring{background:#d4d6dc}
+.phone-ring>span{display:grid;place-items:center;width:100%;height:100%;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:#f3f4f6;color:#111213}
+.phone-ring svg{width:24px!important;height:24px!important;stroke-width:1.8}
+.phone-ring.is-small{width:32px;height:32px;padding:1.5px;background:#fff}
+.phone-ring.is-small>span{border-width:1.5px;border-color:#111213}
+.phone-ring.is-small svg{width:16px!important;height:16px!important}
+@keyframes phone-story-in{from{opacity:0;transform:scale(.98)}}
+.phone-story-bars{display:flex;gap:4px;height:2px}
+.phone-story-bars i{flex:1;border-radius:1px;background:#ffffff4d;overflow:hidden;position:relative}
+.phone-story-bars i.is-done{background:#fff}
+.phone-story-bars i.is-now::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left;animation:phone-story-bar 6s linear forwards}
+@keyframes phone-story-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.phone-story header{position:relative;z-index:2;display:flex;align-items:center;gap:8px;height:44px;margin-top:8px}
+.phone-story header strong{flex:1;font-size:15px;font-weight:600;line-height:20px}
+body .phone-story button.phone-story-close{display:grid!important;place-items:center;width:44px!important;height:44px!important;min-width:44px;padding:0!important;border:0!important;border-radius:22px!important;background:none!important;color:#fff!important;transform:none!important}
+body .phone-story .phone-story-close svg{width:24px!important;height:24px!important}
+.phone-story-card{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;width:100%;max-width:480px;margin:0 auto;pointer-events:none}
+.phone-story-card small{font-size:15px;line-height:20px;color:#ffffffcc}
+.phone-story-card p{margin:0;font-size:28px;font-weight:700;line-height:34px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.phone-story-card>span{font-size:17px;line-height:24px;color:#ffffffe6}
+.phone-story-meter{height:8px;margin-top:8px;border-radius:4px;background:#ffffff40;overflow:hidden}
+.phone-story-meter i{display:block;height:100%;border-radius:4px;background:#fff}
+.phone-story-go{pointer-events:auto;align-self:flex-start;height:44px;margin-top:16px;padding:0 20px;border:0;border-radius:22px;background:#fff;color:#111213;font:600 15px/20px ReferenceInter,Inter,Arial,sans-serif}
+.phone-story-tap{position:absolute;top:0;bottom:0;z-index:1;width:35%;padding:0;border:0;background:none}
+.phone-story-tap.is-prev{left:0}.phone-story-tap.is-next{right:0;width:65%}
+.phone-story button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.phone-story-bars i.is-now::after{animation:none;transform:none}.phone-story{animation:none}}

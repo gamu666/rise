@@ -336,7 +336,7 @@
     if (e.target.closest('[data-act=chatmenu]')) openChatMenu();
     if (e.target.closest('[data-act=gphoto]')) gPicker.click();
   });
-  panel.addEventListener('keydown', e => { if (e.key === 'Escape' && reactPicker) { e.preventDefault(); closeReactPicker(); return; } if (e.key === 'Escape' && !thread.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); closeThread(); } });
+  panel.addEventListener('keydown', e => { if (e.defaultPrevented) return; const gb = panel.querySelector('.side-chat-gifs:not([hidden])'); if (e.key === 'Escape' && gb) { e.preventDefault(); gb.querySelector('[data-act=gif-close]')?.click(); return; } if (e.key === 'Escape' && reactPicker) { e.preventDefault(); closeReactPicker(); return; } if (e.key === 'Escape' && !thread.hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); closeThread(); } });
 
   // ───────────── composer
   const drafts = new Map();
@@ -344,7 +344,7 @@
   const staged = [];
   const tray = document.createElement('div'); tray.className = 'side-chat-staged'; tray.hidden = true; tray.setAttribute('aria-label', 'Илгээх гэж буй зураг, файл');
   form.prepend(tray);
-  const grow = () => { input.style.height = '38px'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; };
+  const grow = () => { const min = document.body.classList.contains('phone-chat-on') ? 22 : 38; input.style.height = min + 'px'; input.style.height = Math.min(120, Math.max(min, input.scrollHeight)) + 'px'; }; // phone full-screen chat: one 22px line in a 44px bar
   const typed = () => { const has = !!input.value.trim(), files = staged.length > 0; sendBtn.disabled = !has && !files; form.classList.toggle('typing', has); form.classList.toggle('has-files', files); };
   input.addEventListener('input', () => { grow(); typed(); if (S.open) drafts.set(S.open, input.value); });
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!sendBtn.disabled) form.requestSubmit(); } });

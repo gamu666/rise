@@ -134,6 +134,7 @@ function render() {
   // 2026-12-18: the Чат page shows the dashboards' chat (employee-side-chat.js) full size instead of the older one here
   const chatHost = $('#work-chat-host'), shared = S.route === 'chat' && chatHost && window.RiseSideChat;
   if (chatHost) chatHost.hidden = !shared; $('#view').hidden = !!shared;
+  document.body.dataset.route = S.route; // phone layout per page (work.css)
   renderNav(); if (shared) { if (S.chatOpen && S.conv) RiseSideChat.open(S.conv); } else VIEWS[S.route](); renderRail();
 }
 addEventListener('hashchange', route);
@@ -481,7 +482,7 @@ VIEWS.stats = async () => {
   body.innerHTML = `<div class="grid g4">
       <div class="card kpi"><span>Шинэ харилцагч</span><strong>${T.leads}</strong><small>${T.uncontacted} нь холбогдоогүй хүлээж байна</small></div>
       <div class="card kpi"><span>Элсэлт</span><strong>${T.enrolled}</strong><small>Хөрвөлт ${conv}%</small></div>
-      <div class="card kpi"><span>Орлого (элсэлтээр)</span><strong>${money(T.revenue)}</strong><small>${T.enrolled ? 'Дундаж ' + money(T.revenue / T.enrolled) : 'Элсэлт бүртгэгдээгүй'}</small></div>
+      <div class="card kpi"><span>Орлого (элсэлтээр)</span><strong class="long">${money(T.revenue)}</strong><small>${T.enrolled ? 'Дундаж ' + money(T.revenue / T.enrolled) : 'Элсэлт бүртгэгдээгүй'}</small></div>
       <div class="card kpi"><span>Анхны холбоо</span><strong>${T.avg_contact_hours == null ? '—' : T.avg_contact_hours + ' цаг'}</strong><small>Харилцагчтай холбогдох дундаж хугацаа</small></div></div>
     ${days.length > 1 ? `<div class="card" style="margin-top:16px"><div class="toolbar" style="margin:0 0 6px"><strong>Өдөр тутам</strong><span class="grow"></span><span class="legend"><span><i></i>Харилцагч</span><span><i class="e"></i>Элсэлт</span></span></div>
       <div class="bars pair">${days.map(d => `<div class="b" title="${esc(d.day)}: ${d.leads} харилцагч, ${d.enrolled} элсэлт"><i style="height:${d.leads / maxD * 100}%"></i><i class="e" style="height:${d.enrolled / maxD * 100}%"></i></div>`).join('')}</div>
@@ -500,7 +501,7 @@ VIEWS.stats = async () => {
 
 // ───────────────────────── accounts (general director)
 VIEWS.accounts = async () => {
-  $('#view').innerHTML = `<div class="page-head"><div><h1>Данс</h1><p>Ажилтны нэвтрэх эрх, албан тушаал, нууц үг.</p></div><button class="btn" id="new-acc">${svg('plus')} Данс нээх</button></div><div id="acc-body"><div class="card empty"><div class="spinner" style="margin:auto"></div></div></div>`;
+  $('#view').innerHTML = `<a class="back-link" href="general-director" aria-label="Самбар руу буцах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Самбар</a><div class="page-head"><div><h1>Данс</h1><p>Ажилтны нэвтрэх эрх, албан тушаал, нууц үг.</p></div><button class="btn" id="new-acc">${svg('plus')} Данс нээх</button></div><div id="acc-body"><div class="card empty"><div class="spinner" style="margin:auto"></div></div></div>`;
   $('#new-acc').onclick = () => accountForm();
   const { data, error } = await sb.rpc('admin_accounts');
   const body = $('#acc-body'); if (!body || S.route !== 'accounts') return;

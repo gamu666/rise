@@ -5,6 +5,10 @@ function showError(form,text){const box=form.querySelector('.login-error');box.c
 function busy(form,on){const b=form.querySelector('.login-submit');b.disabled=on;b.dataset.label??=b.textContent;b.textContent=on?'Түр хүлээнэ үү…':b.dataset.label;}
 // Signed-in staff open their own position's dashboard (the established design); the account decides the page.
 let current=null;
+// Phone apps (mobile/): the student app opens this page with ?app=student, the staff app with ?app=staff. The choice is kept
+// on the device, so the app stays a student or staff app after a logout returns here without the parameter.
+const APP=(()=>{const q=new URLSearchParams(location.search).get('app');try{if(q==='student'||q==='staff')localStorage.setItem('rise-app',q);return localStorage.getItem('rise-app')||'';}catch{return q||'';}})();
+function wrongApp(p){if(APP==='student'&&!p.student)return 'Энэ бол сурагчийн апп. Ажилтнууд «RISE Ажилтан» аппаар нэвтэрнэ үү.';if(APP==='staff'&&p.student)return 'Энэ бол ажилтны апп. Сурагчид «THE RISE» аппаар нэвтэрнэ үү.';return '';}
 // "Stay signed in": only on a device where the person ticked it. Without the tick, reopening the browser asks for the sign-in again.
 function keepSet(on){try{if(on)localStorage.setItem('rise-keep','1');else localStorage.removeItem('rise-keep');}catch{}}
 function keepOn(){try{return localStorage.getItem('rise-keep')==='1'}catch{return false}}
@@ -12,7 +16,7 @@ function keepOn(){try{return localStorage.getItem('rise-keep')==='1'}catch{retur
 // Before a dashboard opens, its students and team are loaded into this tab (rise-real.js), so the dashboard draws real
 // rows at once instead of drawing empty and reloading. A slow or failed load waits at most 8 s; the dashboard then loads them itself.
 const prepareReal=p=>!p.student&&p.level>=1&&window.RISE_REAL?Promise.race([RISE_REAL.prepare(p).catch(()=>{}),new Promise(r=>setTimeout(r,8000))]):Promise.resolve();
-async function openApp(p=current){if(p.student){sessionStorage.setItem('rise-demo-name',p.student.name);sessionStorage.setItem('rise-demo-level','student');sessionStorage.setItem('rise-demo-new-login','1');location.replace('student');return;}const pages={0:'teacher',1:'manager',2:'senior-manager',3:'branch-director',4:'general-director'};try{localStorage.setItem('rise-notrack','1')}catch(e){}sessionStorage.setItem('rise-demo-name',p.display_name);if(p.position_title==null)sessionStorage.removeItem('rise-demo-title');else sessionStorage.setItem('rise-demo-title',p.position_title);sessionStorage.setItem('rise-demo-level',String(p.level));sessionStorage.setItem('rise-demo-new-login','1');await prepareReal(p);location.replace((pages[p.level]||'manager')+(/^#open=\w+$/.test(location.hash)?location.hash:''));}
+async function openApp(p=current){const wrong=wrongApp(p);if(wrong){await RISE.signOut();showError(APP==='student'?document.querySelector('#student-login'):staffForm,wrong);document.querySelectorAll('.login-form').forEach(f=>f.hidden=true);(APP==='student'?document.querySelector('#student-login'):staffForm).hidden=false;return;}if(p.student){sessionStorage.setItem('rise-demo-name',p.student.name);sessionStorage.setItem('rise-demo-level','student');sessionStorage.setItem('rise-demo-new-login','1');location.replace('student');return;}const pages={0:'teacher',1:'manager',2:'senior-manager',3:'branch-director',4:'general-director'};try{localStorage.setItem('rise-notrack','1')}catch(e){}sessionStorage.setItem('rise-demo-name',p.display_name);if(p.position_title==null)sessionStorage.removeItem('rise-demo-title');else sessionStorage.setItem('rise-demo-title',p.position_title);sessionStorage.setItem('rise-demo-level',String(p.level));sessionStorage.setItem('rise-demo-new-login','1');await prepareReal(p);location.replace((pages[p.level]||'manager')+(/^#open=\w+$/.test(location.hash)?location.hash:''));}
 // The account itself decides which page opens, whichever tab was used.
 async function enter(form,login,secret){showError(form,'');if(!window.RISE){showError(form,'Систем ачаалагдсангүй. Хуудсаа дахин ачаална уу.');return;}busy(form,true);try{const found=await RISE.enter(login,secret.trim());keepSet(form.elements.keep.checked);if(found.twoStep)showTwoStep(found.twoStep);else await proceed(found);}catch(err){showError(form,RISE.message(err));}finally{busy(form,false);}}
 async function proceed(found){current=found.staff||found;if((found.staff||found.student).must_change_password){document.querySelectorAll('.login-form').forEach(f=>f.hidden=true);firstForm.hidden=false;firstForm.querySelector('input').focus();}else await openApp();}
@@ -92,7 +96,8 @@ function blink(){
 blinkTimer=setTimeout(blink,2600);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(blinkTimer);cancelAnimationFrame(frame);frame=0}else{blinkTimer=setTimeout(blink,2600);wake()}});
 reducedMotion.addEventListener('change',wake);
-if(location.hash==='#student')setRole('student',false);
+if(APP){document.documentElement.dataset.app=APP;document.querySelector('.login-switch').hidden=true;document.querySelector('.staff-public')?.setAttribute('hidden','');keepSet(true);document.querySelectorAll('input[name=keep]').forEach(c=>c.checked=true);setRole(APP==='student'?'student':'staff',false);}
+else if(location.hash==='#student')setRole('student',false);
 
 // Forgotten password: a code to the account's verified e-mail, then a new password. Leaders still enter the phone code after.
 const forgotForm=document.querySelector('#forgot'),lostForm=document.querySelector('#lost-phone');let forgotStep='login',forgotBack=null;

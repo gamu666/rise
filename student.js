@@ -132,10 +132,44 @@
  // The teacher's announcements for my groups, newest first.
  const noticeRow=n=>'<div class="student-row is-top"><span><strong class="student-notice-text">'+esc(n.text)+'</strong><small>'+esc([n.by,shortDate(n.createdAt),courses.length>1?courseName(n.courseId):''].filter(Boolean).join(' · '))+'</small></span></div>';
  function noticeCard(){const rows=data.notices.slice(0,2);return rows.length?'<section class="student-card student-notice-card"><header class="student-card-head"><h2>Ангийн зар</h2>'+(data.notices.length>2?'<button class="student-text-link" data-notices>Бүгд'+icon('chevron')+'</button>':'')+'</header>'+rows.map(noticeRow).join('')+'</section>':'';}
+ // Phone: a row of round "stories" above the home page — the pattern people know from social apps. Each circle is one
+ // topic (class news, today's class, payment, progress); tapping it plays its cards full screen. A coloured ring = not seen yet.
+ const STORY_SEEN='rise-student-story-v1';
+ function stories(){
+  const out=[],f=finance(),all=schedule(),now=today(),soon=all.filter(s=>s.day>=now).slice(0,3),d=courseDay(courses[0]);
+  if(data.notices.length)out.push({id:'news',label:'Ангийн зар',icon:'bell',stamp:data.notices[0].createdAt,cards:data.notices.slice(0,5).map(n=>({kicker:(n.by||'Багш')+' · '+relative(shortDate(n.createdAt).replace(/\./g,'-')),text:n.text}))});
+  if(soon.length)out.push({id:'class',label:soon[0].day===now?'Өнөөдөр':'Дараагийн',icon:'calendar',stamp:soon.map(s=>s.day+s.time).join(),cards:soon.map(s=>({kicker:relative(s.day)+' · '+WEEKDAYS[utc(s.day).getUTCDay()]+' '+(s.time||''),text:s.title||courseName(s.courseId),sub:[kindOf(s)[0],s.location].filter(Boolean).join(' · ')}))});
+  if(f&&f.due>0)out.push({id:'pay',label:'Төлбөр',icon:'wallet',stamp:String(f.due)+f.dueDate,cards:[{kicker:'Төлбөрийн үлдэгдэл',text:money(f.due),sub:f.dueDate?longDate(f.dueDate)+' хүртэл · '+relative(f.dueDate).toLowerCase():'',action:['payments','Дэлгэрэнгүй']}]});
+  if(d)out.push({id:'path',label:'Миний явц',icon:'cap',stamp:String(d.day),cards:[{kicker:courses[0].name,text:'Сургалтын '+d.day+'-р өдөр',sub:d.total+' өдрөөс '+d.day+' өнгөрлөө',meter:Math.round(d.day/d.total*100),action:['courses','Хичээл үзэх']}]});
+  return out;
+ }
+ function storySeen(){try{return JSON.parse(localStorage.getItem(STORY_SEEN+':'+me.id)||'{}');}catch{return {};}}
+ function storyRow(){const list=stories(),seen=storySeen();if(!list.length)return '';
+  return '<nav class="student-stories" aria-label="Шинэ мэдээ">'+list.map(st=>'<button type="button" data-story="'+st.id+'" class="'+(seen[st.id]===st.stamp?'is-seen':'')+'"><span class="student-story-ring"><span>'+icon(st.icon)+'</span></span><small>'+esc(st.label)+'</small></button>').join('')+'</nav>';}
+ let storyTimer=0;
+ function playStory(id){
+  const list=stories();let si=list.findIndex(st=>st.id===id),ci=0;if(si<0)return;
+  const host=document.createElement('div');host.className='student-story-view';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');document.body.append(host);
+  const close=()=>{clearTimeout(storyTimer);host.remove();removeEventListener('keydown',key);render();};
+  const mark=st=>{const seen=storySeen();seen[st.id]=st.stamp;try{localStorage.setItem(STORY_SEEN+':'+me.id,JSON.stringify(seen));}catch{}};
+  const step=dir=>{const st=list[si];ci+=dir;if(ci<0){if(si>0){si--;ci=list[si].cards.length-1;}else ci=0;}else if(ci>=st.cards.length){si++;ci=0;if(si>=list.length)return close();}show();};
+  const key=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);};addEventListener('keydown',key);
+  function show(){
+   clearTimeout(storyTimer);const st=list[si],c=st.cards[ci];mark(st);host.dataset.kind=st.id;
+   host.innerHTML='<div class="student-story-bars">'+st.cards.map((_,i)=>'<i class="'+(i<ci?'is-done':i===ci?'is-now':'')+'"></i>').join('')+'</div>'
+    +'<header><span class="student-story-ring is-small"><span>'+icon(st.icon)+'</span></span><strong>'+esc(st.label)+'</strong><button type="button" class="student-story-close" aria-label="Хаах">'+icon('close')+'</button></header>'
+    +'<div class="student-story-card"><small>'+esc(c.kicker||'')+'</small><p>'+esc(c.text)+'</p>'+(c.sub?'<span>'+esc(c.sub)+'</span>':'')+(c.meter!=null?meter(c.meter):'')+(c.action?'<button type="button" class="student-button student-primary" data-story-go="'+c.action[0]+'">'+esc(c.action[1])+icon('chevron')+'</button>':'')+'</div>'
+    +'<button type="button" class="student-story-tap is-prev" aria-label="Өмнөх"></button><button type="button" class="student-story-tap is-next" aria-label="Дараах"></button>';
+   host.querySelector('.student-story-close').onclick=close;host.querySelector('.is-prev').onclick=()=>step(-1);host.querySelector('.is-next').onclick=()=>step(1);
+   const go=host.querySelector('[data-story-go]');if(go)go.onclick=()=>{const to=go.dataset.storyGo;close();navigate(to);};
+   storyTimer=setTimeout(()=>step(1),6000);
+  }
+  show();host.querySelector('.student-story-close').focus();
+ }
  const noGroup=()=>'<section class="student-card">'+empty('book','Анги хуваарилаагүй байна','Менежер таныг ангид бүртгэхэд хичээл, хуваарь, төлбөр энд харагдана.')+'</section>';
  function home(){
   if(!courses.length)return noGroup();
-  return certBanner()+'<div class="student-home">'+(document.documentElement.classList.contains('is-ultrawide')
+  return storyRow()+certBanner()+'<div class="student-home">'+(document.documentElement.classList.contains('is-ultrawide')
    ?'<div class="student-home-main">'+scheduleCard()+'</div><div class="student-home-side">'+noticeCard()+statCards()+resumeCard()+'</div><div class="student-home-side">'+journeyCard(courses[0])+'</div></div>'
    :'<div class="student-home-main">'+scheduleCard()+'</div>'+'<div class="student-home-side">'+statCards()+noticeCard()+'</div></div><div class="student-home-wide">'+resumeCard()+journeyCard(courses[0],true)+'</div>')+(courses.length>1?'<header class="student-section-head"><h2>Миний сургалтууд</h2></header><div class="student-course-grid">'+courses.map(courseCard).join('')+'</div>':'');
  }
@@ -244,6 +278,7 @@
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.schedDay){schedDay=b.dataset.schedDay;if(schedDay<schedStart||schedDay>=addDays(schedStart,7))schedStart=schedDay;render();page.querySelector('.student-agenda-head')?.scrollIntoView({block:'nearest'});}
   else if(b.dataset.schedWeek){schedStart=addDays(schedStart,7*Number(b.dataset.schedWeek));const items=schedule().map(s=>s.day).filter(d=>d>=schedStart&&d<addDays(schedStart,7));schedDay=items[0]||schedStart;render();}
+  else if(b.dataset.story)playStory(b.dataset.story);
   else if(b.dataset.nav)navigate(b.dataset.nav);
   else if(b.dataset.course)navigate('courses',b.dataset.course);
   else if(b.dataset.filter){filter=b.dataset.filter;render();}

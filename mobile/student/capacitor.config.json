@@ -1,0 +1,11 @@
+{
+  "appId": "mn.usult.student",
+  "appName": "THE RISE",
+  "webDir": "www",
+  "server": {
+    "url": "https://usult.mn/staff.html?app=student",
+    "errorPath": "error.html",
+    "allowNavigation": ["usult.mn", "www.usult.mn"]
+  },
+  "android": { "backgroundColor": "#ffffff" }
+}

@@ -609,6 +609,7 @@ html:not(#_#_#_#_#_) body #hub-students.director-manager-view{grid-template-rows
 html:not(#_#_#_#_#_) body .director-manager-overview{display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;align-self:stretch!important;box-sizing:border-box!important}
 html:not(#_#_#_#_#_) body .director-manager-overview>.director-manager-income-list{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;padding:1px 8px 24px 1px!important;margin-right:-8px!important}
 html:not(#_#_#_#_#_) body .director-manager-income-list>.director-manager-income-row{flex:0 0 auto!important}
+html:not(#_#_#_#_#_) body .director-manager-income-list>.director-manager-income-row:is(:hover,:active,:focus-visible){transform:none!important;scale:none!important;translate:none!important}
 /* low windows: the left menu scrolls above the profile picture, and a student's cards keep their full height and scroll */
 html:not(#_#_#_#_#_) body :is(nav.framed-rail .figma-menu,.teacher-rail .teacher-nav){bottom:98px!important;height:auto!important;overflow:hidden auto!important;scrollbar-width:none;overscroll-behavior:contain;flex-wrap:nowrap!important}
 html:not(#_#_#_#_#_) body :is(nav.framed-rail .figma-menu,.teacher-rail .teacher-nav)>button{flex:0 0 auto!important}

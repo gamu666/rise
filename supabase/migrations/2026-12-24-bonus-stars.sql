@@ -3,9 +3,9 @@
 -- the end of the year the stars count towards the KPI. A manager's star of a month is the highest one their approved income
 -- of that month reaches (manager-stars.js counts them from the same payments Зорилго shows; nothing is stored per person).
 -- The income and the bonus of each star are data, not code: only the general director sets them, on Манай баг. A rule holds
--- from its month on, so a later change never rewrites the stars of the months before it. No amounts are set here: until the
--- general director saves them nobody has a star and the 2026-12-18 rule (branches.bonus_threshold/bonus_amount) stays on
--- Зорилго; from then on the stars take its place, so one month never shows two bonuses.
+-- from its month on, so a later change never rewrites the stars of the months before it. The owner's first figures
+-- (2026-12-24) are saved at the end, from December 2026. While the table has no rule nobody has a star and the 2026-12-18
+-- rule (branches.bonus_threshold/bonus_amount) stays on Зорилго; the stars take its place, so one month never shows two bonuses.
 -- Run once in the Supabase SQL editor. Safe to run again. The same objects are in schema.sql.
 create table if not exists public.bonus_stars (
   star text not null check (star in ('silver', 'gold', 'diamond', 'rainbow')),
@@ -52,3 +52,10 @@ begin
 end $$;
 revoke execute on function public.set_bonus_stars(date, jsonb) from public, anon;
 grant execute on function public.set_bonus_stars(date, jsonb) to authenticated;
+
+-- The owner's figures (2026-12-24): income of a month -> bonus. Only when no rule is saved yet, so running this file again
+-- never undoes a change made on the page.
+insert into public.bonus_stars (star, from_month, threshold, amount)
+select * from (values ('silver', date '2026-12-01', 6000000, 300000), ('gold', date '2026-12-01', 10000000, 600000),
+                      ('diamond', date '2026-12-01', 15000000, 1200000), ('rainbow', date '2026-12-01', 20000000, 2500000)) v
+where not exists (select 1 from public.bonus_stars);

@@ -141,3 +141,5 @@
 @media(max-width:380px){.student-schedule .student-card-head h2{font-size:15px}.student-week-nav span{font-size:12px;letter-spacing:-.02em}.student-agenda-head h3{font-size:14px}.student-agenda-head span{font-size:13px}}
 /* 2026-12-24: when the lesson ends, under its start */
 .student-agenda-time>small{display:block;font-size:13px;line-height:18px;font-weight:500;color:var(--muted);white-space:nowrap}
+/* a class with several courses has a long name: its exam result goes under it instead of past the edge */
+.student-cert .student-card-head{flex-wrap:wrap}.student-cert .student-card-head h2{min-width:0;overflow-wrap:anywhere}

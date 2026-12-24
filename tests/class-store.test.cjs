@@ -21,6 +21,9 @@ assert.equal(C.hours('09:00:00','11:00:00'),'09:00–11:00');assert.equal(C.hour
 {const fs=require('fs'),path=require('path'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),real=read('rise-real.js'),window={};
 new Function('window',real.slice(real.indexOf('window.RISE_COURSES = {'),real.indexOf('\n};\n')+4))(window);const R=window.RISE_COURSES;
 for(const h of R.hours){for(const c of h.of)assert(R.list.includes(c),c+' is a course');for(const x of h.at){assert(/^\d\d:\d\d-\d\d:\d\d$/.test(x));const [a,b]=x.split('-');assert(a<b);}assert(h.days.every(d=>d>=0&&d<7));}
+// one class can teach several courses: the ХММ set shows by its name and all three share the same hours
+const hmm=R.join(R.sets[0].of);assert.equal(hmm,'Экскаватор оператор + Дамп оператор + Ковш оператор');assert.equal(R.short(hmm),'ХММ (3 сургалт)');assert.equal(R.short(hmm+' + Гагнуур'),'ХММ (3 сургалт) + Гагнуур');assert.equal(R.short('Экскаватор оператор + Дамп оператор'),'Экскаватор оператор + Дамп оператор');
+assert.ok(R.sets[0].of.every(c=>R.list.includes(c)&&R.hoursOf(c)===R.hoursOf(R.sets[0].of[0])));
 assert.deepEqual(R.hoursOf('Маникюр').at,['09:00-11:00','13:00-15:00','16:00-18:00','19:00-21:00']);assert.equal(R.hoursOf('Нярав').at.length,3,'older records without (танхим)');assert.equal(R.hoursOf('Нярав (онлайн)'),null);assert.equal(R.hoursOf('Үсчин').terms.length,2);
 const js=read('manager-classes.js'),line=js.split('\n').find(l=>l.startsWith('    const endOf = ')),endOf=new Function(line+';return endOf')();
 assert.equal(endOf('2026-12-28',{days:14}),'2027-01-10');assert.equal(endOf('2026-12-29',{days:21}),'2027-01-18');assert.equal(endOf('2026-12-28',{months:1}),'2027-01-27');assert.equal(endOf('2027-01-31',{months:1}),'2027-02-27','a short month');

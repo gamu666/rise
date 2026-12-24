@@ -1463,7 +1463,7 @@ end $$;
 create table if not exists public.class_groups (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(btrim(name)) between 1 and 80),
-  course text not null check (char_length(btrim(course)) between 1 and 80),
+  course text not null check (char_length(btrim(course)) between 1 and 400), -- several courses are joined with ' + '
   branch_id smallint not null references public.branches (id),
   teacher_id uuid references public.profiles (id) on delete set null,
   starts date,

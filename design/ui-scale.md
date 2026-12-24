@@ -32,3 +32,4 @@ The owner's words: white on white is not readable; colours must not look machine
 - Money: "18.6 сая₮" when short, never M or K. Goal chart axis "сая" / "мян".
 - Charts: clients #5646ee, enrolments #d23c86 (checked for colour-blind separation), funnel and heat map one purple ramp. Days ahead dashed, zero a thin line.
 - Text keeps at least 4.5:1 contrast.
+- Award stars (`manager-stars.js`, 2026-12-24): own drawing, ten flat facets in two tones per colour, no gradient; four in a row with the year's count under each, beside the name on a wide card and under it on a narrow one.

@@ -2,6 +2,8 @@
 // (Ulaanbaatar time) gets a 600,000₮ bonus. Senior managers and leaders are not part of it, so only level-1 managers count.
 // The amounts live per branch on the server (public.branches.bonus_threshold/bonus_amount,
 // supabase/migrations/2026-12-18-monthly-bonus.sql); until that runs the rule's defaults are used.
+// Since 2026-12-24 the award stars (manager-stars.js) take the place of this one bonus as soon as the general director sets
+// them; the single rule below is drawn only until then, so a month never shows two bonuses.
 // Drawn on Зорилго at the top of the details, under the chart: a manager sees their own progress, a leader sees the selected manager's,
 // or for a whole team/branch who has reached it. Income = the same approved payments Зорилго counts.
 (() => {
@@ -22,7 +24,23 @@
   const ruleOf = branch => rules?.get(branch) || DEFAULT;
   // the team cache (rise-real.js) knows each person's level for a leader looking at one person
   const rankOf = name => { try { return JSON.parse(sessionStorage.getItem(window.RISE_REAL?.TEAM_KEY) || 'null')?.team?.find(m => m.name === name)?.rank; } catch { return undefined; } };
+  // the stars of one person: what this month still needs, and how many of each star the year has given
+  const starPerson = (name, list, steps) => {
+    const got = income(list), now = steps.filter(s => got >= s.threshold).pop(), next = steps.find(s => got < s.threshold), goal = next || now, pct = Math.min(100, Math.round(got / goal.threshold * 100)), n = RISE_STARS.count(list);
+    return `<div class="bonus-head"><span>Сарын од</span><strong>${next ? next.name + ' авахад ' + money(next.threshold - got) + ' дутуу' : now.name + ' авлаа'}</strong></div>
+      <div class="bonus-track" data-near="${near(next ? Math.min(99, pct) : 100)}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(name)} дараагийн од хүрэх явц"><span style="width:${pct}%"></span></div>
+      <small>${esc(name)} · энэ сар ${money(got)}${now ? ' · ' + now.name + ', ' + money(now.amount) + ' урамшуулал' : ''}</small>
+      <div class="star-steps">${steps.map(s => `<div${s === now ? ' class="on"' : ''}>${RISE_STARS.icon(s.key)}<span><b>${s.name}</b><small>Сард ${money(s.threshold)}</small><small>Урамшуулал ${money(s.amount)}</small><small>Энэ онд ${n[s.key]} удаа</small></span></div>`).join('')}</div>`;
+  };
+  const starTeam = (rows, steps) => {
+    const list = rows.filter(m => m.rank === 1).map(m => { const got = income(m.students); return { m, got, now: steps.filter(s => got >= s.threshold).pop(), next: steps.find(s => got < s.threshold) }; }).sort((a, b) => b.got - a.got);
+    if (!list.length) return '';
+    return `<div class="bonus-head"><span>Сарын од <small>энэ сар</small></span><strong>${list.filter(x => x.now).length} / ${list.length} менежер од авсан</strong></div>
+      <div class="bonus-people">${list.map(x => { const pct = x.next ? Math.min(99, Math.round(x.got / x.next.threshold * 100)) : 100; return `<span data-near="${near(pct)}" title="${esc(x.m.name)}: ${money(x.got)}${x.next ? ' · ' + x.next.name + ' хүртэл ' + money(x.next.threshold - x.got) : ''}"><i>${esc(x.m.name)}</i> <b>${x.now ? RISE_STARS.icon(x.now.key) + `<span class="star-said">${x.now.name}</span>` : pct + '%'}</b><u style="--p:${pct}%"></u></span>`; }).join('')}</div>
+      <small>Зураас нь дараагийн од хүртэлх явц. Ахлах менежер, удирдлага хамаарахгүй.</small>`;
+  };
   const person = (name, branch, list) => {
+    const steps = window.RISE_STARS?.ladder() || []; if (steps.length) return starPerson(name, list, steps);
     const r = ruleOf(branch), got = income(list), pct = Math.min(100, Math.round(got / r.threshold * 100)), done = got >= r.threshold;
     return `<div class="bonus-head"><span>Сарын урамшуулал</span><strong>${done ? '🎉 ' + money(r.amount) + ' урамшуулал авлаа' : money(r.amount) + ' авахад ' + money(r.threshold - got) + ' дутуу'}</strong></div>
       <div class="bonus-track" data-near="${near(done ? 100 : Math.min(99, pct))}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(name)} урамшуулалд хүрэх явц"><span style="width:${pct}%"></span></div>
@@ -31,6 +49,7 @@
   // how close to the bonus: reached, almost there (80%+), on the way (40%+), just started, nothing yet
   const near = pct => pct >= 100 ? 'done' : pct >= 80 ? 'close' : pct >= 40 ? 'way' : pct > 0 ? 'start' : 'none';
   const team = rows => {
+    const steps = window.RISE_STARS?.ladder() || []; if (steps.length) return starTeam(rows, steps);
     const list = rows.filter(m => m.rank === 1).map(m => ({ m, r: ruleOf(m.branch), got: income(m.students) })).sort((a, b) => b.got - a.got);
     if (!list.length) return '';
     const reached = list.filter(x => x.got >= x.r.threshold), r = list[0].r;
@@ -55,5 +74,6 @@
   }
   addEventListener('rise-goal-rendered', draw);
   addEventListener('rise-data-change', () => setTimeout(draw));
+  addEventListener('rise-stars', draw);
   load().catch(() => { rules = new Map(); draw(); });
 })();

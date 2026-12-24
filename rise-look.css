@@ -491,3 +491,7 @@ html:not(#_#_#_#_#_) body #hub-students .students-filter-trigger:nth-last-of-typ
 html:not(#_#_#_#_#_) body #hub-students .students-roster>.students-card{margin-left:0!important;margin-right:0!important}
 }
 @media(max-width:380px){html:not(#_#_#_#_#_) body #hub-students .students-filter-trigger{font-size:13px!important;padding:0 10px!important}}
+/* list choosers in the page toolbars keep their arrow, so they do not read as buttons */
+html:not(#_#_#_#_#_) body :is(.library-toolbar,.crm-stats-bar,.att-page) select,html:not(#_#_#_#_#_) body select.teacher-input{appearance:none!important;-webkit-appearance:none!important;padding-right:38px!important;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e2132' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/16px!important;text-overflow:ellipsis}
+html:not(#_#_#_#_#_) body :is(.crm-stats-bar,.att-page) select{height:36px!important;min-height:36px!important;padding-top:0!important;padding-bottom:0!important;padding-left:14px!important;font-size:14px!important;font-weight:500!important}
+@media(min-width:761px){html:not(#_#_#_#_#_) body .library-toolbar:has(>select){grid-template-columns:minmax(0,1fr) max-content!important}html:not(#_#_#_#_#_) body .library-toolbar>select{width:auto!important;max-width:none!important}}

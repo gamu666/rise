@@ -558,4 +558,7 @@
  html:not(#_#_#_#_#_#_) body.has-phone-bar .library-toolbar>:is(select,.library-search){flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0!important}
  /* chat header: plain icons side by side, as in Instagram; filled circles touch each other there */
  html:not(#_#_#_#_#_#_) body.has-phone-bar.phone-chat-on .side-chat :is(.side-chat-head button,.side-chat-icon){background:none!important}
+ /* thinner goal ring so that 100% and more fits inside */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .goals-design .goal-periods .goal-ring{display:grid!important;place-items:center!important;padding:0!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .goals-design .goal-periods .goal-ring b{position:static!important;inset:auto!important;margin:0!important;width:44px!important;height:44px!important;letter-spacing:-.03em!important}
 }

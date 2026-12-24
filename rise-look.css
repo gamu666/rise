@@ -464,3 +464,30 @@ html:not(#_#_#_#_#_) body .lk-sum .lk-bars{gap:8px!important}html:not(#_#_#_#_#_
 html:not(#_#_#_#_#_) body dialog:not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):has(.form-part,.lk-detail):not(.home-docked){position:fixed!important;inset:0!important;box-sizing:border-box!important;width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;border-radius:0!important;--dp:18px}
 html:not(#_#_#_#_#_) body .lk-detail{height:auto!important;min-height:100%!important;border:0!important;border-radius:0!important;padding:18px 0!important}
 }
+
+/* 2026-12-24, second check */
+/* the teacher's bell count sits whole inside its button, in the same red as the other counts */
+html:not(#_#_#_#_#_) body .teacher-nav .teacher-notification-count{transform:none!important;background:#d4213d!important;color:#fff!important;border:0!important;border-radius:999px!important}
+html:not(#_#_#_#_#_) body .teacher-icon-button .teacher-notification-count{background:#d4213d!important;color:#fff!important}
+/* no "0" bubbles in the notifications */
+html:not(#_#_#_#_#_) body .notification-center :is(.notification-center-total,.notif-count).is-zero{display:none!important}
+/* a send button that waits for text is pale, not dark grey */
+html:not(#_#_#_#_#_) body .teacher-message-form>button[type=submit]:disabled{background:var(--lk-soft)!important;color:var(--lk-mute)!important;opacity:1!important}
+/* what lies under the notifications does not shine through at the edges */
+html:not(#_#_#_#_#_) body :is(.main-column:has(>.notification-overlay) .work-hub,.teacher-main:has(>.notification-overlay)>:not(.notification-overlay)){visibility:hidden!important;filter:none!important}
+@media(min-width:761px){
+/* the home cards grow with their text; today's plan starts at the top like the other pages (no notch above it there) */
+html:not(#_#_#_#_#_) body .ai-home .home-quick-actions{align-items:stretch!important}
+html:not(#_#_#_#_#_) body .ai-home .home-quick-actions .home-registration-card{height:auto!important;min-height:132px!important}
+html:not(#_#_#_#_#_) body .main-column>.work-hub[data-section=planner]{padding-top:12px!important;padding-bottom:12px!important}
+html:not(#_#_#_#_#_) body .main-column>.work-hub[data-section=planner] #hub-planner:not([hidden]){display:grid!important;min-height:100%!important}
+html:not(#_#_#_#_#_) body .main-column>.work-hub[data-section=planner] #hub-planner>.planner-root{width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important}
+}
+@media(max-width:760px){
+/* "clear filters" shares the last row with the third filter instead of splitting the filters */
+html:not(#_#_#_#_#_) body #hub-students .students-clear{grid-row:auto!important;grid-column:2!important;order:9!important;justify-self:end!important;align-self:center!important;height:40px!important}
+html:not(#_#_#_#_#_) body .recent-income-all{padding:10px 8px!important;margin:-10px -8px!important}
+html:not(#_#_#_#_#_) body #hub-students .students-filter-trigger:nth-last-of-type(2){grid-column:1!important}
+html:not(#_#_#_#_#_) body #hub-students .students-roster>.students-card{margin-left:0!important;margin-right:0!important}
+}
+@media(max-width:380px){html:not(#_#_#_#_#_) body #hub-students .students-filter-trigger{font-size:13px!important;padding:0 10px!important}}

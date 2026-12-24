@@ -1,0 +1,140 @@
+/* THE RISE — the look the owner chose on 2026-12-23 ("Тоон блок, цайвар жагсаалт") on the student's own pages. Loaded after student.css.
+   Rules: design/ui-scale.md. One navy block with the page's figures, white cards on a light lilac page, one purple for the main
+   button and progress, filled fields, a light round close button. No gradients. The values repeat rise-look.css. */
+:root{
+ --page:#e9e8f5;--bg:#efeef8;--line:#dcdaea;--line-strong:#dcdaea;--ink:#1e2132;--text:#43465c;--muted:#5f6278;
+ --blue:#5646ee;--blue-ink:#4536d6;--blue-soft:#eeecfd;
+ --amber:#0b6aa8;--amber-soft:#e4f1fa;--red:#b3286c;--red-soft:#fbe7f0; /* practice light blue, exam pink: the logo's colours */
+ --danger-ink:#b3261e;--navy:#1e2132;--navy-2:#4a4f73;--on-navy:#b9bbd0;--acc-2:#8b80f8;
+ --radius:22px;--shadow:none;background:var(--page);
+}
+:is(button,a,input,select,textarea):focus-visible{outline-color:var(--blue)}
+
+/* Header: the chosen page is navy, as the chosen view on the staff pages */
+.student-nav button{border-radius:999px}
+.student-nav [aria-current=page]{background:var(--navy);color:#fff}
+.student-icon-button,.student-account-button{border-radius:999px}
+.student-page-head h1{font-size:32px;line-height:38px;letter-spacing:-.03em}
+.student-page-head p{font-size:15px;line-height:20px}
+
+/* Buttons */
+.student-button{min-height:44px;border-radius:999px;padding:0 22px}
+.student-button:not(.student-primary):hover:not(:disabled){background:var(--bg)}
+.student-text-link{border-radius:999px}
+.student-segment{background:none;padding:0;gap:4px}
+.student-segment button{min-height:44px;border-radius:999px;color:var(--muted)}
+.student-segment [aria-pressed=true]{background:var(--navy);color:#fff;box-shadow:none}
+
+/* State labels: a neutral pill with a coloured dot */
+.student-tag,.student-kind{gap:6px;background:var(--bg);color:var(--ink);font-size:13px}
+.student-tag::before,.student-kind::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.student-kind::before{background:var(--k)}
+.student-tag.is-ok{background:var(--bg);color:var(--ink)}.student-tag.is-ok::before{background:var(--ok)}
+.student-tag.is-danger{background:var(--bg);color:var(--ink)}.student-tag.is-danger::before{background:var(--danger)}
+.student-meter{height:8px;background:var(--line)}
+
+/* Navy block with the page's figures: my status on the home and profile pages, the balance on the payments page */
+.student-status,.student-balance{background:var(--navy);border-color:var(--navy);color:#fff}
+.student-status .student-card-head h2{font-size:15px;font-weight:600;letter-spacing:0}
+.student-status li{border-top-color:var(--navy-2)}
+.student-status .student-status-icon,.student-status li.is-alert .student-status-icon{background:#2d3149;color:#fff}
+.student-status-copy small,.student-status-copy>span,.student-status li.is-alert .student-status-copy>span{color:var(--on-navy)}
+.student-status li.is-alert .student-status-copy>span{color:#ffb3d1}
+.student-status-copy strong{font-size:22px;line-height:28px;letter-spacing:-.02em}
+.student-status .student-text-link{color:#c9c4ff}
+.student-status .student-text-link:hover{background:#2d3149}
+:is(.student-status,.student-balance) .student-meter{background:var(--navy-2)}
+:is(.student-status,.student-balance) .student-meter>i{background:var(--acc-2)}
+.student-balance>small,.student-balance p{color:var(--on-navy)}
+.student-balance .student-due{color:#fff}
+.student-balance .student-due.is-alert{color:#ffb3d1}
+.student-balance .student-amount.student-ok{color:#fff}
+:is(.student-status,.student-balance) :focus-visible{outline-color:#fff}
+
+/* the schedule and the figures end on one line; a class notice fills what is left */
+.student-home-side>.student-status:not(:last-child){flex:none}
+.student-notice-card .student-card-head{margin-bottom:4px}
+.student-list{padding:4px 20px}
+.student-profile a{display:inline-block;padding:12px 0;margin:-12px 0}
+
+/* Schedule: the chosen day is purple; the day's classes are plain rows with the kind's colour as a dot */
+.student-week [aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.student-week [aria-pressed=true] small,.student-week [aria-pressed=true].is-today small{color:#fff}
+.student-agenda{gap:0}
+.student-agenda li{padding:12px 0;border:0;border-radius:0;background:none}
+.student-agenda li+li{border-top:1px solid var(--line)}
+.student-agenda-time{min-width:58px;line-height:24px}
+.student-agenda-empty{border-radius:16px}
+
+/* Course page */
+.student-lesson,.student-course{border-radius:18px}
+.student-lesson.is-next{border-color:var(--line);box-shadow:none}
+.student-lesson-icon,.student-status-icon,.student-tile{border-radius:14px}
+.student-course-layout>div>.student-empty{margin-top:16px;padding:32px 20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.student-journey .is-now .student-step{box-shadow:none;color:var(--blue)}
+.student-journey .is-now .student-step:has(svg)::after{display:none}
+.student-cert-banner{border-color:var(--line);background:var(--surface)}
+.student-cert-banner .student-tile{background:var(--blue-soft)}
+
+/* Payments and profile fill the page on a computer: figures on the left, lists on the right */
+.student-split{display:grid;gap:16px}
+.student-split>div{min-width:0}
+.student-split .student-status{margin-top:16px!important}
+.student-split>div>.student-section-head:first-child{margin-top:0;min-height:44px}
+.student-account-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.student-account-actions .student-logout{margin:0;border-color:var(--line)}
+@media(min-width:1024px){
+ #student-content:is(.is-payments,.is-profile),.is-ultrawide #student-content:is(.is-payments,.is-profile){max-width:none}
+ .student-split{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:start}
+}
+
+/* Windows and forms */
+.student-dialog{border-radius:24px}
+.student-dialog::backdrop{background:#1e213299;backdrop-filter:none}
+.student-dialog h2{font-size:22px;line-height:28px;padding-top:4px;letter-spacing:-.02em}
+.student-close,.student-close:hover{width:36px;height:36px;background:var(--bg);color:var(--ink);position:relative}
+.student-close::after{content:'';position:absolute;inset:-4px} /* 44px to touch */
+.student-dialog label,.student-cert label{font-size:14px;font-weight:600}
+:is(.student-dialog,.student-cert) :is(input:not([type=radio]):not([type=checkbox]),select,textarea),.student-input{border:1px solid var(--bg);background:var(--bg);border-radius:14px}
+:is(.student-dialog,.student-cert) :is(input:not([type=radio]):not([type=checkbox]),select,textarea):focus,.student-input:focus{background:#fff;border-color:var(--blue);outline:3px solid #5646ee26;outline-offset:0}
+.student-dialog form>.student-primary{width:100%;min-height:50px;font-size:16px}
+.student-pay-due{display:grid;gap:2px;margin:12px 0 16px;padding:16px 18px;border-radius:18px;background:var(--bg)}
+.student-pay-due b{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.student-pay-due small{color:var(--muted)}
+.student-pay-person{display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.student-pay-person>span{display:grid;flex:1;min-width:0}
+.student-pay-person strong{font-size:16px}
+.student-warn,.student-payment-note{background:var(--red-soft);color:#8c1f54}
+.student-toast{border-radius:999px}
+
+@media(max-width:859px){
+ .student-nav [aria-current=page]{background:none;color:var(--blue-ink)}
+ .student-nav [aria-current=page] .student-icon{background:var(--blue);color:#fff}
+ .student-page-head h1{font-size:28px;line-height:34px}
+ .student-main{padding-left:16px;padding-right:16px}
+ .student-card{padding:16px}
+ .student-list{padding:2px 16px}
+ .student-agenda-head{gap:8px}
+ .student-agenda-head h3{font-size:15px}
+ .student-schedule .student-card-head{gap:4px}
+ .student-schedule .student-card-head h2{font-size:16px}
+ .student-week-nav .student-icon-button{position:relative}
+ .student-week-nav .student-icon-button::after{content:'';position:absolute;inset:-4px}
+ .student-back{margin-left:0}
+ .student-split{gap:0}
+ .student-split>div+div>.student-section-head:first-child{margin-top:24px}
+ .student-account-actions .student-button{flex:1 1 0;padding:0 12px}
+ .student-dialog h2{font-size:20px;line-height:26px}
+ /* the day's figures come first and stay low: money, then attendance and hours side by side */
+ .student-home-side{order:-1}
+ .student-home .student-status .student-card-head{display:none}
+ .student-home .student-status ul{grid-template-columns:1fr 1fr;gap:0 16px}
+ .student-home .student-status li:first-child{grid-column:1/-1;padding-bottom:14px}
+ .student-home .student-status li:not(:first-child){padding:12px 0 0;border-top:1px solid var(--navy-2)}
+ .student-home .student-status .student-status-icon{display:none}
+ .student-home .student-status li:nth-child(2):last-child{grid-column:1/-1}
+ .student-home .student-status li:first-child .student-status-copy{position:relative}
+ .student-home .student-status li:first-child .student-text-link{position:absolute;right:-8px;top:0;margin:0}
+ .student-home .student-status li:first-child strong{font-size:28px;line-height:34px}
+}
+@media(max-width:380px){.student-schedule .student-card-head h2{font-size:15px}.student-week-nav span{font-size:12px;letter-spacing:-.02em}.student-agenda-head h3{font-size:14px}.student-agenda-head span{font-size:13px}}

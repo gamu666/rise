@@ -649,3 +649,37 @@ html:not(#_#_#_#_#_) body .teacher-nav>button>span.teacher-notification-count.te
 html:not(#_#_#_#_#_) body :is(.figma-menu,.teacher-nav)>button:hover{transform:none!important;scale:none!important;translate:none!important}
 }
 @media(min-width:761px) and (max-height:620px){html:not(#_#_#_#_#_) body :is(nav.framed-rail .figma-menu,.teacher-rail .teacher-nav){top:100px!important}}
+
+/* ───────── award stars (manager-stars.js, 2026-12-24): four stars with the year's count under each, on a manager's card;
+   beside the name when the card is wide, under it when it is narrow */
+.star-icon{display:block;width:26px;height:26px;flex:none}
+html:not(#_#_#_#_#_) body .star-icon :is(path){stroke:none!important}
+html:not(#_#_#_#_#_) body .role-member-card:has(.star-strip){flex-wrap:wrap!important;container-type:inline-size}
+html:not(#_#_#_#_#_) body .role-member-card .star-strip{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));box-sizing:border-box;padding:10px 4px 8px;border-radius:12px;background:var(--lk-sheet)}
+html:not(#_#_#_#_#_) body .role-member-card .star-strip>span{display:grid;justify-items:center;gap:3px}
+html:not(#_#_#_#_#_) body .role-member-card .star-strip b{font-size:13px;line-height:16px;font-weight:600;color:var(--lk-mute);font-variant-numeric:tabular-nums}
+html:not(#_#_#_#_#_) body .role-member-card .star-strip .on b{color:var(--lk-ink);font-weight:700}
+@container (min-width:400px){
+ html:not(#_#_#_#_#_) body .role-member-card .star-strip{order:0;flex:0 0 176px}
+}
+html:not(#_#_#_#_#_) body .star-rules-open{margin-left:auto;height:36px;padding:0 16px;border:1px solid var(--lk-line);border-radius:999px;background:#fff;color:var(--lk-ink);font-family:inherit;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap;cursor:pointer}
+html:not(#_#_#_#_#_) body .star-rules-open:hover{border-color:var(--lk-acc);color:var(--lk-acc)}
+@media(max-width:760px){
+ html:not(#_#_#_#_#_) body .role-team-heading:has(.star-rules-open){flex-wrap:wrap}
+ html:not(#_#_#_#_#_) body .role-team-heading:has(.star-rules-open)>div{flex:1 0 100%}
+ html:not(#_#_#_#_#_) body .star-rules-open{order:2;height:44px}
+ html:not(#_#_#_#_#_) body .role-team-heading:has(.star-rules-open)>strong{order:1}
+}
+/* Одны дүрэм window */
+html:not(#_#_#_#_#_) body .star-rules .star-rule>h3{display:flex!important;align-items:center;gap:10px}
+/* Зорилго: the ladder of stars under one person's progress, the star reached beside a name in the team list */
+html:not(#_#_#_#_#_) body .goal-bonus .star-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
+html:not(#_#_#_#_#_) body .goal-bonus .star-steps>div{display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid transparent;border-radius:12px;background:var(--lk-sheet)}
+html:not(#_#_#_#_#_) body .goal-bonus .star-steps>.on{border-color:var(--lk-acc);background:#fff}
+html:not(#_#_#_#_#_) body .goal-bonus .star-steps span{display:grid;gap:2px;min-width:0}
+html:not(#_#_#_#_#_) body .goal-bonus .star-steps b{font-size:14px;line-height:20px;font-weight:600;color:var(--lk-ink)}
+html:not(#_#_#_#_#_) body .goal-bonus .star-steps small{font-size:12px;line-height:16px;color:var(--lk-mute)}
+html:not(#_#_#_#_#_) body .goal-bonus .bonus-people b .star-icon{width:20px;height:20px}
+.star-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:1100px){html:not(#_#_#_#_#_) body .goal-bonus .star-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){html:not(#_#_#_#_#_) body .goal-bonus .star-steps{grid-template-columns:minmax(0,1fr);gap:8px}}

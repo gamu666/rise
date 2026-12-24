@@ -538,6 +538,30 @@ html:not(#_#_#_#_#_) body .lk-call .lk-call-days button{padding:0 6px!important;
 /* long names and courses wrap instead of pushing the last columns out of the customer table */
 html:not(#_#_#_#_#_) body .crm-grid tr[data-lead] td:is(:first-child,:nth-child(3)){min-width:110px!important;white-space:normal!important}
 
+/* 2026-12-24: the teachers and the weekly timetable of a class (Анги) */
+html:not(#_#_#_#_#_) body .class-field{display:grid!important;gap:6px!important;font-size:14px!important;line-height:20px!important;font-weight:600!important;color:var(--lk-ink)!important}
+html:not(#_#_#_#_#_) body .class-days{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:6px!important}
+html:not(#_#_#_#_#_) body .class-hours{display:grid!important;gap:8px!important}html:not(#_#_#_#_#_) body .class-hours[hidden]{display:none!important}
+html:not(#_#_#_#_#_) body .class-hours>p{margin:0!important;font-size:14px!important;line-height:20px!important;color:var(--lk-mute)!important}
+html:not(#_#_#_#_#_) body .class-hours>div{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))!important;gap:8px!important}
+html:not(#_#_#_#_#_) body .class-hours[data-terms]>div{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+html:not(#_#_#_#_#_) body dialog :is(.class-days,.class-hours) button{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 6px!important;border:1px solid var(--lk-line)!important;border-radius:12px!important;background:#fff!important;color:var(--lk-ink)!important;font-family:inherit!important;font-size:14px!important;line-height:20px!important;font-weight:500!important;font-variant-numeric:tabular-nums;white-space:nowrap!important;box-shadow:none!important;cursor:pointer!important}
+html:not(#_#_#_#_#_) body dialog :is(.class-days,.class-hours) button[aria-pressed=true]{background:var(--lk-navy)!important;border-color:var(--lk-navy)!important;color:#fff!important;font-weight:600!important}
+html:not(#_#_#_#_#_) body dialog :is(.class-days,.class-hours) button:focus-visible{outline:2px solid var(--lk-acc)!important;outline-offset:2px!important}
+@media(hover:hover){html:not(#_#_#_#_#_) body dialog :is(.class-days,.class-hours) button:not([aria-pressed=true]):hover{border-color:var(--lk-acc)!important}}
+html:not(#_#_#_#_#_) body .crm-row .crm-owner.class-faces{display:flex!important;align-items:center!important;max-width:none!important;overflow:visible!important}
+html:not(#_#_#_#_#_) body .class-faces>.crm-owner.lk-face{grid-area:auto!important;flex:none!important;box-shadow:0 0 0 2px #fff!important}
+html:not(#_#_#_#_#_) body .class-faces>*+*{margin-left:-7px!important}
+html:not(#_#_#_#_#_) body .class-faces>b{position:relative!important;z-index:1!important;margin-left:-4px!important;display:grid!important;place-items:center!important;flex:none!important;min-width:28px!important;height:28px!important;border-radius:999px!important;background:var(--lk-soft)!important;color:var(--lk-ink)!important;box-shadow:0 0 0 2px #fff!important;font-size:12px!important;font-weight:600!important}
+html:not(#_#_#_#_#_) body .teacher-class-heading h3>small{display:block!important;margin-top:2px!important;font-size:14px!important;line-height:20px!important;font-weight:400!important;color:var(--lk-mute)!important}
+html:not(#_#_#_#_#_) body .class-facts{display:flex!important;flex-wrap:wrap!important;gap:12px 32px!important;margin:0!important;padding:14px 18px!important;border:1px solid var(--lk-line)!important;border-radius:16px!important;background:#fff!important}
+html:not(#_#_#_#_#_) body .class-facts>div{min-width:0!important;max-width:100%!important}
+html:not(#_#_#_#_#_) body .class-facts dt{margin:0!important;font-size:13px!important;line-height:18px!important;font-weight:400!important;color:var(--lk-mute)!important}
+html:not(#_#_#_#_#_) body .class-facts dd{margin:2px 0 0!important;font-size:15px!important;line-height:20px!important;font-weight:600!important;color:var(--lk-ink)!important;overflow-wrap:anywhere!important}
+@media(max-width:760px){
+html:not(#_#_#_#_#_) body .class-facts{display:grid!important;gap:10px!important;margin:0 0 12px!important;padding:14px 16px!important}
+html:not(#_#_#_#_#_) body .class-facts>div{display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;gap:10px!important}
+html:not(#_#_#_#_#_) body .class-facts dt{font-size:14px!important;line-height:20px!important}html:not(#_#_#_#_#_) body .class-facts dd{margin:0!important}
 /* 2026-12-24: the state «Төлбөр хүлээгдэж буй», ad costs and the content calendar (manager-marketing.js) */
 html:not(#_#_#_#_#_) body .s-paying{--dot:#b05ad8}html:not(#_#_#_#_#_) body .k-active{--dot:#1fa968}html:not(#_#_#_#_#_) body :is(.k-planned){--dot:#38b6e8}html:not(#_#_#_#_#_) body .k-ready{--dot:#5646ee}html:not(#_#_#_#_#_) body .k-published{--dot:#1fa968}html:not(#_#_#_#_#_) body .k-late{--dot:#d4213d}html:not(#_#_#_#_#_) body .k-done{--dot:#6b6d82}
 html body dialog:not(#_#_):not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]):not(#_) select[name=status]:has(option[value=paying]:checked){background-color:#f6ebfb!important;color:#7a2f9e!important;-webkit-text-fill-color:#7a2f9e;border:1px solid #b05ad8!important;font-weight:600!important}

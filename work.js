@@ -578,21 +578,21 @@ async function offboardForm(a) {
   const [leads, students, groups] = await Promise.all([
     sb.from('leads').select('id,name,phone,status,course,branch_id').eq('owner_id', a.id).neq('status', 'lost').order('created_at'),
     sb.from('students').select('id,name,phone,branch_id,lead_id').eq('manager_id', a.id).eq('active', true).order('name'),
-    sb.from('class_groups').select('id,name,course,branch_id').eq('teacher_id', a.id).eq('active', true).order('name')]);
+    sb.from('class_groups').select('id,name,course,branch_id,co_teachers').eq('teacher_id', a.id).eq('active', true).order('name')]);
   const fail = leads.error || students.error || groups.error;
   if (fail) return openDialog(`<div class="dlg-head"><div><h2>Ачаалсангүй</h2><p>${esc(errText(fail))}</p></div>${closeX}</div>`);
   // a student's lead goes along with the student, so it is not listed twice
   const withStudent = new Set(students.data.map(s => s.lead_id).filter(Boolean));
   const items = [...students.data.map(s => ({ kind: 'student', id: s.id, name: s.name, what: 'Сурагч', branch: s.branch_id })),
     ...leads.data.filter(l => !withStudent.has(l.id)).map(l => ({ kind: 'lead', id: l.id, name: l.name, what: (LSTATUS[l.status] || [l.status])[0] + (l.course ? ' · ' + l.course : ''), branch: l.branch_id ?? a.branch_id }))];
-  const classes = groups.data.map(g => ({ kind: 'group', id: g.id, name: g.name, what: g.course || 'Анги', branch: g.branch_id }));
+  const classes = groups.data.map(g => ({ kind: 'group', id: g.id, name: g.name, what: g.course || 'Анги', branch: g.branch_id, mates: g.co_teachers || [] }));
   const ppl = [...S.people.values()].filter(p => p.active && !p.hidden && p.id !== a.id);
   const managersOf = b => ppl.filter(p => p.level >= 1 && p.level <= 3 && p.branch_id === b).sort((x, y) => x.level - y.level || x.display_name.localeCompare(y.display_name, 'mn'));
   const teachers = ppl.filter(p => p.role === 'teacher').sort((x, y) => x.display_name.localeCompare(y.display_name, 'mn'));
   const branches = [...new Set(items.map(i => i.branch))];
   const pool = [...new Map(branches.flatMap(managersOf).map(p => [p.id, p])).values()];
   const opt = (list, sel) => '<option value="">Сонгох…</option>' + list.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.display_name)}</option>`).join('');
-  const row = (it, list) => `<tr><td><strong>${esc(it.name)}</strong><br><span class="small muted">${esc(it.what)}</span></td><td style="width:46%"><select class="input" data-move="${it.kind}:${it.id}" aria-label="${esc(it.name)}-г хүлээн авах">${opt(list)}</select></td></tr>`;
+  const row = (it, list) => `<tr><td><strong>${esc(it.name)}</strong><br><span class="small muted">${esc(it.what)}</span></td><td style="width:46%"><select class="input" data-move="${it.kind}:${it.id}" aria-label="${esc(it.name)}-г хүлээн авах">${opt(list, it.mates?.find(id => list.some(p => p.id === id)))}</select></td></tr>`;
   const empty = !items.length && !classes.length;
   openDialog(`<div class="dlg-head"><div><h2>${esc(a.display_name)}-г ажлаас чөлөөлөх</h2><p>Данс «Ажлаас чөлөөлөгдсөн» төлөвтэй хаагдана, устгагдахгүй. Өмнө орсон орлого нь өөр дээр нь үлдэж, үлдэгдэл төлбөр шинэ хариуцагчийн орлогод орно.</p></div>${closeX}</div>
     <form id="off-form">

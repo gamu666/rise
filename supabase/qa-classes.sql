@@ -5,7 +5,10 @@ grant all on qa to authenticated, anon; grant usage on sequence qa_n_seq to auth
 
 create or replace function public.qa_as(uid uuid) returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'postgres', true);
+  -- leaders have passed their second sign-in step (2026-12-17-leader-two-step.sql)
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated',
+    'aal', case when exists (select 1 from public.profiles where id = uid and level >= 2) then 'aal2' else 'aal1' end)::text, true);
   perform set_config('role', 'authenticated', true);
 end $$;
 grant execute on function public.qa_as(uuid) to authenticated, anon;
@@ -25,7 +28,7 @@ grant execute on function public.qa_try(uuid, text, boolean, text) to authentica
 do $$
 declare
   z uuid; a1 uuid; a2 uuid; m1 uuid; m2 uuid; t1 uuid; t2 uuid; g uuid; g2 uuid; g3 uuid; s1 uuid; s2 uuid; s3 uuid; u1 uuid; u2 uuid; u3 uuid;
-  ld uuid; les uuid; dr uuid; asg uuid; lv uuid; pay uuid; j jsonb; n int; ld1 uuid; base1 numeric; base2 numeric; ub date := private.ub_today();
+  ld uuid; les uuid; dr uuid; asg uuid; lv uuid; pay uuid; j jsonb; n int; ld1 uuid; base1 numeric; base2 numeric; gt uuid; d1 date; ub date := private.ub_today();
 begin
   select id into z from public.profiles where role = 'general_director' and active and not hidden limit 1;
   select id into a1 from public.profiles where role = 'senior_manager' and branch_id = 1 and active and not hidden limit 1;
@@ -52,6 +55,37 @@ begin
   perform public.qa_try(t1, 'teacher adds a lesson there', true, format('insert into public.lessons (group_id, title, type, url) values (%L, ''x'', ''video'', ''https://a.b'')', g3));
   perform public.qa_try(t2, 'another teacher does not see that group', false, format('select 1 from public.class_groups where id = %L', g3));
   perform public.qa_try(t1, 'teacher still cannot edit the group itself', false, format('select public.save_class_group(%L, ''X'', ''Y'', 2::smallint, null)', g3));
+
+  -- several teachers and the weekly timetable (2026-12-24-class-timetable.sql)
+  perform public.qa_as(a1);
+  gt := (public.save_class_group(null, 'QA хуваарь', 'Сормуус', 1::smallint, t1, ub - 3, ub + 13, null, true, null, array[t2, t1, t2], '{1,2,3,4,5}', '10:00', '12:00', ' 204 ')).id;
+  insert into qa (check_name, ok, info) select 'co-teacher saved once, without the first teacher', co_teachers = array[t2], co_teachers::text from public.class_groups where id = gt;
+  select count(*) into n from generate_series(ub - 3, ub + 13, interval '1 day') d where extract(dow from d) between 1 and 5;
+  insert into qa (check_name, ok, info) select 'lessons of the whole course are written', count(*) = n and bool_and(auto and start_time = '10:00' and end_time = '12:00' and location = '204'), count(*) || ' of ' || n from public.class_sessions where group_id = gt;
+  perform public.qa_try(t2, 'second teacher opens the class', true, format('select 1 from public.class_groups where id = %L', gt));
+  perform public.qa_try(t2, 'second teacher adds a lesson', true, format('insert into public.lessons (group_id, title, type, url) values (%L, ''x'', ''video'', ''https://a.b'')', gt));
+  perform public.qa_try(a1, 'manager is not accepted as second teacher', false, format('select public.save_class_group(%L, ''X'', ''Y'', 1::smallint, %L, %L, %L, null, true, null, array[%L]::uuid[])', gt, t1, ub, ub + 5, m1));
+  perform public.qa_try(a1, 'end hour before the start refused', false, format('select public.save_class_group(%L, ''X'', ''Y'', 1::smallint, %L, %L, %L, null, true, null, null, ''{1}'', ''12:00'', ''10:00'')', gt, t1, ub, ub + 5));
+  -- the teacher takes one coming lesson off and adds one of their own; both survive a change of the hours
+  select min(day) into d1 from public.class_sessions where group_id = gt and day > ub;
+  perform public.qa_try(t2, 'second teacher takes a lesson off', true, format('delete from public.class_sessions where group_id = %L and day = %L', gt, d1));
+  perform public.qa_as(t1); insert into public.class_sessions (group_id, day, start_time, kind) values (gt, ub + 1, '20:00', 'exam');
+  perform public.qa_as(a1);
+  select count(*) into n from public.class_sessions where group_id = gt and day < ub;
+  perform public.save_class_group(gt, 'QA хуваарь', 'Сормуус', 1::smallint, t1, ub - 3, ub + 13, null, true, null, null, '{1,2,3,4,5}', '15:00', '17:00', '204');
+  insert into qa (check_name, ok) select 'new hours: coming lessons move, past ones stay', count(*) filter (where day >= ub and auto and start_time <> '15:00') = 0 and count(*) filter (where day >= ub and auto) > 0 and count(*) filter (where day < ub and start_time = '10:00') = n from public.class_sessions where group_id = gt;
+  insert into qa (check_name, ok) select 'a lesson taken off stays off', count(*) = 0 from public.class_sessions where group_id = gt and day = d1 and auto;
+  insert into qa (check_name, ok) select 'the teacher''s own lesson stays', count(*) = 1 from public.class_sessions where group_id = gt and not auto;
+  select count(*) into n from public.class_sessions where group_id = gt;
+  perform public.save_class_group(gt, 'QA нэр', 'Сормуус', 1::smallint, t1, ub - 3, ub + 13);
+  insert into qa (check_name, ok) select 'an old page changes neither teachers nor timetable', c.co_teachers = array[t2] and c.week_days = '{1,2,3,4,5}' and c.start_time = '15:00' and (select count(*) from public.class_sessions where group_id = gt) = n from public.class_groups c where c.id = gt;
+  perform public.save_class_group(gt, 'QA нэр', 'Сормуус', 1::smallint, t2, ub - 3, ub + 13, null, true, null, '{}', '{}');
+  insert into qa (check_name, ok) select 'timetable and co-teacher removed', c.co_teachers = '{}' and c.start_time is null and not exists (select 1 from public.class_sessions where group_id = gt and auto and day >= ub) from public.class_groups c where c.id = gt;
+  perform public.qa_try(t1, 'a removed teacher no longer opens the class', false, format('select 1 from public.class_groups where id = %L', gt));
+  perform public.qa_as(a1);
+  perform public.save_class_group(gt, 'QA нэр', 'Сормуус', 1::smallint, t2, ub - 3, ub + 13, null, true, null, array[t1], '{0,1,2,3,4,5,6}', '09:00', '11:00', 'МУИС');
+  perform public.save_class_group(gt, 'QA нэр', 'Сормуус', 1::smallint, t2, ub - 3, ub + 13, null, false);
+  insert into qa (check_name, ok) select 'a closed class has no coming lessons', count(*) = 0 from public.class_sessions where group_id = gt and auto and day > ub;
 
   -- an enrolled lead of m1 becomes a student with a sign-in
   perform public.qa_as(m1); base1 := (select r.revenue from public.team_ranking(ub, ub) r where r.id = m1); base2 := (select r.revenue from public.team_ranking(ub, ub) r where r.id = m2);

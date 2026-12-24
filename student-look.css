@@ -139,3 +139,5 @@
  .student-home .student-status li:first-child strong{font-size:28px;line-height:34px}
 }
 @media(max-width:380px){.student-schedule .student-card-head h2{font-size:15px}.student-week-nav span{font-size:12px;letter-spacing:-.02em}.student-agenda-head h3{font-size:14px}.student-agenda-head span{font-size:13px}}
+/* 2026-12-24: when the lesson ends, under its start */
+.student-agenda-time>small{display:block;font-size:13px;line-height:18px;font-weight:500;color:var(--muted);white-space:nowrap}

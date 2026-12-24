@@ -2,7 +2,7 @@
 // Permissions are enforced by Row Level Security in supabase/schema.sql; the UI only mirrors them.
 (() => {
 'use strict';
-if (!window.RISE) { location.replace('staff.html'); return; }
+if (!window.RISE) { location.replace('staff'); return; }
 const { sb, ROLE_LABEL } = window.RISE;
 
 // ───────────────────────── helpers
@@ -17,7 +17,7 @@ const dayOf = iso => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONE }).format
 const ago = iso => { const d = dayOf(iso); return d === today() ? fmtTime(iso) : fmtDay(d); };
 const money = n => new Intl.NumberFormat('en-US').format(Math.round(Number(n) || 0)) + '₮';
 const initials = name => { const parts = String(name || '?').replace(/Салбар \d+ ·\s*/, '').trim().split(/\s+/); return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?'; };
-const av = (p, cls = '') => `<span class="av ${cls} t${(p?.level ?? 0) % 4}" aria-hidden="true">${esc(initials(p?.display_name))}</span>`;
+const av = (p, cls = '') => `<span class="av ${cls}"${p?.id ? ` data-staff-face="${esc(p.id)}"` : ''} aria-hidden="true">${esc(initials(p?.display_name))}</span>`;
 const ICON = {
   home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>',
   tasks: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
@@ -35,7 +35,7 @@ const closeX = `<button class="x" type="button" data-close aria-label="Хаах"
 
 const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав (танхим)', 'Нярав (онлайн)', 'Нягтлан (танхим)', 'Нягтлан (онлайн)', 'Гагнуур', 'ХАБЭА (нийт ажилчид)', 'Хүний нөөц', 'Архив'];
 const SOURCES = { facebook: 'Facebook', messenger: 'Messenger', instagram: 'Instagram', web: 'Вэб сайт', phone: 'Утас', walk_in: 'Биеэр ирсэн', referral: 'Танилаар', other: 'Бусад' };
-const LSTATUS = { new: ['Шинэ', 'info'], contacted: ['Холбогдсон', ''], interested: ['Сонирхсон', 'warn'], enrolled: ['Элссэн', 'ok'], lost: ['Татгалзсан', 'bad'] };
+const LSTATUS = { new: ['Шинэ', 'new'], contacted: ['Холбогдсон', 'info'], interested: ['Сонирхсон', 'want'], enrolled: ['Элссэн', 'ok'], lost: ['Татгалзсан', 'warn'] };
 
 // ───────────────────────── state
 const S = { me: null, people: new Map(), branches: new Map(), tasks: [], convs: [], leads: [], route: 'home', conv: null, msgs: new Map(), chatOpen: false, taskTab: null, taskFilter: 'active', teamBranch: 'all', leadFilter: 'open', statsPeriod: 'month', statsBranch: null };
@@ -106,7 +106,7 @@ function renderNav() {
   $('#nav').innerHTML = NAV.filter(n => lvl() >= n[2]).map(([id, label]) =>
     `<a href="#/${id}" ${S.route === id ? 'aria-current="page"' : ''} ${['stats', 'accounts'].includes(id) ? 'class="more-only"' : ''}>${svg(id)}<span>${label}</span>${counts[id] ? `<span class="badge">${counts[id] > 99 ? '99+' : counts[id]}</span>` : ''}</a>`).join('');
   // Leaders also have a dashboard; a link back to it (2026-12-19).
-  const board = { 2: 'senior-manager.html', 3: 'branch-director.html', 4: 'general-director.html' }[lvl()];
+  const board = { 2: 'senior-manager', 3: 'branch-director', 4: 'general-director' }[lvl()];
   if (board) $('#nav').insertAdjacentHTML('beforeend', `<a href="${board}">${svg('home')}<span>Самбар руу буцах</span></a>`);
   $('#me-link').toggleAttribute('aria-current', S.route === 'profile');
   if (S.route === 'profile') $('#me-link').setAttribute('aria-current', 'page');
@@ -153,12 +153,12 @@ function dueChip(t) {
 }
 function taskCard(t) {
   const mine = t.assignee === S.me.id, from = t.created_by !== S.me.id ? nameOf(t.created_by) : null, to = t.assignee !== S.me.id ? nameOf(t.assignee) : null;
-  const who = from && to ? `${esc(from)} → ${esc(to)}` : from ? 'Өгсөн: ' + esc(from) : to ? 'Хэнд: ' + esc(to) : 'Өөрийн';
+  const who = from && to ? (t.created_by === t.assignee ? esc(to) : `${esc(from)} → ${esc(to)}`) : from ? 'Өгсөн: ' + esc(from) : to ? 'Хэнд: ' + esc(to) : 'Өөрийн';
   const unseen = mine && !t.seen_at && t.created_by !== S.me.id;
   return `<article class="task ${isDone(t) ? 'done' : ''}" data-task="${t.id}">
-    ${mine && t.status !== 'cancelled' ? `<button class="tick" type="button" data-tick="${t.id}" aria-label="${isDone(t) ? 'Дахин нээх' : 'Дууссан гэж тэмдэглэх'}">${svg('check')}</button>` : `<span class="av s ch" aria-hidden="true">${esc(initials(nameOf(t.assignee)))}</span>`}
+    ${mine && t.status !== 'cancelled' ? `<button class="tick" type="button" data-tick="${t.id}" aria-label="${isDone(t) ? 'Дахин нээх' : 'Дууссан гэж тэмдэглэх'}">${svg('check')}</button>` : av(person(t.assignee), 's')}
     <div class="grow"><h3>${esc(t.title)}</h3>${t.description ? `<p>${esc(t.description)}</p>` : ''}
-      <div class="meta">${t.priority ? '<span class="chip dark">Яаралтай</span>' : ''}${dueChip(t)}${t.status === 'cancelled' ? '<span class="chip">Цуцлагдсан</span>' : ''}<span>${who}</span>${!mine && t.seen_at && t.status === 'todo' ? '<span>· Үзсэн</span>' : ''}</div></div>
+      <div class="meta">${t.priority ? '<span class="chip dark">Яаралтай</span>' : ''}${dueChip(t)}${t.status === 'cancelled' ? '<span class="chip">Цуцлагдсан</span>' : ''}<span>${who}${!mine && t.seen_at && t.status === 'todo' ? ' · Үзсэн' : ''}</span></div></div>
     ${unseen ? '<span class="new-dot" title="Шинэ"></span>' : ''}</article>`;
 }
 async function setStatus(id, status) {
@@ -412,8 +412,8 @@ VIEWS.leads = () => {
   $('#view').innerHTML = `<div class="page-head"><div><h1>Харилцагч</h1><p>Сургалтад сонирхсон хүмүүс ба элсэлт.</p></div><button class="btn" id="new-lead">${svg('plus')} Харилцагч нэмэх</button></div>
     <div class="toolbar"><div class="seg" role="group" aria-label="Шүүлт">${[['open', 'Идэвхтэй'], ['free', 'Хариуцагчгүй'], ['mine', 'Минийх'], ['enrolled', 'Элссэн · ' + n('enrolled')], ['lost', 'Татгалзсан'], ['all', 'Бүгд']].map(([k, l]) => `<button data-lf="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
     <span class="grow"></span><label class="search" style="width:min(300px,100%)"><span class="sr">Хайх</span>${svg('search')}<input class="input" id="lead-q" type="search" placeholder="Нэр, утас, сургалт" value="${esc(S.leadQuery || '')}"></label></div>
-    <div class="card" style="padding:4px 8px">${visible.length ? `<div class="scroll-x"><table class="table"><thead><tr><th>Нэр</th><th>Сургалт</th><th>Эх сурвалж</th><th>Хариуцагч</th><th>Төлөв</th><th class="num">Огноо</th></tr></thead><tbody>
-      ${visible.map(l => `<tr class="click" data-lead="${l.id}"><td><strong>${esc(l.name)}</strong><br><span class="muted small">${esc(l.phone || '')}</span></td><td>${esc(l.course || '—')}</td><td>${esc(SOURCES[l.source] || l.source)}</td><td>${l.owner_id ? esc(nameOf(l.owner_id)) : '<span class="chip info">Хариуцагчгүй</span>'}</td><td>${statusChip(l.status)}${l.status === 'enrolled' && l.amount ? `<br><span class="small muted">${money(l.amount)}</span>` : ''}</td><td class="num small muted">${esc(ago(l.created_at))}</td></tr>`).join('')}</tbody></table></div>`
+    <div class="card list-card">${visible.length ? `<div class="scroll-x"><table class="table t-leads"><thead><tr><th>Нэр</th><th>Сургалт</th><th>Эх сурвалж</th><th>Хариуцагч</th><th>Төлөв</th><th class="num">Огноо</th></tr></thead><tbody>
+      ${visible.map(l => `<tr class="click" data-lead="${l.id}"><td><strong>${esc(l.name)}</strong><br><span class="muted small">${esc(l.phone || '')}</span></td><td>${esc(l.course || '—')}</td><td>${esc(SOURCES[l.source] || l.source)}</td><td>${l.owner_id ? `<span class="who">${av(person(l.owner_id), 's')}<span>${esc(nameOf(l.owner_id))}</span></span>` : '<span class="chip info">Хариуцагчгүй</span>'}</td><td>${statusChip(l.status)}${l.status === 'enrolled' && l.amount ? `<br><span class="small muted">${money(l.amount)}</span>` : ''}</td><td class="num small muted">${esc(ago(l.created_at))}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="empty"><strong>Харилцагч алга</strong>Facebook, утас, вэбээр холбогдсон хүмүүсийг энд нэмнэ.</div>'}</div>`;
   $('#new-lead').onclick = () => leadForm();
   $('#view').querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { S.leadFilter = b.dataset.lf; VIEWS.leads(); });
@@ -485,7 +485,7 @@ VIEWS.stats = async () => {
       <div class="card kpi"><span>Орлого (элсэлтээр)</span><strong class="long">${money(T.revenue)}</strong><small>${T.enrolled ? 'Дундаж ' + money(T.revenue / T.enrolled) : 'Элсэлт бүртгэгдээгүй'}</small></div>
       <div class="card kpi"><span>Анхны холбоо</span><strong>${T.avg_contact_hours == null ? '—' : T.avg_contact_hours + ' цаг'}</strong><small>Харилцагчтай холбогдох дундаж хугацаа</small></div></div>
     ${days.length > 1 ? `<div class="card" style="margin-top:16px"><div class="toolbar" style="margin:0 0 6px"><strong>Өдөр тутам</strong><span class="grow"></span><span class="legend"><span><i></i>Харилцагч</span><span><i class="e"></i>Элсэлт</span></span></div>
-      <div class="bars">${days.map(d => `<div class="b" title="${esc(d.day)}: ${d.leads} харилцагч, ${d.enrolled} элсэлт"><i style="height:${d.leads / maxD * 100}%"></i><i class="e" style="height:${d.enrolled / maxD * 100}%"></i></div>`).join('')}</div>
+      <div class="bars pair">${days.map(d => `<div class="b" title="${esc(d.day)}: ${d.leads} харилцагч, ${d.enrolled} элсэлт"><i style="height:${d.leads / maxD * 100}%"></i><i class="e" style="height:${d.enrolled / maxD * 100}%"></i></div>`).join('')}</div>
       <div class="bars-x">${days.map((d, i) => `<span>${i % step === 0 ? Number(d.day.slice(8)) : ''}</span>`).join('')}</div></div>` : ''}
     <div class="grid g2" style="margin-top:16px">
       <div class="card"><strong>Эх сурвалж</strong><div style="margin-top:10px">${src.length ? src.map(s => `<div class="hbar"><span class="trunc">${esc(SOURCES[s.source] || s.source)}</span><span class="track"><i style="width:${s.leads / maxS * 100}%"></i></span><span class="num">${s.leads} / ${s.enrolled}</span></div>`).join('') + '<p class="small muted" style="margin:8px 0 0">харилцагч / элсэлт</p>' : '<div class="empty small">Мэдээлэл алга</div>'}</div></div>
@@ -501,7 +501,7 @@ VIEWS.stats = async () => {
 
 // ───────────────────────── accounts (general director)
 VIEWS.accounts = async () => {
-  $('#view').innerHTML = `<a class="back-link" href="general-director.html" aria-label="Самбар руу буцах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Самбар</a><div class="page-head"><div><h1>Данс</h1><p>Ажилтны нэвтрэх эрх, албан тушаал, нууц үг.</p></div><button class="btn" id="new-acc">${svg('plus')} Данс нээх</button></div><div id="acc-body"><div class="card empty"><div class="spinner" style="margin:auto"></div></div></div>`;
+  $('#view').innerHTML = `<a class="back-link" href="general-director" aria-label="Самбар руу буцах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Самбар</a><div class="page-head"><div><h1>Данс</h1><p>Ажилтны нэвтрэх эрх, албан тушаал, нууц үг.</p></div><button class="btn" id="new-acc">${svg('plus')} Данс нээх</button></div><div id="acc-body"><div class="card empty"><div class="spinner" style="margin:auto"></div></div></div>`;
   $('#new-acc').onclick = () => accountForm();
   const { data, error } = await sb.rpc('admin_accounts');
   const body = $('#acc-body'); if (!body || S.route !== 'accounts') return;
@@ -512,10 +512,10 @@ VIEWS.accounts = async () => {
   const state = a => a.left_at ? `<span class="chip" title="${esc(fmtDay(dayOf(a.left_at)))}">Ажлаас чөлөөлөгдсөн</span>` : !a.active ? '<span class="chip bad">Хаалттай</span>'
     : a.must_change_password ? '<span class="chip warn">Анхны нууц үгтэй</span>' : '<span class="chip ok">Идэвхтэй</span>';
   const rows = S.showClosedAccounts ? data : data.filter(a => a.active);
-  body.innerHTML = `<div class="card" style="padding:4px 8px"><div class="scroll-x"><table class="table"><thead><tr><th>Нэр</th><th>Нэвтрэх нэр</th><th>Албан тушаал</th><th>Салбар</th><th>Төлөв</th><th>2 алхам</th><th class="num">Сүүлд нэвтэрсэн</th></tr></thead><tbody>
-    ${rows.map(a => `<tr class="click" data-acc="${a.id}"><td><strong>${esc(a.display_name)}</strong></td><td><code>${esc(a.login)}</code></td><td>${esc(ROLE_LABEL[a.role])}</td><td>${esc(branchName(a.branch_id))}</td>
+  body.innerHTML = `<div class="card list-card"><div class="scroll-x"><table class="table t-accounts"><thead><tr><th>Нэр</th><th>Албан тушаал</th><th>Төлөв</th><th>2 алхам</th><th class="num">Сүүлд нэвтэрсэн</th></tr></thead><tbody>
+    ${rows.map(a => `<tr class="click" data-acc="${a.id}"><td><span class="who">${av(a, 'm')}<span><strong>${esc(a.display_name)}</strong><small><span class="sr">Нэвтрэх нэр </span>${esc(a.login)}</small></span></span></td><td>${esc(ROLE_LABEL[a.role])}<br><span class="small muted">${esc(branchName(a.branch_id))}</span></td>
       <td>${state(a)}</td>
-      <td>${a.level < 2 ? '<span class="small muted">—</span>' : a.two_step ? '<span class="chip ok">Тохируулсан</span>' : '<span class="chip warn">Тохируулаагүй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div>
+      <td>${a.level < 2 ? '<span class="small muted no-step">—</span>' : a.two_step ? '<span class="chip ok"><span class="on-phone">2 алхам </span>Тохируулсан</span>' : '<span class="chip warn"><span class="on-phone">2 алхам </span>Тохируулаагүй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div>
     ${closed ? `<p style="margin:8px 6px 10px"><button type="button" class="btn sm alt" id="acc-closed">${S.showClosedAccounts ? 'Идэвхгүй дансуудыг нуух' : `Идэвхгүй ${closed} дансыг харуулах`}</button></p>` : ''}</div>`;
   const toggle = $('#acc-closed'); if (toggle) toggle.onclick = () => { S.showClosedAccounts = !S.showClosedAccounts; VIEWS.accounts(); };
   body.querySelectorAll('[data-acc]').forEach(r => r.onclick = () => accountForm(S.accounts.find(a => a.id === r.dataset.acc)));
@@ -646,7 +646,7 @@ VIEWS.profile = () => {
         <label class="field"><span>Дахин бичих</span><input class="input" type="password" name="again" required minlength="8" autocomplete="new-password"></label>
         <button class="btn" type="submit">Нууц үг солих</button></form></div></div>
     <div class="card more-links" style="margin-top:16px"><div class="list">${NAV.filter(n => lvl() >= n[2]).map(([id, label]) => `<a class="item" href="#/${id}" style="text-decoration:none">${svg(id, 'width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"')}<span class="grow">${label}</span><span class="muted">›</span></a>`).join('')}</div></div>`;
-  $('#logout').onclick = async () => { await RISE.signOut(); location.replace('staff.html'); };
+  $('#logout').onclick = async () => { await RISE.signOut(); location.replace('staff'); };
   $('#me-form').onsubmit = e => { e.preventDefault(); const f = e.target; guard(f.querySelector('button'), async () => {
     const { data, error } = await sb.rpc('update_my_profile', { p_display_name: f.name.value.trim(), p_phone: f.phone.value.trim() || null });
     if (error) return toast(errText(error));
@@ -734,8 +734,8 @@ document.addEventListener('visibilitychange', async () => {
 (async function boot() {
   try {
     const me = await RISE.profile();
-    if (!me) { await RISE.signOut(); location.replace('staff.html'); return; }
-    if (me.must_change_password) { location.replace('staff.html'); return; }
+    if (!me) { await RISE.signOut(); location.replace('staff'); return; }
+    if (me.must_change_password) { location.replace('staff'); return; }
     S.me = me;
     await loadPeople();
     await Promise.all([loadTasks(), loadConvs(), loadLeads()]);
@@ -746,8 +746,8 @@ document.addEventListener('visibilitychange', async () => {
     console.error(e);
     document.documentElement.classList.remove('auth-pending');
     $('#boot').innerHTML = `<div class="card empty" style="max-width:420px"><strong>Систем ачаалсангүй</strong>${esc(errText(e))}<div style="margin-top:14px;display:flex;gap:8px;justify-content:center"><button class="btn" onclick="location.reload()">Дахин оролдох</button><button class="btn alt" id="boot-out">Гарах</button></div></div>`;
-    $('#boot-out').onclick = async () => { await RISE.signOut(); location.replace('staff.html'); };
+    $('#boot-out').onclick = async () => { await RISE.signOut(); location.replace('staff'); };
   }
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('staff.html'); });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.replace('staff'); });
 })();
 })();

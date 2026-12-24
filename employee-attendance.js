@@ -164,9 +164,11 @@
     page.innerHTML = `<header class="att-head"><div><span class="att-eyebrow">${lvl() >= 4 || S.tab === 'team' || S.tab === 'approvals' ? 'Ирцийн хяналт' : 'Миний ажлын цаг'}</span><h1>Цаг бүртгэл</h1><p>${esc(dayTitle(today()))}</p></div>
       ${tabs.length > 1 ? `<div class="att-pills" role="group" aria-label="Цаг бүртгэлийн хэсэг">${tabs.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${t}</button>`).join('')}</div>` : ''}</header>
       <div class="att-body">${body}</div>`;
+    // on a phone the tabs scroll sideways: the chosen one is brought into view
+    page.querySelectorAll('.att-pills').forEach(t => { const b = t.querySelector('[aria-pressed=true]'); if (b && t.scrollWidth > t.clientWidth) t.scrollLeft += b.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - b.offsetWidth) / 2; });
     page.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.note = S.officeNote = S.hoursNote = ''; S.person = null; if (LOCAL_TABS.includes(S.tab)) render(); else load(); });
     page.querySelector('[data-act=retry]')?.addEventListener('click', load);
-    page.querySelector('[data-act=signin]')?.addEventListener('click', () => { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff.html'; });
+    page.querySelector('[data-act=signin]')?.addEventListener('click', () => { try { localStorage.removeItem('rise-auth'); ['rise-demo-name', 'rise-demo-level', 'rise-demo-new-login'].forEach(k => sessionStorage.removeItem(k)); } catch {} location.href = 'staff'; });
     page.querySelectorAll('[data-punch]').forEach(b => b.onclick = () => punch(b.dataset.punch));
     page.querySelectorAll('[data-period]').forEach(b => b.onclick = () => { S.period = b.dataset.period; render(); });
     page.querySelectorAll('[data-team-period]').forEach(b => b.onclick = () => { S.teamPeriod = b.dataset.teamPeriod; load(); });

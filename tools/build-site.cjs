@@ -11,6 +11,11 @@ const VERSION = 'site21';
 // Address of the published site. Link previews need absolute URLs; change this if the site moves to its own domain.
 const SITE = 'https://usult.mn/';  // own domain since 2026-12-10 (was https://gamu666.github.io/rise/)
 
+// Addresses carry no ".html" (owner request 2026-12-23): GitHub Pages serves surgalt/damp.html at /surgalt/damp, so every
+// link, canonical and sitemap entry uses the short form. Old .html addresses (ads, bookmarks) still open the page; this
+// first script then shows the short address, keeping ?utm… and #section. The dashboard pages carry the same script.
+const CLEAN_URL = String.raw`<script>/* no ".html" in the address bar; old addresses still open */(function(l){var p=l.pathname.replace(/\/index(\.html)?$/,'/').replace(/\.html$/,'');if(p!==l.pathname&&/^http/.test(l.protocol))history.replaceState(history.state,'',p+l.search+l.hash)})(location)</script>`;
+
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-US').format(n) + '₮';
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return m + ' сарын ' + d; };
@@ -103,7 +108,7 @@ function schema(page, url, desc, heroPhoto) {
 // when the address is shared. The photo file closest to 1200 px wide is used, with its real size, so even the first
 // share shows the picture; the canonical address keeps shares of the same page together.
 function head(title, desc, rel, bodyClass, heroPhoto, page, alt) {
-  const url = page === 'home' ? SITE : `${SITE}surgalt/${page}.html`;
+  const url = page === 'home' ? SITE : `${SITE}surgalt/${page}`;
   const ld = schema(page, url, desc, heroPhoto);
   const p = photoSet(heroPhoto, rel);
   const [small, large, w, h] = PHOTOS[heroPhoto], ow = small >= 1200 ? small : large, oh = Math.round(h * ow / w);
@@ -111,6 +116,7 @@ function head(title, desc, rel, bodyClass, heroPhoto, page, alt) {
 <html lang="mn">
 <head>
 <meta charset="utf-8">
+${CLEAN_URL}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
@@ -140,14 +146,14 @@ function head(title, desc, rel, bodyClass, heroPhoto, page, alt) {
 
 // Pill navigation (naimansar.com layout): brand · section links · social, sign-in, register.
 function header(rel, home) {
-  const h = home ? '' : rel + 'index.html';
+  const h = home ? '' : (rel || './');
   return `<a class="skip" href="#main">Үндсэн агуулга руу</a>
 <header class="hdr" data-hdr>
  <div class="hdr-pill">
-  <a class="brand" href="${rel}index.html" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.webp" alt="THE RISE" width="99" height="33"></a>
+  <a class="brand" href="${rel || './'}" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.webp" alt="THE RISE" width="99" height="33"></a>
   <nav class="nav" id="site-menu" aria-label="Үндсэн цэс">
    <a href="${h}#surgalt">Сургалтууд</a><a href="${h}#davuu">Давуу тал</a><a href="${h}#yavts">Суралцах явц</a><a href="${h}#une">Үнэ</a><a href="${h}#asuult">Асуулт</a>
-   <span class="nav-login"><a href="${rel}staff.html#student">${icon('cap')}Сурагч нэвтрэх</a><a href="${rel}staff.html">${icon('brief')}Ажилтан нэвтрэх</a></span>
+   <span class="nav-login"><a href="${rel}staff#student">${icon('cap')}Сурагч нэвтрэх</a><a href="${rel}staff">${icon('brief')}Ажилтан нэвтрэх</a></span>
   </nav>
   <div class="hdr-act">
    <a class="hicon social" href="${C.org.facebook}" target="_blank" rel="noopener" aria-label="Facebook">${icon('fb')}</a>
@@ -155,8 +161,8 @@ function header(rel, home) {
    <div class="login" data-login>
     <button class="login-btn" type="button" aria-expanded="false" aria-controls="login-menu">${icon('user')}<span>Нэвтрэх</span></button>
     <div class="login-menu" id="login-menu" hidden>
-     <a href="${rel}staff.html#student">${icon('cap')}<span><strong>Сурагч</strong><small>Хичээл, хуваарь, төлбөр, сертификат</small></span></a>
-     <a href="${rel}staff.html">${icon('brief')}<span><strong>Ажилтан</strong><small>Багш, менежер, удирдлагын самбар</small></span></a>
+     <a href="${rel}staff#student">${icon('cap')}<span><strong>Сурагч</strong><small>Хичээл, хуваарь, төлбөр, сертификат</small></span></a>
+     <a href="${rel}staff">${icon('brief')}<span><strong>Ажилтан</strong><small>Багш, менежер, удирдлагын самбар</small></span></a>
     </div>
    </div>
    <a class="nav-cta" href="#burtguuleh">Бүртгүүлэх</a>
@@ -168,7 +174,7 @@ function header(rel, home) {
 
 // One course as a centred photo tile (Apple / naimansar tile proportions).
 function tile(c, rel) {
-  const s = c.sample, url = `${rel}surgalt/${c.slug}.html`;
+  const s = c.sample, url = `${rel}surgalt/${c.slug}`;
   return `<article class="tile" data-track="${c.track}" data-reveal>
  ${img(c.image, c.alt, '(max-width: 900px) 100vw, 50vw', { rel, cls: 'tile-bg', pos: c.imagePos })}
  <span class="veil" aria-hidden="true"></span>
@@ -189,7 +195,7 @@ const inTrack = id => [...C.courses.filter(c => c.track === id), ...C.signupOnly
 function trackCard(t, rel) {
   const list = inTrack(t.id);
   const row = c => c.slug
-    ? `<li><a class="crow" href="${rel}surgalt/${c.slug}.html"><span class="crow-t"><strong>${esc(c.name)}</strong><small>${S(c.sample, c.sample.days + ' хоног')} · ${S(c.sample, money(c.sample.price))}-өөс</small><span class="crow-d">${esc(c.description)}</span></span><span class="crow-go">${icon('arrow')}</span></a></li>`
+    ? `<li><a class="crow" href="${rel}surgalt/${c.slug}"><span class="crow-t"><strong>${esc(c.name)}</strong><small>${S(c.sample, c.sample.days + ' хоног')} · ${S(c.sample, money(c.sample.price))}-өөс</small><span class="crow-d">${esc(c.description)}</span></span><span class="crow-go">${icon('arrow')}</span></a></li>`
     : `<li><a class="crow" href="#burtguuleh" data-pick-course="${esc(c.name)}"><span class="crow-t"><strong>${esc(c.name)}<em>Шинэ</em></strong><small>Үнийг менежерээс лавлах</small></span><span class="crow-reg">Бүртгүүлэх</span></a></li>`;
   return `<article class="dir" data-track="${t.id}" data-reveal aria-labelledby="dir-${t.id}">
  <div class="dir-ph">${img(t.image, '', '(max-width: 620px) 100vw, (max-width: 1320px) 100vw, 50vw', { rel, pos: t.imagePos })}<span class="veil" aria-hidden="true"></span><h3 id="dir-${t.id}">${esc(t.full)}</h3><p>${list.length} сургалт</p></div>
@@ -292,7 +298,7 @@ function form(rel, selected) {
   <p data-fail-text>Холболт тасарсан байж магадгүй. Дахин оролдох эсвэл доорх аль нэгээр холбогдоорой.</p>
   ${contact}
  </div>
- <p class="fine">Аль хэдийн суралцаж байгаа бол <a href="${rel}staff.html#student">сурагчийн самбартаа нэвтэрнэ үү</a>.</p>
+ <p class="fine">Аль хэдийн суралцаж байгаа бол <a href="${rel}staff#student">сурагчийн самбартаа нэвтэрнэ үү</a>.</p>
 </form>`;
 }
 
@@ -320,14 +326,14 @@ function callout(rel, selected) {
 }
 
 function footer(rel, home) {
-  const h = home ? '' : rel + 'index.html';
+  const h = home ? '' : (rel || './');
   return `<footer class="foot" id="holboo">
  <div class="shell">
   <div class="fgrid">
-   <div class="foot-brand"><a href="${rel}index.html" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.webp" alt="THE RISE" width="99" height="33"></a><p class="tagline">Таны өсөлт — бидний зорилго.</p><p>${esc(C.org.intro)}</p></div>
-   <div><h4>Сургалт</h4><ul class="foot-courses">${C.courses.map(c => `<li><a href="${rel}surgalt/${c.slug}.html">${esc(c.name)}</a></li>`).join('')}${C.signupOnly.map(c => `<li><a href="#burtguuleh" data-pick-course="${esc(c.name)}">${esc(c.name)}</a></li>`).join('')}</ul></div>
+   <div class="foot-brand"><a href="${rel || './'}" aria-label="THE RISE нүүр хуудас"><img src="${rel}assets/figma/rise.webp" alt="THE RISE" width="99" height="33"></a><p class="tagline">Таны өсөлт — бидний зорилго.</p><p>${esc(C.org.intro)}</p></div>
+   <div><h4>Сургалт</h4><ul class="foot-courses">${C.courses.map(c => `<li><a href="${rel}surgalt/${c.slug}">${esc(c.name)}</a></li>`).join('')}${C.signupOnly.map(c => `<li><a href="#burtguuleh" data-pick-course="${esc(c.name)}">${esc(c.name)}</a></li>`).join('')}</ul></div>
    <div><h4>Холбоо барих</h4><ul><li><a href="tel:${C.org.tel}">${C.org.phone}</a></li><li><a href="${C.org.messenger}" target="_blank" rel="noopener">Messenger</a></li><li>${esc(C.org.address)}</li></ul></div>
-   <div><h4>Нэвтрэх</h4><ul><li><a href="${rel}staff.html#student">Сурагч</a></li><li><a href="${rel}staff.html">Ажилтан</a></li><li><a href="${h}#burtguuleh">Бүртгүүлэх</a></li></ul></div>
+   <div><h4>Нэвтрэх</h4><ul><li><a href="${rel}staff#student">Сурагч</a></li><li><a href="${rel}staff">Ажилтан</a></li><li><a href="${h}#burtguuleh">Бүртгүүлэх</a></li></ul></div>
   </div>
   <div class="foot-meta"><span>Улаанбаатар, Монгол Улс</span><span class="socials"><a href="${C.org.instagram}" target="_blank" rel="noopener">Instagram ↗</a><a href="${C.org.facebook}" target="_blank" rel="noopener">Facebook · ${C.org.followers} ↗</a></span><span>© ${new Date().getFullYear()} ${esc(C.org.name)}</span></div>
  </div>
@@ -355,7 +361,7 @@ const portalMock = `<div class="mock" aria-hidden="true">
 
 function home() {
   const rel = '', n = C.courses.length + C.signupOnly.length;
-  const rows = C.courses.map(c => `<tr><th scope="row"><a href="surgalt/${c.slug}.html">${esc(c.name)}</a><small>${esc(track(c.track).full)}</small></th><td class="num">${S(c.sample, money(c.sample.price))}</td><td>${S(c.sample, c.sample.days + ' хоног')}</td><td>${S(c.sample, c.sample.schedule)}</td><td>${next(c.sample)}</td></tr>`).join('');
+  const rows = C.courses.map(c => `<tr><th scope="row"><a href="surgalt/${c.slug}">${esc(c.name)}</a><small>${esc(track(c.track).full)}</small></th><td class="num">${S(c.sample, money(c.sample.price))}</td><td>${S(c.sample, c.sample.days + ' хоног')}</td><td>${S(c.sample, c.sample.schedule)}</td><td>${next(c.sample)}</td></tr>`).join('');
   const principles = [
     ['01', 'Дадлага · Техник', 'Бодит техник дээр дадлага', 'Онолоо машины бүхээгт бататгаж, ажилдаа шууд хэрэглэх ур чадвар болгоно.', img('practice-operator-cab', 'Хүнд машины бүхээгт удирдлагын хөшүүрэг барьсан оператор', '(max-width: 900px) 100vw, 560px', { pos: '50% 30%' })],
     ['02', 'Аюулгүй ажиллагаа', 'Аюулгүй ажиллагаа эхний өдрөөс', 'Техник ашиглах аюулгүй ажиллагааны дүрэм, дадлыг сургалтын эхнээс эзэмшинэ.', img('safety-hard-hats', 'Барилгын талбай дээрх хамгаалалтын малгайнууд', '(max-width: 900px) 100vw, 560px')],
@@ -442,7 +448,7 @@ ${header(rel, false)}
   ${img(c.image, c.alt, '100vw', { rel, cls: 'hero-bg', priority: true, pos: c.imagePos })}
   <span class="veil" aria-hidden="true"></span>
   <div class="hero-copy">
-   <a class="back" href="../index.html#surgalt">${icon('back')}Бүх сургалт</a>
+   <a class="back" href="../#surgalt">${icon('back')}Бүх сургалт</a>
    <p class="eyebrow">${esc(t.full)}</p>
    ${H('h1', 'course-title', c.name)}
    <p class="hero-desc">${esc(c.description)}</p>
@@ -480,7 +486,7 @@ for (const c of C.courses) fs.writeFileSync(path.join(root, 'surgalt', c.slug + 
 // Sitemap (owner request 2026-12-01): the public pages only — home and one page per course, at the same addresses as
 // their canonical links — so search engines find every course page. Staff and student pages are not listed. No
 // <lastmod>: the build cannot tell when a page's content really changed, and a date that moves on every build misleads.
-const urls = [SITE, ...C.courses.map(c => `${SITE}surgalt/${c.slug}.html`)];
+const urls = [SITE, ...C.courses.map(c => `${SITE}surgalt/${c.slug}`)];
 fs.writeFileSync(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
   + urls.map(u => `  <url><loc>${esc(u)}</loc></url>\n`).join('') + '</urlset>\n');
 const samples = (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/class="s"/g) || []).length;

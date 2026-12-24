@@ -4,7 +4,7 @@
    every tap target at least 44px, main buttons 50px; fields 17px so iPhone does not zoom; corners 12 controls,
    16 cards, round for pills and photos; top bar 52px, bottom bar 49px plus the phone's own bottom space. */
 @media (max-width:760px){
- :root{--ph-edge:16px;--ph-ink:#111213;--ph-ink2:var(--ui-secondary,#55595f);--ph-ink3:var(--ui-tertiary,#62666d);--ph-line:var(--ui-hair,#cfd5df);--ph-fill:var(--ui-head,#e9edf4);--ph-bg:var(--ui-page,#e3e6ec);--ph-field:var(--ui-field-line,#8b94a3);--ph-blue:#3797f0;--ph-red:#e5484d;--ph-top:52px;--ph-tab:49px;
+ :root{--ph-edge:16px;--ph-ink:var(--lk-ink,#1e2132);--ph-ink2:var(--lk-mute,#5f6278);--ph-ink3:var(--lk-mute,#5f6278);--ph-line:var(--lk-line,#dcdaea);--ph-fill:var(--lk-fill,#efeef8);--ph-bg:var(--lk-page,#e9e8f5);--ph-field:var(--lk-line,#dcdaea);--ph-blue:#3797f0;--ph-red:#e5484d;--ph-top:52px;--ph-tab:49px;
   --ph-safe-b:env(safe-area-inset-bottom,0px);--ph-safe-t:env(safe-area-inset-top,0px)}
  html,html body,html body.teacher-page{background:var(--ph-bg)!important}
 
@@ -38,6 +38,8 @@
  /* ── page heights: top bar + page + bottom bar fill the screen exactly ── */
  body.has-phone-bar:has(.phone-top) .workspace>.main-column:not(:has(>.work-hub:is([data-section=students],[data-section=goal],[data-section=planner]))){height:calc(100dvh - var(--ph-top) - var(--ph-tab) - var(--ph-safe-b) - var(--ph-safe-t))!important;min-height:480px}
  body.has-phone-bar:has(.phone-stories:not([hidden])) .workspace>.main-column:not(:has(>.work-hub:is([data-section=students],[data-section=goal],[data-section=planner]))){height:calc(100dvh - var(--ph-top) - var(--ph-tab) - 113px - var(--ph-safe-b) - var(--ph-safe-t))!important;min-height:440px}
+ /* the plan page is as tall as its list, so the page scrolls (the :has(.phone-top) rule in employee-layout.css cut it off) */
+ html body.has-phone-bar:has(.phone-top) .workspace>.main-column:has(>.work-hub[data-section=planner]){height:auto!important;min-height:calc(100dvh - var(--ph-top) - var(--ph-tab) - var(--ph-safe-b) - var(--ph-safe-t))!important}
  body.has-phone-bar.teacher-page:has(.phone-top) .teacher-main[data-view=home] #teacher-content{height:calc(100dvh - var(--ph-top) - var(--ph-tab) - 40px - var(--ph-safe-b) - var(--ph-safe-t))}
  body.has-phone-bar.teacher-page:has(.phone-stories:not([hidden])) .teacher-main[data-view=home] #teacher-content{height:calc(100dvh - var(--ph-top) - var(--ph-tab) - 153px - var(--ph-safe-b) - var(--ph-safe-t))}
 
@@ -146,7 +148,7 @@
 
 /* ===== Pages: one layout for every staff page (16px edge, 28px title, 13px minimum text, 44px targets, 17px inputs) ===== */
 @media (max-width:760px){
- :root body.has-phone-bar{--ph-page:var(--ui-page,#e3e6ec)}
+ :root body.has-phone-bar{--ph-page:var(--lk-page,#e9e8f5)}
  :root body.has-phone-bar .main-column>.work-hub:not([data-section=goal]) .browser-stage{padding:0!important}
  :root body.has-phone-bar .main-column>.work-hub[data-section=goal] .browser-stage{padding-top:0!important}
  :root body.has-phone-bar .main-column>.work-hub[data-section=planner]{padding:0!important}
@@ -499,4 +501,61 @@
  :root body.has-phone-bar .director-segmented{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:2px!important;gap:2px!important;border-radius:12px!important;background:var(--ph-line)!important}
  :root body.has-phone-bar .director-segmented button{flex:0 0 auto!important;width:auto!important;padding:0 14px!important;white-space:nowrap;border-radius:10px!important;color:var(--ui-label,#1d1d1f)!important}
  :root body.has-phone-bar .team-rank-none{background:#fff!important;border-color:var(--ph-line)!important}
+}
+
+/* ===== With the look of 2026-12-23 (rise-look.css). That file sets the colours and shapes with a very strong selector; this block keeps
+   the phone sizes over it: 44px to tap, 13px and up to read, 16px and up to type, pages edge to edge on one page colour ===== */
+@media (max-width:760px){
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.crm-home,.file-home,.ai-home,.notification-center,#hub-ranking,.att-page,.planner-root,.leadership-home,.center-page,.class-home,.teacher-main,.teacher-right){background:var(--lk-page)!important;border-radius:0!important}
+ /* tabs keep their 36px pill, the finger gets 44px */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-categories,.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs,.director-segmented,.teacher-segment)>button{height:44px!important;min-height:44px!important;border:solid transparent!important;border-width:4px 0!important;background-clip:padding-box!important;box-sizing:border-box!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-toolbar~.library-categories,.planner-filters,.att-row .att-pills,.crm-stats-bar .library-categories,.lk-list .library-categories:not(.crm-views))>button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--lk-line)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-header .library-upload,.planner-heading .planner-primary,.class-notice .library-upload){height:44px!important;min-height:44px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .planner-range .planner-arrow{width:44px!important;height:44px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-search,.students-query,.role-directory-search,.teacher-chat-search,.side-chat-dialog) input{font-size:16px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .teacher-table td>button{height:44px!important;min-height:44px!important}
+ /* round close buttons: 36px circle inside a 44px target */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]) button:is(.dialog-close,[aria-label="Хаах"],.role-dialog-close,.teacher-close,.planner-close,.chat-manage-close),.notification-center-close){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border:4px solid transparent!important;border-radius:50%!important;padding:0!important;background-clip:padding-box!important;box-sizing:border-box!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .notification-center-close{margin:-8px -4px -8px 0!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar dialog .crm-add{height:44px!important;min-height:44px!important}
+ /* small text */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.lk-sum .lk-figs small,.lk-sum .lk-bars small,.lk-detail .lk-steps li,.planner-task .planner-task-kind,.crm-stats>.crm-kpis .crm-kpi small){font-size:13px!important;line-height:18px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.lk-sum .lk-bars small,.lk-detail .lk-steps li){letter-spacing:-.03em!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-count{font-size:13px!important}
+ /* bottom bar: the own photo gets a purple ring, not a pill behind it; stories in the same purple */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-bar button[aria-current=page] .phone-icon.is-face{background:none!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-bar button[aria-current=page] .phone-icon.is-face img{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--lk-acc)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-stories .phone-ring{background:var(--lk-acc)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .phone-stories .is-seen .phone-ring{background:var(--lk-line)!important}
+ /* full-screen forms: clear of the status bar and the home line, and as tall as what the keyboard leaves */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]):has(.form-part,.lk-detail):not(.home-docked){bottom:auto!important;height:var(--ph-vv-h,100dvh)!important;padding-top:var(--ph-safe-t)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]):has(.form-part,.lk-detail):not(.home-docked)>.dialog-close{top:calc(14px + var(--ph-safe-t))!important;right:auto!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar:not(.ph-kb-open) dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]) form:has(.form-part) .save-button{bottom:calc(16px + var(--ph-safe-b))!important;margin-bottom:calc(16px + var(--ph-safe-b))!important}
+ /* round faces stay round, initials readable */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .planner-detail-person .planner-avatar{flex:none!important;width:42px!important;height:42px!important;min-width:42px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .crm-owner.lk-face{font-size:13px!important;letter-spacing:-.02em}
+ /* home on a short phone scrolls instead of cutting its last card */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .ai-home:not([hidden]){overflow-y:auto!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .ai-home>:is(.ai-welcome,.home-quick-actions,.ai-composer){flex-shrink:0!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar dialog:not(.phone-sheet,.side-chat-viewer,.att-ask,[id^=rise-]) input[type=file]{font-size:16px!important}
+ /* tinted blocks keep a visible edge; weak grey text in the shared grey */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.planner-task.is-assigned,.student-course-item,.student-certificate-status-box,.leave-duration){box-shadow:inset 0 0 0 1px var(--lk-line)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-file-copy>span,.teacher-assignment>footer,.teacher-assignment>footer span,.leave-form p,.leave-form>small){color:var(--lk-mute)!important}
+ /* one left and right edge (16) on every page; no empty band above the first control */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .crm-home:not([hidden]){padding:16px var(--ph-edge) 24px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .student-workspace.has-owner-picker.viewing-team-students{padding-top:16px!important}
+ /* a list to choose from shows its arrow, 44px high with the words in the middle */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.library-toolbar select,.att-page select,select.teacher-input){height:44px!important;min-height:44px!important;padding:0 34px 0 14px!important;line-height:22px!important;font-size:16px!important;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e2132' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px 16px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .library-search input::placeholder{text-overflow:ellipsis}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-empty .att-btn{font-size:15px!important;white-space:nowrap!important;padding:0 16px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-empty{background:#fff!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar :is(.att-empty span,.att-leave p,.att-leave small,.teacher-schedule-item>span,.teacher-schedule-item>small){color:var(--lk-mute)!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-leave:has(>.att-empty){padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-leave>.att-empty{padding:24px 16px!important;border:1px solid var(--lk-soft)!important;border-radius:18px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-empty .att-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;width:100%!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .att-empty .att-actions .att-btn{flex:1 1 auto!important;width:auto!important;max-width:none!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .library-toolbar{flex-wrap:wrap!important;gap:8px!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .library-toolbar>:is(select,.library-search){flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0!important}
+ /* chat header: plain icons side by side, as in Instagram; filled circles touch each other there */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar.phone-chat-on .side-chat :is(.side-chat-head button,.side-chat-icon){background:none!important}
 }

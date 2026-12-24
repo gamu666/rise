@@ -9,7 +9,7 @@
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   window.RISE_SET_TARGETS = member => {
     const now = member.targets || DEFAULT;
-    const row = (key, label) => `<p class="crm-dialog-meta">${label}</p><div class="crm-three">${PERIOD.map((p, i) => `<label>${p}<input name="${key}${i}" type="number" required min="1" step="1" inputmode="numeric" value="${esc(now[key][i])}" aria-label="${label}, ${p}"></label>`).join('')}</div>`;
+    const row = (key, label) => `<section class="form-part" data-part="${key === 'revenue' ? 'pay' : 'person'}"><h3>${label}</h3><div class="crm-three">${PERIOD.map((p, i) => `<label>${p}<input name="${key}${i}" type="number" required min="1" step="1" inputmode="numeric" value="${esc(now[key][i])}" aria-label="${label}, ${p}"></label>`).join('')}</div></section>`;
     dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="Хаах">×</button><h2 id="target-dialog-title">Зорилт тавих</h2><p class="crm-dialog-meta">${esc(member.name)} · ${esc(member.branch)}</p>
       <form class="crm-form" novalidate>${row('revenue', 'Орлого (₮)')}${row('students', 'Шинэ сурагч')}<p class="crm-error" role="alert" hidden></p><button type="submit" class="save-button">Хадгалах</button></form>`;
     const form = dialog.querySelector('form'), error = form.querySelector('.crm-error'), button = form.querySelector('button');

@@ -13,6 +13,10 @@ window.RISE_COURSES = {
   list: ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав (танхим)', 'Нярав (онлайн)', 'Нягтлан (танхим)', 'Нягтлан (онлайн)', 'Гагнуур', 'ХАБЭА (нийт ажилчид)', 'Хүний нөөц', 'Архив'],
   split: v => String(v || '').split(' + ').map(x => x.trim()).filter(Boolean),
   join: list => [...new Set(list.filter(Boolean))].join(' + '),
+  // Courses the branch teaches as one class (2026-12-24): the class form picks them all with one button.
+  sets: [{ name: 'ХММ', of: ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор'] }],
+  // The same courses in few words, for list rows: a whole set shows by its name.
+  short: v => { const R = window.RISE_COURSES; let list = R.split(v); R.sets.forEach(x => { if (x.of.every(c => list.includes(c))) list = [`${x.name} (${x.of.length} сургалт)`, ...list.filter(c => !x.of.includes(c))]; }); return R.join(list); },
   // Class hours of every course (the branch's timetable, 2026-12-24): the class form offers them and other hours can still be
   // typed. days: 0 = Sunday … 6 = Saturday; terms: how long the course runs, in days or months.
   hours: [

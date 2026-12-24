@@ -185,10 +185,37 @@
     }).subscribe();
   }
 
-  // New leads waiting for this person: their own new leads plus unassigned ones. Same red count as Мэдэгдэл.
+  // ───────────── whom to call today (owner request 2026-12-24): the promised day came or passed, a new person nobody has
+  // called, or someone still open whose card nobody touched for STALE days. A later promised day keeps a person out until
+  // then. Managers see their own and unassigned people, leaders everyone they may see.
+  const STALE = 7, CALL_GROUPS = [['late', 'Хугацаа хэтэрсэн'], ['today', 'Өнөөдөр залгах'], ['fresh', 'Шинэ, залгаагүй'], ['stale', STALE + ' ба түүнээс олон хоног холбогдоогүй']];
+  function callOf(l, t = today()) {
+    if (!OPEN.includes(l.status) || !(leader() || !l.owner_id || l.owner_id === S.me.id)) return null;
+    if (l.call_on) { const n = daysBetween(l.call_on, t); return n < 0 ? null : n ? { kind: 'late', days: n, text: n + ' хоног хэтэрсэн' } : { kind: 'today', days: 0, text: 'Өнөөдөр' }; }
+    if (l.status === 'new') { const n = daysBetween(dayOf(l.created_at), t); return { kind: 'fresh', days: n, text: n > 0 ? n + ' хоног хүлээж буй' : 'Шинэ' }; }
+    const n = daysBetween(dayOf(l.updated_at || l.created_at), t);
+    return n >= STALE ? { kind: 'stale', days: n, text: n + ' хоног холбогдоогүй' } : null;
+  }
+  // In the order to call: the longest overdue first, then today's, the newest registrations, the longest silent.
+  const callRank = c => CALL_GROUPS.findIndex(g => g[0] === c.kind) * 1e5 + (c.kind === 'fresh' ? c.days : -c.days);
+  function callList(list = S.leads) { const t = today(); return list.map(l => [callOf(l, t), l]).filter(x => x[0]).sort((a, b) => callRank(a[0]) - callRank(b[0])); }
+  // The number shown everywhere (menu, home, filter): people to call now. The long silent ones stand in the list, uncounted.
+  const dueNow = list => callList(list).filter(x => x[0].kind !== 'stale');
+  const callDay = d => d === addDays(today(), 1) ? 'Маргааш' : fmtDay(d);
+  const callShort = d => Math.abs(daysBetween(d, today())) > 1 ? md(d) : callDay(d); // where a full date does not fit
+  // For the home page: how many of each kind.
+  window.RISE_CALLS = () => {
+    if (!S.me || S.problem) return null;
+    const all = callList(), count = kind => all.filter(x => x[0].kind === kind).length;
+    return { late: count('late'), today: count('today'), fresh: count('fresh'), stale: count('stale') };
+  };
+  window.RISE_OPEN_CALLS = () => { S.view = 'list'; S.filter = 'call'; S.page = 0; S.q = ''; S.branch = ''; sessionStorage.setItem('rise-crm-filter', 'call'); show(); };
+
+  // People to call now: this person's own and the unassigned ones (due, overdue or new). Same red count as Мэдэгдэл.
   function badge() {
-    const b = button.querySelector('.hub-unread'), n = S.me ? S.leads.filter(l => l.status === 'new' && (l.owner_id === S.me.id || !l.owner_id)).length : 0;
-    b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; b.setAttribute('aria-label', n + ' шинэ харилцагч');
+    const b = button.querySelector('.hub-unread'), n = S.me ? dueNow(S.leads.filter(l => l.owner_id === S.me.id || !l.owner_id)).length : 0;
+    b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; b.setAttribute('aria-label', n + ' хүнд залгана');
+    window.dispatchEvent(new Event('rise-calls-change'));
   }
 
   // ───────────── page
@@ -244,10 +271,39 @@
     return `<section class="lk-detail"><div class="lk-who"><span aria-hidden="true">${esc(initials(l.name))}</span><div><${heading} id="${heading === 'h2' ? 'crm-dialog-title' : 'crm-side-title'}">${esc(l.name)}</${heading}><p>${esc(l.phone || 'Утасгүй')}</p></div></div>
       <div class="lk-acts">${tel ? `<a class="lk-main" href="tel:${esc(tel)}">Залгах</a>` : ''}${!l.owner_id && !leader() ? '<button type="button" data-act="take">Би хариуцъя</button>' : ''}<button type="button" data-act="edit">Засах</button></div>
       ${at < 0 ? '' : `<ol class="lk-steps" aria-label="Төлөв: ${STATUS[l.status]}">${STEPS.map((k, i) => `<li class="${i <= at ? 'on' : ''}"${i === at ? ' aria-current="step"' : ''}>${STATUS[k]}</li>`).join('')}</ol>`}
+      ${callHtml(l)}
       <dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
       <h3>Түүх</h3><ol class="crm-history-list"><li class="crm-history-empty">Ачаалж байна…</li></ol></section>`;
   }
+  // The day to call back, set from the person's card: a quick day saves at once, any other day with «Товлох».
+  function callHtml(l) {
+    if (!OPEN.includes(l.status)) return '';
+    const c = callOf(l), t = today(), quick = [['Маргааш', 1], ['3 хоног', 3], ['7 хоног', 7]];
+    const line = l.call_on ? (c?.kind === 'late' ? `${callDay(l.call_on)} · ${c.text}` : callDay(l.call_on)) : c ? c.text : 'Өдөр товлоогүй';
+    return `<section class="lk-call${c ? ' is-' + c.kind : ''}" aria-label="Эргэн залгах"><header><h3>Эргэн залгах</h3><span class="crm-status c-${c?.kind || (l.call_on ? 'set' : 'none')}">${esc(line)}</span></header>
+      <div class="lk-call-days" role="group" aria-label="Дараагийн залгах өдөр">${quick.map(([label, n]) => `<button type="button" data-call="${addDays(t, n)}" aria-pressed="${l.call_on === addDays(t, n)}">${label}</button>`).join('')}</div>
+      <form class="lk-call-other"><input type="date" name="day" min="${t}" value="${esc(l.call_on && l.call_on >= t ? l.call_on : '')}" aria-label="Өөр өдөр"><button type="submit">Товлох</button></form>
+      ${c || l.call_on ? `<button type="button" class="lk-call-done" data-called>${c ? 'Залгасан' : 'Товлосон өдрийг арилгах'}</button>` : ''}</section>`;
+  }
+  // Every change goes through here. A «new» person who was called becomes Холбогдсон; saving also restarts the silent days.
+  async function saveCall(l, day, box) {
+    const buttons = box.querySelectorAll('.lk-call button'), due = callOf(l), patch = { call_on: day };
+    if (!day && due) patch.status = l.status === 'new' ? 'contacted' : l.status;
+    buttons.forEach(b => { b.disabled = true; });
+    const { data, error } = await RISE.sb.from('leads').update(patch).eq('id', l.id).select().single();
+    if (error) { buttons.forEach(b => { b.disabled = false; }); say(problemText(error)); return; }
+    Object.assign(l, data); const i = S.leads.findIndex(x => x.id === l.id); if (i >= 0) S.leads[i] = l;
+    badge(); say(l.name + ': ' + (day ? callDay(day) + ' залгана.' : due ? 'залгасан.' : 'товлосон өдрийг арилгалаа.'));
+    render(); if (dialog.open && !dialog.classList.contains('lk-docked')) showLead(l);
+  }
   function wireDetail(box, l) {
+    box.querySelectorAll('[data-call]').forEach(b => { b.onclick = () => saveCall(l, b.dataset.call, box); });
+    box.querySelector('[data-called]')?.addEventListener('click', () => saveCall(l, null, box));
+    box.querySelector('.lk-call-other')?.addEventListener('submit', e => {
+      e.preventDefault(); const day = e.target.day.value;
+      if (!day || day < today()) { say('Өнөөдөр эсвэл түүнээс хойшхи өдөр сонгоно уу.'); return; }
+      saveCall(l, day, box);
+    });
     box.querySelector('[data-act=edit]').onclick = () => openLead(l);
     box.querySelector('[data-act=take]')?.addEventListener('click', async e => {
       e.target.disabled = true;
@@ -288,8 +344,8 @@
   }
 
   // ───────────── list and table (one filter bar, two layouts)
-  const FILTERS = [['open', 'Идэвхтэй'], ['mine', 'Минийх'], ['free', 'Хариуцагчгүй'], ['enrolled', 'Элссэн'], ['owes', 'Үлдэгдэлтэй'], ['lost', 'Татгалзсан'], ['all', 'Бүгд']];
-  const matches = (l, f) => f === 'all' ? true : f === 'owes' ? owes(l) > 0 : f === 'open' ? OPEN.includes(l.status) : f === 'mine' ? l.owner_id === S.me.id : f === 'free' ? !l.owner_id : l.status === f;
+  const FILTERS = [['call', 'Өнөөдөр залгах'], ['open', 'Идэвхтэй'], ['mine', 'Минийх'], ['free', 'Хариуцагчгүй'], ['enrolled', 'Элссэн'], ['owes', 'Үлдэгдэлтэй'], ['lost', 'Татгалзсан'], ['all', 'Бүгд']];
+  const matches = (l, f) => f === 'all' ? true : f === 'call' ? !!callOf(l) : f === 'owes' ? owes(l) > 0 : f === 'open' ? OPEN.includes(l.status) : f === 'mine' ? l.owner_id === S.me.id : f === 'free' ? !l.owner_id : l.status === f;
   const inBranch = l => !S.branch || (S.branch === 'null' ? l.branch_id == null : String(l.branch_id) === S.branch);
   const searchText = l => (l.name + ' ' + (l.phone || '') + ' ' + (l.course || '') + ' ' + (l.note || '')).toLowerCase();
   const branchSelect = () => lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${branchOptions(S.branch)}<option value="null" ${S.branch === 'null' ? 'selected' : ''}>Салбаргүй</option></select>` : '';
@@ -306,6 +362,8 @@
     return `<nav class="crm-pager" aria-label="Хуудас"><button type="button" data-page="${S.page - 1}" ${S.page ? '' : 'disabled'} aria-label="Өмнөх хуудас">‹ Өмнөх</button>
       <span>${from + 1}–${Math.min(total, from + PAGE)} / ${total}</span><button type="button" data-page="${S.page + 1}" ${S.page < last ? '' : 'disabled'} aria-label="Дараагийн хуудас">Дараах ›</button></nav>`;
   };
+  // under the state, so the table needs no ninth column
+  const callCell = l => !OPEN.includes(l.status) || !l.call_on ? '' : `<small class="crm-call-day${l.call_on < today() ? ' is-late' : ''}">Залгах: ${esc(callShort(l.call_on))}</small>`;
   function listHtml(asTable) {
     const scope = S.leads.filter(inBranch), q = S.q.trim().toLowerCase();
     let shown = scope.filter(l => matches(l, S.filter) && (!q || searchText(l).includes(q)));
@@ -314,25 +372,31 @@
       keyed.sort((a, b) => (a[0] > b[0] ? 1 : a[0] < b[0] ? -1 : 0) * dir);
       shown = keyed.map(x => x[1]);
     }
+    // the call list has its own order, with a heading over each kind
+    const calls = !asTable && S.filter === 'call' ? callList(shown) : null, heads = {};
+    if (calls) { shown = calls.map(x => x[1]); calls.forEach(([c]) => { heads[c.kind] = (heads[c.kind] || 0) + 1; }); }
     const total = shown.length;
     S.page = Math.max(0, Math.min(S.page, Math.ceil(total / PAGE) - 1));
     const pageRows = shown.slice(S.page * PAGE, S.page * PAGE + PAGE);
-    const empty = `<div class="library-empty"><h2>${S.leads.length ? 'Тохирох харилцагч олдсонгүй' : 'Харилцагч бүртгэгдээгүй байна'}</h2><p>${S.leads.length ? 'Шүүлт эсвэл хайлтаа өөрчилж үзээрэй.' : 'Facebook, утас, вэб сайтаар холбогдсон хүмүүсийг “Харилцагч нэмэх” товчоор оруулна. Вэб сайтаар бүртгүүлсэн хүмүүс энд автоматаар орж ирнэ.'}</p></div>`;
+    const empty = S.filter === 'call' && !q && S.leads.length ? '<div class="library-empty"><h2>Залгах хүн алга</h2><p>Залгах өдөр нь болсон, шинээр бүртгүүлсэн хүн энд гарна.</p></div>' : `<div class="library-empty"><h2>${S.leads.length ? 'Тохирох харилцагч олдсонгүй' : 'Харилцагч бүртгэгдээгүй байна'}</h2><p>${S.leads.length ? 'Шүүлт эсвэл хайлтаа өөрчилж үзээрэй.' : 'Facebook, утас, вэб сайтаар холбогдсон хүмүүсийг “Харилцагч нэмэх” товчоор оруулна. Вэб сайтаар бүртгүүлсэн хүмүүс энд автоматаар орж ирнэ.'}</p></div>`;
     let content;
     if (asTable) {
       const { key, dir } = S.sort, rows = pageRows;
       content = rows.length ? `<div class="crm-table-wrap crm-grid-wrap"><table class="crm-table crm-grid"><thead><tr>${COLS.map(([k, v]) => `<th scope="col" aria-sort="${key === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"${k === 'amount' ? ' class="num"' : ''}><button type="button" data-sort="${k}">${v}<span aria-hidden="true">${key === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</span></button></th>`).join('')}</tr></thead>
-        <tbody>${rows.map(l => `<tr data-lead="${l.id}" tabindex="0"><td><strong>${esc(l.name)}</strong></td><td>${esc(l.phone || '—')}</td><td>${esc(l.course || '—')}</td><td>${esc(SOURCES[l.source] || l.source)}</td><td><span class="crm-status s-${l.status}">${STATUS[l.status]}</span></td><td>${l.owner_id ? esc(short(nameOf(l.owner_id))) : '<span class="crm-muted">Хариуцагчгүй</span>'}</td><td>${esc(when(l.created_at))}</td><td class="num">${paidOf(l) ? money(paidOf(l)) : '—'}${owes(l) ? `<small class="crm-owes">Үлдэгдэл ${money(owes(l))}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>` : empty;
+        <tbody>${rows.map(l => `<tr data-lead="${l.id}" tabindex="0"><td><strong>${esc(l.name)}</strong></td><td>${esc(l.phone || '—')}</td><td>${esc(l.course || '—')}</td><td>${esc(SOURCES[l.source] || l.source)}</td><td><span class="crm-status s-${l.status}">${STATUS[l.status]}</span>${callCell(l)}</td><td>${l.owner_id ? esc(short(nameOf(l.owner_id))) : '<span class="crm-muted">Хариуцагчгүй</span>'}</td><td>${esc(when(l.created_at))}</td><td class="num">${paidOf(l) ? money(paidOf(l)) : '—'}${owes(l) ? `<small class="crm-owes">Үлдэгдэл ${money(owes(l))}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>` : empty;
     } else {
-      content = pageRows.map(l => `<button type="button" class="crm-row" data-lead="${l.id}">
+      let head = '';
+      const headOf = l => { const kind = calls && callOf(l)?.kind; if (!kind || kind === head) return ''; head = kind; return `<h3 class="crm-call-head c-${kind}">${CALL_GROUPS.find(g => g[0] === kind)[1]}<b>${heads[kind]}</b></h3>`; };
+      const pill = l => { const c = calls && callOf(l); return c ? `<span class="crm-status c-${c.kind}">${c.kind === 'today' ? STATUS[l.status] : c.text}</span>` : `<span class="crm-status s-${l.status}${waitsPay(l) ? ' wait' : ''}">${STATUS[l.status]}${payText(l)}</span>`; };
+      content = pageRows.map(l => `${headOf(l)}<button type="button" class="crm-row" data-lead="${l.id}">
       <span class="crm-avatar s-${l.status}" aria-hidden="true">${esc(initials(l.name))}</span>
-      <span class="crm-copy"><strong>${esc(l.name)}</strong><span>${esc([l.course, SOURCES[l.source] || l.source, when(l.created_at)].filter(Boolean).join(' · '))}</span></span>
+      <span class="crm-copy"><strong>${esc(l.name)}</strong><span>${esc((calls ? [l.phone, l.course] : [l.course, SOURCES[l.source] || l.source, when(l.created_at), OPEN.includes(l.status) && l.call_on ? 'залгах: ' + callShort(l.call_on) : '']).filter(Boolean).join(' · '))}</span></span>
       ${faceHtml(l.owner_id, 'crm-owner') || '<span class="crm-owner free">Хариуцагчгүй</span>'}
-      <span class="crm-status s-${l.status}${waitsPay(l) ? ' wait' : ''}">${STATUS[l.status]}${payText(l)}</span>
+      ${pill(l)}
     </button>`).join('') || empty;
     }
     const enrolled = scope.filter(l => l.status === 'enrolled');
-    return toolbar() + `<div class="library-categories" role="group" aria-label="Шүүлт">${FILTERS.map(([k, label]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${label} ${scope.filter(l => matches(l, k)).length}</button>`).join('')}</div>
+    return toolbar() + `<div class="library-categories" role="group" aria-label="Шүүлт">${FILTERS.map(([k, label]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${label} ${k === 'call' ? dueNow(scope).length : scope.filter(l => matches(l, k)).length}</button>`).join('')}</div>
       <div class="library-results crm-results" aria-live="polite">${content}${pagerHtml(total)}</div>
       <footer class="library-footer"><span>${scope.length} харилцагч · ${enrolled.length} элссэн${enrolled.length ? ' · ' + money(enrolled.reduce((n, l) => n + counted(l), 0)) : ''}${enrolled.some(owes) ? ' · үлдэгдэл ' + money(enrolled.reduce((n, l) => n + owes(l), 0)) : ''}${enrolled.some(waitsPay) ? ' · батлалт хүлээж буй ' + money(enrolled.filter(waitsPay).reduce((n, l) => n + Number(l.amount || 0), 0)) : ''}</span><span>Шинэчлэгдэх бүрд автоматаар орж ирнэ</span></footer>`;
   }
@@ -361,7 +425,7 @@
     const q = S.q.trim().toLowerCase();
     const scope = S.leads.filter(inBranch).filter(l => S.who === 'all' || (S.who === 'mine' ? l.owner_id === S.me.id : !l.owner_id)).filter(l => !q || searchText(l).includes(q));
     const card = l => `<button type="button" class="crm-lead-card" draggable="true" data-lead="${l.id}" aria-label="${esc(l.name)}, ${STATUS[l.status]}"><strong>${esc(l.name)}</strong><span>${esc([l.course, SOURCES[l.source] || l.source].filter(Boolean).join(' · '))}</span>
-      <span class="crm-lead-foot"><span>${esc(age(l.created_at))}${payText(l)}</span>${l.owner_id ? `<i title="${esc(short(nameOf(l.owner_id)))}" data-staff-face="${esc(l.owner_id)}">${esc(initials(nameOf(l.owner_id)))}</i>` : '<i class="free" title="Хариуцагчгүй">?</i>'}</span></button>`;
+      <span class="crm-lead-foot"><span>${OPEN.includes(l.status) && l.call_on ? 'Залгах: ' + esc(callShort(l.call_on)) : esc(age(l.created_at))}${payText(l)}</span>${l.owner_id ? `<i title="${esc(short(nameOf(l.owner_id)))}" data-staff-face="${esc(l.owner_id)}">${esc(initials(nameOf(l.owner_id)))}</i>` : '<i class="free" title="Хариуцагчгүй">?</i>'}</span></button>`;
     const cols = Object.keys(STATUS).map(st => {
       const items = scope.filter(l => l.status === st), sum = items.reduce((n, l) => n + counted(l), 0);
       return `<section class="crm-col" data-col="${st}" aria-label="${STATUS[st]}"><header><span class="crm-col-dot s-${st}" aria-hidden="true"></span><h3>${STATUS[st]}</h3><b>${items.length}</b></header>
@@ -441,6 +505,7 @@
         <section class="form-part" data-part="state"><h3>Эх сурвалж, төлөв</h3><div class="crm-two"><label>Эх сурвалж<select name="source">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${(l?.source || 'facebook') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>Төлөв<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
         ${isLeader ? `<label>Хариуцагч<select name="owner"><option value="">Хариуцагчгүй</option>${people.map(p => `<option value="${p.id}" ${l?.owner_id === p.id ? 'selected' : ''}>${esc(short(p.display_name))} — ${ROLE[p.role] || ''}${lvl() === 4 && p.branch_id ? ' · ' + branchName(p.branch_id) : ''}</option>`).join('')}</select></label>` : ''}</section>
+        <section class="form-part" data-part="call"><h3>Эргэн залгах</h3><label>Залгах өдөр<input name="call_on" type="date" min="${today()}" value="${esc(l?.call_on || '')}"></label></section>
         <section class="form-part" data-part="pay"><h3>Төлбөр</h3><div class="crm-two"><label>Урьдчилгаа / төлсөн дүн<input name="amount" type="number" min="0" step="1000" inputmode="numeric" value="${esc(l?.amount ?? '')}" placeholder="₮"></label>
         <label>Үлдэгдэл төлбөр<input name="balance" type="number" min="0" step="1000" inputmode="numeric" value="${Number(l?.balance) > 0 ? Number(l.balance) : ''}" placeholder="Бүрэн төлсөн бол хоосон"></label></div>
         <div class="crm-two" data-paid ${status === 'enrolled' ? '' : 'hidden'}><label><span>Төлсөн огноо</span><input name="paid_on" type="date" max="${today()}" value="${l?.enrolled_at ? dayOf(l.enrolled_at) : today()}"></label>
@@ -504,6 +569,7 @@
     let laterPaid = Number(l?.balance_paid) || 0; // the section above replaces this with every part that is not refused
     const totals = () => {
       const on = form.status.value === 'enrolled', owed = Number(form.balance.value) || 0, line = form.querySelector('[data-total]');
+      form.querySelector('[data-part=call]').hidden = !OPEN.includes(form.status.value);
       form.querySelector('[data-paid]').hidden = !on; form.querySelector('[data-due]').hidden = !owed;
       line.hidden = !owed; line.textContent = 'Нийт төлбөр: ' + money((Number(form.amount.value) || 0) + laterPaid + owed);
     };
@@ -518,6 +584,8 @@
       const owed = Number(form.balance.value) || 0, due = owed ? form.balance_due.value || null : null;
       if (owed !== (Number(l?.balance) || 0)) row.balance = owed || null;
       if (due !== (l?.balance_due || null)) row.balance_due = due;
+      const callOn = OPEN.includes(row.status) ? form.call_on.value || null : null;
+      if (callOn !== (l?.call_on || null)) { if (callOn && callOn < today()) return fail('Эргэн залгах өдрөө шалгана уу: өнөөдөр эсвэл түүнээс хойш байна.'); row.call_on = callOn; }
       if (owed < 0 || row.amount < 0) return fail('Төлбөрийн дүнгээ шалгана уу.');
       if (!row.name) return fail('Нэрээ бичнэ үү.');
       if (row.phone && !/^[0-9+ ]{6,20}$/.test(row.phone)) return fail('Утасны дугаараа шалгана уу.');
@@ -660,6 +728,7 @@
     const text = e.kind === 'note' ? `<p class="crm-event-note">${esc(e.body)}</p>`
       : e.kind === 'status' ? `<p>Төлөв: ${esc(STATUS[e.from_value] || e.from_value)} → ${esc(STATUS[e.to_value] || e.to_value)}</p>`
       : e.kind === 'owner' ? `<p>Хариуцагч: ${esc(ownerLabel(e.from_value))} → ${esc(ownerLabel(e.to_value))}</p>`
+      : e.kind === 'call' ? `<p>${e.to_value ? 'Эргэн залгах: ' + esc(fmtDay(e.to_value)) : 'Эргэн залгах өдөр хаагдсан: ' + esc(fmtDay(e.from_value))}</p>`
       : '<p>Бүртгэгдсэн</p>';
     return `<li class="crm-event ${e.kind}">${text}<span class="crm-event-meta">${esc(who)} · ${esc(stamp(e.created_at))}</span></li>`;
   }

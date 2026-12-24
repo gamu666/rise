@@ -57,4 +57,18 @@ assert.ok(/const PAGE = 100;/.test(code) && /shown\.slice\(S\.page \* PAGE, S\.p
 assert.ok(/S\.q = q\.value; S\.page = 0;/.test(code) && /S\.filter = b\.dataset\.filter; S\.page = 0;/.test(code) && /S\.view = b\.dataset\.view; S\.page = 0;/.test(code), 'search, filter and view start again at page one');
 assert.ok(/_F_today = new Intl\.DateTimeFormat/.test(code) && !/const today = \(\) => new Intl/.test(code), 'one date formatter, not one per row');
 assert.ok(/\.crm-pager\{/.test(css), 'pager styled');
+// whom to call today (2026-12-24): the rule itself is run, not only looked for
+{
+  const part = (from, to) => { const i = js.indexOf(from), j = js.indexOf(to, i); assert.ok(i >= 0 && j > i, from); return js.slice(i, j); };
+  const make = (me, lead) => new Function('S', 'leader', 'OPEN', 'today', 'dayOf', `${js.match(/  const daysBetween = .*/)[0]}\n${part('  const STALE = 7', '  const callDay')}; return { callOf, callList, dueNow };`)(
+    { me: { id: me }, leads: [] }, () => lead, ['new', 'contacted', 'interested'], () => '2026-12-24', v => v.slice(0, 10));
+  const l = (name, status, call_on, day, owner_id = 'me') => ({ name, status, call_on, owner_id, created_at: day + 'T04:00:00Z', updated_at: day + 'T04:00:00Z' });
+  const all = [l('later', 'contacted', '2026-12-25', '2026-12-01'), l('silent', 'interested', null, '2026-12-17'), l('recent', 'contacted', null, '2026-12-18'), l('new', 'new', null, '2026-12-24', null),
+    l('today', 'interested', '2026-12-24', '2026-12-20'), l('late1', 'new', '2026-12-23', '2026-12-20'), l('late9', 'contacted', '2026-12-15', '2026-12-01'), l('other', 'new', null, '2026-12-24', 'x'),
+    l('gone', 'lost', '2026-12-01', '2026-12-01'), l('in', 'enrolled', '2026-12-01', '2026-12-01')];
+  const mine = make('me', false), names = x => x.map(([, y]) => y.name);
+  assert.deepEqual(names(mine.callList(all)), ['late9', 'late1', 'today', 'new', 'silent'], 'longest overdue first; a later day, lost, enrolled and other managers stay out');
+  assert.deepEqual(names(mine.dueNow(all)), ['late9', 'late1', 'today', 'new'], 'the long silent are listed but not counted');
+  assert.ok(names(make('me', true).callList(all)).includes('other'), 'a leader sees every manager');
+}
 console.log('PASS: CRM list, sortable table, drag-and-drop board, analysis with validated colours and table views, leaders-only marketing with website and Facebook content research');

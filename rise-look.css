@@ -495,3 +495,45 @@ html:not(#_#_#_#_#_) body #hub-students .students-roster>.students-card{margin-l
 html:not(#_#_#_#_#_) body :is(.library-toolbar,.crm-stats-bar,.att-page) select,html:not(#_#_#_#_#_) body select.teacher-input{appearance:none!important;-webkit-appearance:none!important;padding-right:38px!important;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e2132' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/16px!important;text-overflow:ellipsis}
 html:not(#_#_#_#_#_) body :is(.crm-stats-bar,.att-page) select{height:36px!important;min-height:36px!important;padding-top:0!important;padding-bottom:0!important;padding-left:14px!important;font-size:14px!important;font-weight:500!important}
 @media(min-width:761px){html:not(#_#_#_#_#_) body .library-toolbar:has(>select){grid-template-columns:minmax(0,1fr) max-content!important}html:not(#_#_#_#_#_) body .library-toolbar>select{width:auto!important;max-width:none!important}}
+
+/* 2026-12-24: whom to call today (Харилцагч, Нүүр) and the seats of a class (Анги). Red is late or full, as everywhere. */
+html:not(#_#_#_#_#_) body .c-late{--dot:#d4213d}html:not(#_#_#_#_#_) body .c-today{--dot:#5646ee}html:not(#_#_#_#_#_) body .c-fresh{--dot:#38b6e8}html:not(#_#_#_#_#_) body .c-stale{--dot:#8a8ca3}html:not(#_#_#_#_#_) body .c-set{--dot:#2f6df0}
+html:not(#_#_#_#_#_) body .crm-status:is(.c-late,.c-today,.c-fresh,.c-stale,.c-set):before{content:""!important;flex:none!important;width:7px!important;height:7px!important;border-radius:50%!important;background:var(--dot)!important}
+html:not(#_#_#_#_#_) body .crm-call-head{display:flex!important;align-items:center!important;gap:8px!important;margin:10px 4px 2px!important;font-size:14px!important;line-height:20px!important;font-weight:600!important;color:var(--lk-ink)!important}
+html:not(#_#_#_#_#_) body .crm-call-head:first-child{margin-top:0!important}
+html:not(#_#_#_#_#_) body .crm-call-head:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot)}
+html:not(#_#_#_#_#_) body .crm-call-head b{font-weight:500!important;color:var(--lk-mute)!important}
+html:not(#_#_#_#_#_) body .crm-call-day{display:block!important;margin-top:3px!important;font-size:12px!important;line-height:16px!important;color:var(--lk-mute)!important}html:not(#_#_#_#_#_) body .crm-call-day.is-late{color:#b3172f!important}
+html:not(#_#_#_#_#_) body .lk-call{display:grid!important;gap:10px!important;padding:14px!important;border-radius:16px!important;background:var(--lk-sheet)!important}
+html:not(#_#_#_#_#_) body .lk-call header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;flex-wrap:wrap!important}
+html:not(#_#_#_#_#_) body .lk-detail .lk-call h3{margin:0!important}
+html:not(#_#_#_#_#_) body .lk-call .crm-status{background:#fff!important;white-space:nowrap!important}
+html:not(#_#_#_#_#_) body .lk-call .lk-call-days{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+html:not(#_#_#_#_#_) body .lk-call .lk-call-other{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;margin:0!important;padding:0!important;background:none!important}
+html:not(#_#_#_#_#_) body .lk-call :is(button,input){box-sizing:border-box!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 14px!important;border:1px solid var(--lk-line)!important;border-radius:999px!important;background:#fff!important;color:var(--lk-ink)!important;font:500 14px/20px inherit!important;font-family:inherit!important;font-size:14px!important;font-weight:500!important;box-shadow:none!important;cursor:pointer!important}
+html:not(#_#_#_#_#_) body .lk-call :is(button,input):focus-visible{outline:2px solid var(--lk-acc)!important;outline-offset:2px!important}
+html:not(#_#_#_#_#_) body .lk-call button:disabled{opacity:.55!important}
+@media(hover:hover){html:not(#_#_#_#_#_) body .lk-call button:not([aria-pressed=true]):hover{border-color:var(--lk-acc)!important}}
+html:not(#_#_#_#_#_) body .lk-call button[aria-pressed=true]{background:var(--lk-navy)!important;border-color:var(--lk-navy)!important;color:#fff!important}
+html:not(#_#_#_#_#_) body .lk-call .lk-call-done{border-color:transparent!important;background:var(--lk-soft)!important}
+html:not(#_#_#_#_#_) body .home-calls-card .home-registration-description span{white-space:nowrap!important}html:not(#_#_#_#_#_) body .home-calls-card .home-registration-description .is-late{color:#b3172f!important}
+html:not(#_#_#_#_#_) body .ai-home .home-quick-actions:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))!important;width:min(732px,calc(100% - 64px))!important}
+html:not(#_#_#_#_#_) body .ai-home:has(.home-quick-actions>:nth-child(4)) .ai-composer{width:min(732px,calc(100% - 64px))!important;max-width:none!important}
+html:not(#_#_#_#_#_) body .ai-home .home-quick-actions:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;width:min(840px,calc(100% - 64px))!important}
+html:not(#_#_#_#_#_) body .ai-home:has(.home-quick-actions>:nth-child(5)) .ai-composer{width:min(840px,calc(100% - 64px))!important}
+html:not(#_#_#_#_#_) body .class-seats{flex:none!important;display:grid!important;gap:5px!important;width:116px!important;font-size:13px!important;line-height:18px!important;color:var(--lk-mute)!important}
+html:not(#_#_#_#_#_) body .class-seats>span{display:flex!important;justify-content:space-between!important;gap:6px!important;white-space:nowrap!important}
+html:not(#_#_#_#_#_) body .class-seats b{font-weight:600!important;color:var(--lk-ink)!important}
+html:not(#_#_#_#_#_) body .class-seats>i{display:block!important;height:6px!important;border-radius:999px!important;background:var(--lk-soft)!important;overflow:hidden!important}
+html:not(#_#_#_#_#_) body .class-seats>i>i{display:block!important;height:100%!important;border-radius:inherit!important;background:var(--lk-acc)!important}
+html:not(#_#_#_#_#_) body .class-seats.is-full>span{color:#b3172f!important}html:not(#_#_#_#_#_) body .class-seats.is-full>i>i{background:#d4213d!important}
+html:not(#_#_#_#_#_) body .class-seats.is-wide{width:auto!important;box-sizing:border-box!important;padding:14px 18px!important;border:1px solid var(--lk-soft)!important;border-radius:16px!important;background:#fff!important;font-size:14px!important;line-height:20px!important}
+@media(max-width:760px){
+html:not(#_#_#_#_#_) body .crm-row .class-seats{grid-column:2/4!important;grid-row:3!important;width:auto!important}
+html:not(#_#_#_#_#_#_) body.has-phone-bar .lk-call :is(button,input){height:44px!important;min-height:44px!important;border-radius:999px!important;font-size:16px!important}
+html:not(#_#_#_#_#_#_) body.has-phone-bar .lk-call input{background:#fff!important}
+html:not(#_#_#_#_#_#_) body.has-phone-bar .lk-call button[aria-pressed=true]{background:var(--lk-navy)!important}
+html:not(#_#_#_#_#_) body .lk-call .lk-call-days button{padding:0 6px!important;font-size:15px!important}
+}
+/* long names and courses wrap instead of pushing the last columns out of the customer table */
+html:not(#_#_#_#_#_) body .crm-grid tr[data-lead] td:is(:first-child,:nth-child(3)){min-width:110px!important;white-space:normal!important}

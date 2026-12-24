@@ -312,6 +312,7 @@
     S.open = cid; note.hidden = true;
     who.innerHTML = `${avatar(c, true)}<span class="side-chat-copy"><strong>${esc(title(c))}</strong><small>${esc(subtitle(c))}</small></span>`;
     if (c.kind === 'group') who.insertAdjacentHTML('beforeend', `<button type="button" class="side-chat-icon side-chat-gphoto" data-act="gphoto" aria-label="Бүлгийн зураг солих" title="Бүлгийн зураг солих">${svg('camera')}</button>`);
+    thread.classList.toggle('is-group', c.kind === 'group');
     panel.querySelector('.side-chat-members-btn').hidden = c.kind === 'direct';
     panel.querySelector('.side-chat-more-btn').hidden = c.kind !== 'direct' && c.kind !== 'group';
     faces(who); groupFaces(who); home.hidden = !wide; thread.hidden = false; blank.hidden = true; closeMedia();
@@ -512,10 +513,12 @@
     const cid = S.open, c = S.convs.find(x => x.id === cid); if (!c || (c.kind !== 'direct' && c.kind !== 'group')) return;
     const owner = c.kind === 'group' && (S.gowner.get(cid) === S.me.id || S.me.role === 'general_director');
     const opts = [['clear', 'trash', 'Чатыг устгах', c.kind === 'direct' ? 'Зөвхөн танд устна. Шинэ зурвас ирвэл чат дахин гарна.' : 'Хуучин зурвасууд зөвхөн танд устна. Бүлэгт үлдэнэ.']];
+    // the group's own things live here too, so its name keeps the whole head when the chat is narrow
+    const go = c.kind === 'group' ? [['members', 'group', 'Гишүүд', subtitle(c)], ['media', 'media', 'Зураг, файл', 'Энэ бүлэгт илгээсэн бүх зураг, файл.'], ['gphoto', 'camera', 'Бүлгийн зураг солих', 'Шинэ зураг бүх гишүүнд харагдана.']] : [];
     if (c.kind === 'group') opts.push(['leave', 'leave', 'Бүлгээс гарах', 'Бүлгийн зурвас танд ирэхээ болино. Бусад нь «гарлаа» гэж харна.']);
     if (owner) opts.push(['delete', 'trash', 'Бүлгийг бүгдэд устгах', 'Бүлэг болон бүх зурвас бүх гишүүнд устна. Буцаах боломжгүй.']);
     media.hidden = false;
-    media.innerHTML = `<header><button type="button" class="side-chat-icon" data-act="media-close" aria-label="Буцах">${svg('back')}</button><strong>${esc(title(c))}</strong></header><div class="side-chat-media-list file side-chat-chatmenu">${opts.map(([act, icon, label, help]) => `<button type="button" class="side-chat-row${act === 'delete' ? ' danger' : ''}" data-do="${act}"><span class="side-chat-av s ch" aria-hidden="true">${svg(icon)}</span><span class="side-chat-copy"><strong>${label}</strong><small>${help}</small></span></button>`).join('')}</div>`;
+    media.innerHTML = `<header><button type="button" class="side-chat-icon" data-act="media-close" aria-label="Буцах">${svg('back')}</button><strong>${esc(title(c))}</strong></header><div class="side-chat-media-list file side-chat-chatmenu">${go.map(([act, icon, label, help]) => `<button type="button" class="side-chat-row" data-act="${act}"><span class="side-chat-av s ch" aria-hidden="true">${svg(icon)}</span><span class="side-chat-copy"><strong>${label}</strong><small>${esc(help)}</small></span></button>`).join('')}${opts.map(([act, icon, label, help]) => `<button type="button" class="side-chat-row${act === 'delete' ? ' danger' : ''}" data-do="${act}"><span class="side-chat-av s ch" aria-hidden="true">${svg(icon)}</span><span class="side-chat-copy"><strong>${label}</strong><small>${help}</small></span></button>`).join('')}</div>`;
     media.onclick = async e => {
       if (e.target.closest('[data-act=media-close]')) return closeMedia();
       const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;

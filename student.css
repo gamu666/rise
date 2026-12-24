@@ -453,8 +453,7 @@ em{font-style:normal}
  .student-card{padding:16px;border-radius:16px}
  .student-nav{padding:0 0 env(safe-area-inset-bottom)}
  .student-nav button{min-height:49px;height:49px;padding:3px 0 2px;gap:1px;font-size:13px;line-height:16px;border-radius:0}
- .student-nav .student-icon{width:24px;height:24px;padding:0;border-radius:0}
- .student-nav [aria-current=page] .student-icon{background:none;stroke-width:2.3}
+ .student-nav .student-icon{width:44px;height:26px;padding:2px 11px;border-radius:999px}
  .student-nav [aria-current=page]{color:var(--ink)}
  .student-toast{bottom:calc(49px + 16px + env(safe-area-inset-bottom))}
  .student-stories{gap:12px;margin:0 -16px 16px;padding:2px 16px 4px}
@@ -468,9 +467,5 @@ em{font-style:normal}
  .student-header{padding-top:env(safe-area-inset-top,0px)}
  .student-header-inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
  body.ph-kb-open .student-nav{display:none}
-}
-/* Phones (Ga, 2026-12-23: "everything is white"): the same grey page, card line and field line as the staff pages */
-@media(max-width:859px){
- :root{--bg:#e3e6ec;--line:#cfd5df;--line-strong:#8b94a3;--muted:#525a67}
- .student-segment{background:var(--line)}
+ .student-schedule .student-week-nav span{font-size:13px;letter-spacing:-.03em}
 }

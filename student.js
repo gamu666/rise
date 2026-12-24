@@ -37,6 +37,8 @@
  const longDate=d=>{const t=utc(d);return (t.getUTCMonth()+1)+'-р сарын '+t.getUTCDate()+', '+WEEKDAYS[t.getUTCDay()];};
  // ISO timestamps are shown as the Ulaanbaatar calendar day; plain YYYY-MM-DD values stay as entered.
  const shortDate=v=>{const s=String(v??'');const day=s.includes('T')&&Number.isFinite(Date.parse(s))?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}).format(new Date(s)):s.slice(0,10);const d=M.date(day);return d?d.replaceAll('-','.'):'—';};
+ const dueWhen=d=>daysUntil(d)<0?(-daysUntil(d))+' хоног хэтэрсэн':relative(d)+' төлөх';
+ const dateRange=(a,b)=>{const x=shortDate(a),y=shortDate(b);return x===y?x:x+' – '+(x.slice(0,5)===y.slice(0,5)?y.slice(5):y);};
  const daysUntil=d=>Math.round((utc(d)-utc(today()))/86400000);
  const relative=d=>{const n=daysUntil(d);return n===0?'Өнөөдөр':n===1?'Маргааш':n===2?'Нөгөөдөр':n===-1?'Өчигдөр':n<0?(-n)+' хоногийн өмнө':n+' хоногийн дараа';};
  const addDays=(d,n)=>new Date(utc(d).getTime()+n*86400000).toISOString().slice(0,10);
@@ -122,7 +124,7 @@
   const row=(name,label,main,sub,extra,cls)=>'<li class="'+(cls||'')+'"><span class="student-status-icon">'+icon(name)+'</span><span class="student-status-copy"><small>'+label+'</small><strong>'+main+'</strong><span>'+sub+'</span>'+(extra||'')+'</span></li>';
   const dueSoon=f&&f.due>0&&f.dueDate&&daysUntil(f.dueDate)<=7;
   return '<section class="student-card student-status"><header class="student-card-head"><h2>Миний байдал</h2></header><ul>'
-   +(f?row('wallet','Төлбөрийн үлдэгдэл',f.due>0?money(f.due):'Бүрэн төлсөн',f.due>0?(f.dueDate?relative(f.dueDate)+' төлөх · '+monthDay(f.dueDate):'Нийт '+money(f.total)):'Нийт '+money(f.total),f.due>0?'<button class="student-text-link" data-nav="payments">Дэлгэрэнгүй'+icon('chevron')+'</button>':'',dueSoon?'is-alert':''):row('wallet','Төлбөр','—','Мэдээлэл ирээгүй'))
+   +(f?row('wallet','Төлбөрийн үлдэгдэл',f.due>0?money(f.due):'Бүрэн төлсөн',f.due>0?(f.dueDate?dueWhen(f.dueDate)+' · '+monthDay(f.dueDate):'Нийт '+money(f.total)):'Нийт '+money(f.total),f.due>0?'<button class="student-text-link" data-nav="payments">Дэлгэрэнгүй'+icon('chevron')+'</button>':'',dueSoon?'is-alert':''):row('wallet','Төлбөр','—','Мэдээлэл ирээгүй'))
    +(att.length?row('calendar','Ирц',Math.round(present/att.length*100)+'%',att.length+' хичээлээс '+present+'-д ирсэн',meter(Math.round(present/att.length*100),'Ирцийн хувь')):row('calendar','Ирц','—','Бүртгэл эхлээгүй'))
    +(pr?row('clock','Дадлагын цаг',pr.done+' / '+pr.required+' цаг',pr.done?'Машин дээр ажилласан':'Дадлага эхлээгүй',meter(Math.min(100,Math.round(pr.done/pr.required*100)),'Дадлагын цаг')):'')
    +'</ul></section>';
@@ -169,7 +171,7 @@
   if(!courses.length)return noGroup();
   return storyRow()+certBanner()+'<div class="student-home">'+(document.documentElement.classList.contains('is-ultrawide')
    ?'<div class="student-home-main">'+scheduleCard()+'</div><div class="student-home-side">'+noticeCard()+statCards()+resumeCard()+'</div><div class="student-home-side">'+journeyCard(courses[0])+'</div></div>'
-   :'<div class="student-home-main">'+scheduleCard()+noticeCard()+'</div>'+'<div class="student-home-side">'+statCards()+'</div></div><div class="student-home-wide">'+resumeCard()+journeyCard(courses[0],true)+'</div>')+(courses.length>1?'<header class="student-section-head"><h2>Миний сургалтууд</h2></header><div class="student-course-grid">'+courses.map(courseCard).join('')+'</div>':'');
+   :'<div class="student-home-main">'+scheduleCard()+'</div>'+'<div class="student-home-side">'+statCards()+noticeCard()+'</div></div><div class="student-home-wide">'+resumeCard()+journeyCard(courses[0],true)+'</div>')+(courses.length>1?'<header class="student-section-head"><h2>Миний сургалтууд</h2></header><div class="student-course-grid">'+courses.map(courseCard).join('')+'</div>':'');
  }
  const courseResults=()=>courses.filter(c=>c.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(courseCard).join('')||empty('book','Сургалт олдсонгүй','Хайлтаа өөрчилнө үү.');
  function courseView(){
@@ -187,22 +189,22 @@
  function paymentsView(){
   const f=finance(),rows=paymentRows();
   if(!f)return '<section class="student-card">'+empty('wallet','Төлбөрийн мэдээлэл хараахан ирээгүй','Менежер таны бүртгэлийг баталгаажуулсны дараа төлбөр, үлдэгдэл энд харагдана.')+'</section>';
-  const summary='<section class="student-card student-balance"><small>'+(f.due>0?'Төлөх үлдэгдэл':'Төлбөр')+'</small><strong class="student-amount'+(f.due>0?'':' student-ok')+'">'+(f.due>0?money(f.due):icon('check')+'Бүрэн төлсөн')+'</strong>'+(f.due>0&&f.dueDate?'<span class="student-due'+(daysUntil(f.dueDate)<=7?' is-alert':'')+'">'+icon('calendar')+esc(longDate(f.dueDate)+' хүртэл · '+relative(f.dueDate).toLowerCase())+'</span>':'')+meter(f.percent,'Төлбөрийн явц')+'<p>Нийт '+money(f.total)+'-ийн '+money(f.paid)+' төлөгдсөн</p>'+(f.due>0?'<button class="student-button student-primary" data-pay>'+icon('card')+'Хэрхэн төлөх вэ?</button>':'')+'</section>';
+  const summary='<section class="student-card student-balance"><small>'+(f.due>0?'Төлөх үлдэгдэл':'Төлбөр')+'</small><strong class="student-amount'+(f.due>0?'':' student-ok')+'">'+(f.due>0?money(f.due):icon('check')+'Бүрэн төлсөн')+'</strong>'+(f.due>0&&f.dueDate?'<span class="student-due'+(daysUntil(f.dueDate)<=7?' is-alert':'')+'">'+icon('calendar')+esc(longDate(f.dueDate)+' хүртэл · '+dueWhen(f.dueDate).toLowerCase())+'</span>':'')+meter(f.percent,'Төлбөрийн явц')+'<p>Нийт '+money(f.total)+'-ийн '+money(f.paid)+' төлөгдсөн</p>'+(f.due>0?'<button class="student-button student-primary" data-pay>'+icon('card')+'Хэрхэн төлөх вэ?</button>':'')+'</section>';
   const perCourse=courses.length>1?'<header class="student-section-head"><h2>Сургалт тус бүрээр</h2></header><section class="student-card student-list">'+courses.map(c=>{const e=enrollment(c);return '<div class="student-row"><span><strong>'+esc(c.name)+'</strong><small>'+money(e.paid)+' төлсөн</small></span><b>'+money(e.total)+'</b></div>';}).join('')+'</section>':'';
   const history='<header class="student-section-head"><h2>Төлөлтийн түүх</h2></header>'+(rows.length?'<section class="student-card student-list">'+rows.map(r=>'<div class="student-row"><span class="student-row-icon is-ok">'+icon('check')+'</span><span><strong>'+esc(shortDate(r.recordedAt||r.date))+'</strong><small>'+esc((r.method||'Арга тодорхойгүй')+(courses.length>1?' · '+r.course:''))+'</small></span><b>'+money(r.amount)+'</b></div>').join('')+'</section>':'<section class="student-card">'+empty('wallet','Төлөлтийн задаргаа ирээгүй','Баталгаажсан төлөлтийн огноо, дүн, төлсөн арга энд харагдана.')+'</section>');
-  return summary+perCourse+history;
+  return '<div class="student-split"><div>'+summary+'</div><div>'+perCourse+history+'</div></div>';
  }
  const phoneLink=n=>'<a href="tel:'+esc(String(n).replace(/[^\d+]/g,''))+'">'+esc(n)+'</a>';
  const managerLine=()=>me.manager?'<p>Хариуцсан менежер: '+esc(me.manager.name)+(me.manager.phone?' · '+phoneLink(me.manager.phone):'')+'</p>':'';
  function profileView(){
   const requests=data.leaves;
   const state={pending:['Хүлээгдэж байна',''],approved:['Зөвшөөрсөн',' is-ok'],rejected:['Татгалзсан',' is-danger']};
-  return '<section class="student-card student-profile"><img class="student-avatar-lg" src="'+avatarUrl+'" alt=""><div><h2>'+esc(me.name)+'</h2><p>'+courses.map(c=>esc(c.name+' · '+c.group)).join('<br>')+'</p>'+'<p>Нэвтрэх нэр: '+esc(me.login)+(me.branch?' · '+esc(me.branch):'')+'</p>'+managerLine()+'</div></section>'
-   +(courses.length?statCards():'')
+  return '<div class="student-split"><div><section class="student-card student-profile"><img class="student-avatar-lg" src="'+avatarUrl+'" alt=""><div><h2>'+esc(me.name)+'</h2><p>'+courses.map(c=>esc(c.name+' · '+c.group)).join('<br>')+'</p>'+'<p>Нэвтрэх нэр: '+esc(me.login)+(me.branch?' · '+esc(me.branch):'')+'</p>'+managerLine()+'</div></section>'
+   +(courses.length?statCards():'')+'</div><div>'
    +'<header class="student-section-head"><h2>Чөлөөний хүсэлт</h2>'+(courses.length?'<button class="student-button" data-leave>'+icon('calendar')+'Чөлөө хүсэх</button>':'')+'</header>'
-   +(requests.length?'<section class="student-card student-list">'+requests.map(r=>{const [label,cls]=state[r.status]||state.pending;return '<div class="student-row is-top"><span><strong>'+esc(shortDate(r.start)+' — '+shortDate(r.end))+'</strong><small>'+esc(courseName(r.courseId))+' · '+esc(r.reason)+'</small>'+(r.note?'<small>Багшийн тайлбар: '+esc(r.note)+'</small>':'')+'</span><span class="student-tag'+cls+'">'+label+'</span></div>';}).join('')+'</section>':'<section class="student-card"><p class="student-quiet">Хүсэлт илгээгээгүй. Хичээлээ тасалбал урьдчилан чөлөө хүснэ үү — хариуцсан багш шийдвэрлэнэ.</p></section>')
-   +'<button class="student-button" data-password>Нууц үг солих</button>'
-   +'<button class="student-button student-logout" data-logout>'+icon('logout')+'Системээс гарах</button>';
+   +(requests.length?'<section class="student-card student-list">'+requests.map(r=>{const [label,cls]=state[r.status]||state.pending;return '<div class="student-row is-top"><span><strong>'+esc(dateRange(r.start,r.end))+'</strong><small>'+esc(courseName(r.courseId))+' · '+esc(r.reason)+'</small>'+(r.note?'<small>Багшийн тайлбар: '+esc(r.note)+'</small>':'')+'</span><span class="student-tag'+cls+'">'+label+'</span></div>';}).join('')+'</section>':'<section class="student-card"><p class="student-quiet">Хүсэлт илгээгээгүй. Хичээлээ тасалбал урьдчилан чөлөө хүснэ үү — хариуцсан багш шийдвэрлэнэ.</p></section>')
+   +'<div class="student-account-actions"><button class="student-button" data-password>Нууц үг солих</button>'
+   +'<button class="student-button student-logout" data-logout>'+icon('logout')+'Системээс гарах</button></div></div></div>';
  }
  // What the student gets and how to ask for it; the order itself is made with the manager.
  const certificateOf=c=>(data.certificates||[]).find(x=>x.courseId===c.id);
@@ -247,7 +249,7 @@
    if(m.kind!=='video'){const a=document.createElement('a');a.className='student-button'+(m.kind==='link'?' student-primary':'');a.href=url;a.innerHTML=icon('external')+(l.type==='video'?'Шинэ цонхонд үзэх':'Материал нээх');a.target='_blank';a.rel='noopener noreferrer';host.append(a);}
   }catch(e){host.innerHTML='<p class="student-form-error">'+esc(e.message)+'</p>';}
  }
- function payment(){const f=finance();open('Төлбөр төлөх','<p class="student-dialog-copy">Үлдэгдэл <b>'+money(f?.due||0)+'</b>'+(f?.dueDate?' · '+esc(longDate(f.dueDate))+' хүртэл':'')+'.</p><p class="student-dialog-copy">Менежертэйгээ холбогдож төлбөрөө хийнэ. Менежер төлбөрийг бүртгэмэгц үлдэгдэл энд шинэчлэгдэнэ.</p><div class="student-dialog-copy">'+(managerLine()||'<p>Салбарынхаа ресепшнд хандана уу.</p>')+'</div>');}
+ function payment(){const f=finance(),m=me.manager;open('Төлбөр төлөх','<div class="student-pay-due"><small>Төлөх үлдэгдэл</small><b>'+money(f?.due||0)+'</b>'+(f?.dueDate?'<small'+(daysUntil(f.dueDate)<0?' class="is-late"':'')+'>'+esc(longDate(f.dueDate))+' хүртэл'+(daysUntil(f.dueDate)<0?' · '+esc(dueWhen(f.dueDate)):'')+'</small>':'')+'</div><p class="student-dialog-copy">Менежертэйгээ холбогдож төлбөрөө хийнэ. Менежер төлбөрийг бүртгэмэгц үлдэгдэл энд шинэчлэгдэнэ.</p>'+(m?'<div class="student-pay-person"><span><small>Хариуцсан менежер</small><strong>'+esc(m.name)+'</strong>'+(m.phone?'<small>'+esc(m.phone)+'</small>':'')+'</span>'+(m.phone?'<a class="student-button student-primary" href="tel:'+esc(String(m.phone).replace(/[^\d+]/g,''))+'">'+icon('phone')+'Залгах</a>':'')+'</div>':'<p class="student-dialog-copy">Салбарынхаа ресепшнд хандана уу.</p>'));}
  function password(){
   if(!open('Нууц үг солих','<form><label>Одоогийн нууц үг<input type="password" name="current" autocomplete="current-password" required></label><label>Шинэ нууц үг<input type="password" name="next" autocomplete="new-password" minlength="8" required placeholder="8+ тэмдэгт, үсэг ба тоо"></label><label>Дахин бичих<input type="password" name="again" autocomplete="new-password" minlength="8" required></label><p role="status" class="student-form-error"></p><button class="student-button student-primary" type="submit">Хадгалах</button></form>'))return;
   const f=dialog.querySelector('form'),say=text=>f.querySelector('[role=status]').textContent=text;
@@ -262,7 +264,7 @@
  const SEEN='rise-student-seen-v1',newest=()=>[data.notices[0]?.createdAt,...data.leaves.map(r=>r.status!=='pending'&&r.decidedAt||'')].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1)||'';
  function unread(){let seen='';try{seen=localStorage.getItem(SEEN+':'+me.id)||'';}catch{}return !!newest()&&(!seen||Date.parse(newest())>Date.parse(seen));}
  function notices(){
-  const leaves=data.leaves.filter(r=>r.status!=='pending').map(r=>({at:r.decidedAt||r.createdAt,html:'<div class="student-row is-top"><span><strong>Чөлөөний хүсэлт</strong><small>'+esc(shortDate(r.start)+' — '+shortDate(r.end))+'</small><small>'+esc(r.note||r.reason)+'</small></span><span class="student-tag'+(r.status==='approved'?' is-ok':' is-danger')+'">'+(r.status==='approved'?'Зөвшөөрсөн':'Татгалзсан')+'</span></div>'}));
+  const leaves=data.leaves.filter(r=>r.status!=='pending').map(r=>({at:r.decidedAt||r.createdAt,html:'<div class="student-row is-top"><span><strong>Чөлөөний хүсэлт</strong><small>'+esc(dateRange(r.start,r.end))+'</small><small>'+esc(r.note||r.reason)+'</small></span><span class="student-tag'+(r.status==='approved'?' is-ok':' is-danger')+'">'+(r.status==='approved'?'Зөвшөөрсөн':'Татгалзсан')+'</span></div>'}));
   const rows=[...leaves,...data.notices.map(n=>({at:n.createdAt,html:noticeRow(n)}))].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   if(!open('Мэдэгдэл',rows.length?'<div class="student-list">'+rows.map(r=>r.html).join('')+'</div>':empty('bell','Шинэ мэдэгдэл алга','Ангийн зар, чөлөөний шийдвэр энд харагдана.')))return;
   try{localStorage.setItem(SEEN+':'+me.id,newest());}catch{}$('#student-notices').classList.remove('has-new');

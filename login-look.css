@@ -1,0 +1,27 @@
+/* THE RISE — the look the owner chose on 2026-12-23 on the sign-in page, loaded after staff.css. The values repeat rise-look.css:
+   light lilac page, one purple for the main button, filled fields. The characters keep their own colours. */
+.staff-page,.staff-page:has(.login-main[data-role=student]){--accent:#5646ee;--accent-soft:#5646ee26;background:#e9e8f5;color:#1e2132}
+.staff-public{border-color:#dcdaea;color:#1e2132}
+.login-main{border-color:#dcdaea;border-radius:24px;box-shadow:none}
+.login-brand,.login-main[data-role=student] .login-brand{background:#dfdcf6}
+.login-brand-copy strong,.login-card h1{color:#1e2132}
+.login-brand-copy span,.login-lead,.login-card>.login-lead,.login-help,.login-note,.login-back,.two-step-wait{color:#5f6278}
+.login-switch{background:#efeef8;border:0;border-radius:999px}
+.login-switch button{height:44px;border-radius:999px;color:#5f6278}
+.login-switch button[aria-selected=true]{background:#1e2132;color:#fff;box-shadow:none}
+.login-switch button[aria-selected=true] svg{stroke:#fff}
+.login-card .login-form label{font-size:14px;font-weight:600;color:#1e2132}
+.login-card .login-form input:not([type=checkbox]){height:48px;border-color:#efeef8;border-radius:14px;background:#efeef8;color:#1e2132;font-size:16px}
+.login-card .login-form input:not([type=checkbox]):focus{background:#fff;border-color:var(--accent)}
+.login-card .login-form input::placeholder{color:#6b6e84}
+.login-card .login-form .login-keep{font-size:14px;font-weight:400;color:#43465c}
+.login-card .login-form .login-keep input{accent-color:var(--accent)}
+.login-card .password-field button{top:2px;right:2px;width:44px;height:44px;border-radius:12px;color:#5f6278}
+.login-submit,.login-main[data-role=student] .login-submit{height:50px;border-radius:999px;background:var(--accent);font-size:16px}
+.login-submit:hover,.login-main[data-role=student] .login-submit:hover{background:#4536d6}
+.login-submit.is-outline,.login-main[data-role=student] .login-submit.is-outline{background:#fff;color:#1e2132;border:1px solid #dcdaea}
+.login-submit.is-outline:hover,.login-main[data-role=student] .login-submit.is-outline:hover{background:#efeef8}
+.login-note{border-top-color:#dcdaea}
+.login-card>.login-note,.login-note,.login-card>.login-help{font-size:13px;color:#5f6278}
+.login-error{background:#fbe7f0;color:#a3205d}
+.two-step-steps a{color:#4536d6}

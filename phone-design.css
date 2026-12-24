@@ -561,4 +561,10 @@
  /* thinner goal ring so that 100% and more fits inside */
  html:not(#_#_#_#_#_#_) body.has-phone-bar .goals-design .goal-periods .goal-ring{display:grid!important;place-items:center!important;padding:0!important}
  html:not(#_#_#_#_#_#_) body.has-phone-bar .goals-design .goal-periods .goal-ring b{position:static!important;inset:auto!important;margin:0!important;width:44px!important;height:44px!important;letter-spacing:-.03em!important}
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .crm-stats-bar select{height:44px!important;min-height:44px!important;font-size:16px!important}
+ /* the student list ends at the bottom bar, not a strip above it */
+ html:not(#_#_#_#_#_#_) body.has-phone-bar #hub-students .students-roster{height:max(320px,calc(100dvh - 230px - var(--ph-top) - var(--ph-tab) - var(--ph-safe-b) - var(--ph-safe-t)))!important;max-height:none!important}
+}
+@media (max-width:380px){
+ html:not(#_#_#_#_#_#_) body.has-phone-bar .lk-sum .lk-bars small{letter-spacing:-.05em!important;overflow:visible!important;text-overflow:clip!important}
 }

@@ -602,3 +602,24 @@ html:not(#_#_#_#_#_#_) body.has-phone-bar .mk-add{font-size:15px!important}html:
 html:not(#_#_#_#_#_#_) body.has-phone-bar .mk-post{padding:12px!important}html:not(#_#_#_#_#_#_) body.has-phone-bar .mk-post strong{font-size:15px!important;line-height:20px!important}html:not(#_#_#_#_#_#_) body.has-phone-bar .mk-post small{font-size:13px!important;line-height:18px!important}html:not(#_#_#_#_#_#_) body.has-phone-bar .mk-post-foot .crm-status{min-height:28px!important;font-size:13px!important}
 html:not(#_#_#_#_#_#_) body.has-phone-bar .mk-nav .mk-today{font-size:15px!important}
 }
+
+/* 2026-12-24: the managers' income list on «Сурагчид» scrolls inside its page; before, everything below the window was out of reach */
+@media(min-width:761px){
+html:not(#_#_#_#_#_) body #hub-students.director-manager-view{grid-template-rows:minmax(0,1fr)!important}
+html:not(#_#_#_#_#_) body .director-manager-overview{display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;align-self:stretch!important;box-sizing:border-box!important}
+html:not(#_#_#_#_#_) body .director-manager-overview>.director-manager-income-list{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;padding:1px 8px 24px 1px!important;margin-right:-8px!important}
+html:not(#_#_#_#_#_) body .director-manager-income-list>.director-manager-income-row{flex:0 0 auto!important}
+/* low windows: the left menu scrolls above the profile picture, and a student's cards keep their full height and scroll */
+html:not(#_#_#_#_#_) body :is(nav.framed-rail .figma-menu,.teacher-rail .teacher-nav){bottom:98px!important;height:auto!important;overflow:hidden auto!important;scrollbar-width:none;overscroll-behavior:contain;flex-wrap:nowrap!important}
+html:not(#_#_#_#_#_) body :is(nav.framed-rail .figma-menu,.teacher-rail .teacher-nav)>button{flex:0 0 auto!important}
+html:not(#_#_#_#_#_) body #hub-students.student-cards-layout:not(.director-manager-view) .students-panels{grid-template-rows:minmax(300px,1.25fr) minmax(344px,1fr)!important;overflow-y:auto!important}
+/* while the menu is open the profile card is taller, so the list ends higher */
+html:not(#_#_#_#_#_) body :is(nav.framed-rail:is(:hover,:has(:focus-visible)) .figma-menu,.teacher-rail:is(:hover,:has(:focus-visible)) .teacher-nav){bottom:174px!important}
+html:not(#_#_#_#_#_) body .teacher-rail:is(:hover,:has(:focus-visible)) .teacher-nav .teacher-notification-count{margin-top:-8px!important}
+html:not(#_#_#_#_#_) body :is(.workspace-account,.teacher-account) .profile>span:not(.avatar):not(.profile-online){min-width:0!important}html:not(#_#_#_#_#_) body .workspace-account .profile small{letter-spacing:0!important;font-size:11px!important;white-space:nowrap}
+/* the item under the pointer was white on near-white */
+html:not(#_#_#_#_#_) body :is(.figma-menu,.teacher-nav)>button:not([aria-current=page],[aria-pressed=true],.active):hover{background:#ffffff1f!important;color:#fff!important}
+html:not(#_#_#_#_#_) body .teacher-nav>button>span.teacher-notification-count.teacher-notification-count{color:#fff!important}
+html:not(#_#_#_#_#_) body :is(.figma-menu,.teacher-nav)>button:hover{transform:none!important;scale:none!important;translate:none!important}
+}
+@media(min-width:761px) and (max-height:620px){html:not(#_#_#_#_#_) body :is(nav.framed-rail .figma-menu,.teacher-rail .teacher-nav){top:100px!important}}

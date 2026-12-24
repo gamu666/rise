@@ -14,7 +14,7 @@ assert.ok(/if \(error\) \{ l\.status = before; render\(\); say\(problemText\(err
 // table: every column sorts both ways
 assert.equal((code.match(/\['(name|phone|course|source|status|owner|created|amount)', '[^']+'\]/g) || []).length, 8, 'eight sortable columns');
 // analysis: validated palette, real-width chart that the global "svg{width:14px}" cannot shrink, a table twin, deltas
-assert.ok(code.includes("leads: '#2a78d6', enrolled: '#eb6834'"), 'two-series palette checked with the dataviz validator');
+assert.ok(code.includes("leads: '#5646ee', enrolled: '#d23c86'"), 'two-series palette checked with the dataviz validator');
 assert.ok(code.includes('style="width:${W}px;height:${H}px"'), 'chart size is inline');
 assert.ok((code.match(/<details class="crm-data">/g) || []).length >= 3, 'trend, heat map and website figures have a table view');
 assert.ok(/const since = S\.range === 'month'/.test(code) && /if \(S\.range === 'all' \|\| prev == null/.test(code), 'deltas compare with the previous period of the same length, none for Бүгд');

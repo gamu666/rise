@@ -83,16 +83,22 @@
     const q = page.querySelector('[data-q]');
     if (q) q.oninput = () => { S.q = q.value; const at = q.selectionStart; render(); const n = page.querySelector('[data-q]'); n.focus(); n.setSelectionRange(at, at); };
   }
+  // Running classes in figures: how many study, what is still owed, who has no class yet, and the fullest classes.
+  function classSum(scope) {
+    const rows = scope.filter(g => g.active).map(g => ({ g, m: membersOf(g.id).filter(m => m.status === 'active') }));
+    const owed = rows.reduce((n, r) => n + r.m.reduce((k, m) => k + dueOf(m), 0), 0), full = rows.filter(r => r.m.length).sort((a, b) => b.m.length - a.m.length).slice(0, 5);
+    return RISE_SUM({ name: 'classes', when: 'Явагдаж байгаа анги', figs: [['Анги', rows.length], ['Сурагч', rows.reduce((n, r) => n + r.m.length, 0)], ['Үлдэгдэл төлбөр', money(owed), owed >= 1e6 ? (owed / 1e6).toFixed(1).replace(/\.0$/, '') + ' сая₮' : money(owed)]], bars: full.length > 1 ? full.map(r => [r.g.name, r.m.length]) : [], last: 0 });
+  }
   function renderList() {
     const q = S.q.trim().toLowerCase(), scope = S.groups.filter(g => !S.branch || String(g.branch_id) === S.branch);
     const shown = scope.filter(g => g.active === (S.filter === 'active') && (!q || (g.name + ' ' + g.course + ' ' + teacherName(g.teacher_id)).toLowerCase().includes(q)));
     const row = g => {
       const members = membersOf(g.id).filter(m => m.status === 'active'), due = members.reduce((n, m) => n + dueOf(m), 0);
       return `<button type="button" class="crm-row" data-group="${g.id}"><span class="crm-avatar" aria-hidden="true">${esc((g.name.trim()[0] || 'А').toUpperCase())}</span><span class="crm-copy"><strong>${esc(g.name)}</strong><span>${esc([g.course, g.starts ? day(g.starts) + (g.ends ? ' – ' + day(g.ends) : '') : '', lvl() === 4 ? branchName(g.branch_id) : ''].filter(Boolean).join(' · '))}</span></span>
-        <span class="crm-owner${g.teacher_id ? '' : ' free'}">${esc(teacherName(g.teacher_id))}</span><span class="crm-status">${members.length} сурагч${due ? ' · үлдэгдэл ' + money(due) : ''}</span></button>`;
+        ${g.teacher_id ? `<span class="crm-owner lk-face" data-staff-face="${esc(g.teacher_id)}" title="${esc(teacherName(g.teacher_id))}" role="img" aria-label="Багш: ${esc(teacherName(g.teacher_id))}">${esc(teacherName(g.teacher_id).trim().slice(0, 1).toUpperCase())}</span>` : `<span class="crm-owner free">${esc(teacherName(g.teacher_id))}</span>`}<span class="crm-status">${members.length} сурагч${due ? ' · үлдэгдэл ' + money(due) : ''}</span></button>`;
     };
     const none = S.groups.length ? ['Тохирох анги олдсонгүй', 'Шүүлт эсвэл хайлтаа өөрчилж үзээрэй.'] : ['Анги нээгээгүй байна', leader() ? '“Анги нээх” товчоор сургалт, багш, хугацааг оруулна. Дараа нь сурагчдаа бүртгэнэ.' : 'Салбарын удирдлага анги нээсний дараа сурагчдаа эндээс бүртгэнэ.'];
-    page.innerHTML = `<header class="library-header"><div><span class="library-eyebrow">Сургалтын анги</span><h1>Анги</h1><p>${leader() ? 'Анги нээж, багш хуваарилж, сурагчдын бүртгэл, төлбөрийг хянана.' : 'Сурагчаа ангид бүртгэж, нэвтрэх эрх, төлбөрийг нь хариуцна.'}</p></div>${leader() ? '<button type="button" class="library-upload" data-act="new"><span>+</span> Анги нээх</button>' : ''}</header>
+    page.innerHTML = `<header class="library-header"><div><span class="library-eyebrow">Сургалтын анги</span><h1>Анги</h1><p>${leader() ? 'Анги нээж, багш хуваарилж, сурагчдын бүртгэл, төлбөрийг хянана.' : 'Сурагчаа ангид бүртгэж, нэвтрэх эрх, төлбөрийг нь хариуцна.'}</p></div>${leader() ? '<button type="button" class="library-upload" data-act="new"><span>+</span> Анги нээх</button>' : ''}</header>${classSum(scope)}
       <div class="library-toolbar">${searchBox('Анги, сургалт, багшаар хайх…')}${lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${S.branches.filter(b => b.active !== false).map(b => `<option value="${b.id}" ${S.branch === String(b.id) ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}</div>
       <div class="library-categories" role="group" aria-label="Шүүлт">${[['active', 'Явагдаж байгаа'], ['closed', 'Хаагдсан']].map(([k, v]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${v} ${scope.filter(g => g.active === (k === 'active')).length}</button>`).join('')}</div>
       ${unplaced().length ? `<div class="class-notice" role="status"><span><strong>${unplaced().length} элссэн сурагч ангид ороогүй</strong> Ангид оруулбал багш, сурагчийн хуудас, үлдэгдлийн хяналт ажиллана.</span><button type="button" class="library-upload" data-act="place">Ангид оруулах</button></div>` : ''}
@@ -144,11 +150,12 @@
     // teachers work in both branches, so every group offers all of them
     const teachers = '<option value="">Дараа сонгоно</option>' + S.teachers.map(t => `<option value="${t.id}" ${g?.teacher_id === t.id ? 'selected' : ''}>${esc(short(t.display_name))}</option>`).join('');
     open(g ? 'Анги засах' : 'Анги нээх', g ? g.name : 'Сургалт, багш, хугацаагаа оруулна', `<form class="crm-form" novalidate>
-      <label>Ангийн нэр<input name="name" required maxlength="80" value="${esc(g?.name)}" placeholder="Экскаватор 12-р анги" autocomplete="off"></label>
+      <section class="form-part" data-part="course"><h3>Анги</h3><label>Ангийн нэр<input name="name" required maxlength="80" value="${esc(g?.name)}" placeholder="Экскаватор 12-р анги" autocomplete="off"></label>
       <div class="crm-two"><label>Сургалт<select name="course" required>${COURSES.concat(g && !COURSES.includes(g.course) ? [g.course] : []).map(c => `<option ${g?.course === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label>Салбар<select name="branch" ${branches.length < 2 ? 'disabled' : ''}>${branches.map(b => `<option value="${b.id}" ${b.id === branch ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label></div>
-      <label>Багш<select name="teacher">${teachers}</select></label>
+      <label>Багш<select name="teacher">${teachers}</select></label></section>
+      <section class="form-part" data-part="time"><h3>Хугацаа</h3>
       <div class="crm-two"><label>Эхлэх<input name="starts" type="date" required value="${esc(g?.starts || '')}"></label><label>Дуусах<input name="ends" type="date" required value="${esc(g?.ends || '')}"></label></div>
-      <div class="crm-two"><label>Дадлагын нийт цаг<input name="practice" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(g?.practice_hours ?? '')}"></label><label>Төлөв<select name="active"><option value="1">Явагдаж байгаа</option><option value="0" ${g && !g.active ? 'selected' : ''}>Хаагдсан</option></select></label></div>
+      <div class="crm-two"><label>Дадлагын нийт цаг<input name="practice" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(g?.practice_hours ?? '')}"></label><label>Төлөв<select name="active"><option value="1">Явагдаж байгаа</option><option value="0" ${g && !g.active ? 'selected' : ''}>Хаагдсан</option></select></label></div></section>
       ${ERROR}<button type="submit" class="save-button">${g ? 'Хадгалах' : 'Анги нээх'}</button></form>`);
     const form = dialog.querySelector('form'), f = form.elements;
     wire(form, () => rpc('save_class_group', { p_id: g?.id || null, p_name: f.name.value.trim(), p_course: f.course.value, p_branch: Number(f.branch.value), p_teacher: f.teacher.value || null, p_starts: f.starts.value, p_ends: f.ends.value, p_practice: number(f.practice), p_active: f.active.value === '1' }),
@@ -181,14 +188,15 @@
   function studentForm(g, preset = '') {
     const leads = S.leads.filter(l => !S.taken.has(l.id) && (l.branch_id == null || l.branch_id === g.branch_id));
     open('Сурагч бүртгэх', g.name + ' · ' + g.course, `<form class="crm-form" novalidate>
-      ${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
+      <section class="form-part" data-part="person"><h3>Сурагч</h3>${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
       <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" autocomplete="off"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="8 оронтой"></label></div>
       <div class="crm-more" data-classes hidden><p class="crm-dialog-meta" data-noclass hidden></p><button type="button" class="crm-add" data-add-class><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Өөр анги нэмэх</button></div>
+      ${leader() ? `<label>Хариуцах менежер<select name="manager" required>${managerOptions(g.branch_id, S.me.id, 'Сонгоно уу')}</select></label>` : ''}</section>
+      <section class="form-part" data-part="pay"><h3>Төлбөр</h3>
       <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date"></label></div>
       <div class="crm-two"><label>Одоо төлсөн<input name="paid" type="number" min="0" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="paid_on" type="date" required max="${today()}" value="${today()}"></label></div>
       <p class="crm-dialog-meta" data-carry hidden></p>
-      <label>Төлсөн арга<select name="method">${options(METHODS, 'transfer')}</select></label>
-      ${leader() ? `<label>Хариуцах менежер<select name="manager" required>${managerOptions(g.branch_id, S.me.id, 'Сонгоно уу')}</select></label>` : ''}
+      <label>Төлсөн арга<select name="method">${options(METHODS, 'transfer')}</select></label></section>
       ${ERROR}<button type="submit" class="save-button">Бүртгээд нэвтрэх эрх үүсгэх</button></form>`);
     const form = dialog.querySelector('form'), f = form.elements;
     // «+ Өөр анги нэмэх» (owner, 2026-12-22): any number of further classes, each only once
@@ -272,10 +280,10 @@
     const payments = S.payments.filter(p => p.group_id === g.id && p.student_id === id), joined = new Set(S.members.filter(x => x.student_id === id).map(x => x.group_id));
     const others = S.groups.filter(x => x.active && x.branch_id === g.branch_id && !joined.has(x.id));
     open(m.students.name, [g.name, m.students.login, dueOf(m) ? 'үлдэгдэл ' + money(dueOf(m)) : 'төлбөр бүрэн'].join(' · '), `<form class="crm-form" data-info novalidate>
-        <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" value="${esc(m.students.name)}"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(m.students.phone || '')}"></label></div>
-        <div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" value="${esc(Number(m.fee))}"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date" value="${esc(m.due_date || '')}"></label></div>
+        <section class="form-part" data-part="person"><h3>Сурагч</h3><div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" value="${esc(m.students.name)}"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(m.students.phone || '')}"></label></div>
         <div class="crm-two"><label>Төлөв<select name="status">${options(MEMBER, m.status)}</select></label><label>Нэвтрэх эрх<select name="active"><option value="1">Нээлттэй</option><option value="0" ${m.students.active ? '' : 'selected'}>Хаасан</option></select></label></div>
-        ${leader() ? `<label>Хариуцах менежер<select name="manager">${managerOptions(g.branch_id, m.students.manager_id, managersOf(g.branch_id).some(p => p.id === m.students.manager_id) || !m.students.manager_id ? 'Сонгоогүй' : 'Хэвээр үлдээх')}</select></label>` : ''}
+        ${leader() ? `<label>Хариуцах менежер<select name="manager">${managerOptions(g.branch_id, m.students.manager_id, managersOf(g.branch_id).some(p => p.id === m.students.manager_id) || !m.students.manager_id ? 'Сонгоогүй' : 'Хэвээр үлдээх')}</select></label>` : ''}</section>
+        <section class="form-part" data-part="pay"><h3>Төлбөр</h3><div class="crm-two"><label>Сургалтын нийт төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" value="${esc(Number(m.fee))}"></label><label>Үлдэгдэл төлөх огноо<input name="due" type="date" value="${esc(m.due_date || '')}"></label></div></section>
         ${ERROR}<button type="submit" class="save-button">Хадгалах</button></form>
       <section class="class-block"><h3>Төлбөр · ${money(paidOf(m))} / ${money(m.fee)}</h3>${payments.length ? `<ul class="class-payments">${payments.map(p => `<li><span>${day(p.paid_on)} · ${esc(METHODS[p.method] || METHODS.other)}${p.note ? ' · ' + esc(p.note) : ''}${p.approval === 'pending' ? ' · Батлалт хүлээж буй' : p.approval === 'rejected' ? ' · Татгалзсан' + (p.reject_reason ? ': ' + esc(p.reject_reason) : '') : ''}</span><b>${money(p.amount)}</b>${leader() ? `<button type="button" data-remove="${p.id}" aria-label="${day(p.paid_on)} өдрийн ${money(p.amount)} төлбөрийг хасах">Хасах</button>` : ''}</li>`).join('')}</ul>` : '<p class="crm-dialog-meta">Төлбөр бүртгээгүй байна.</p>'}
         <form class="crm-form" data-pay novalidate><div class="crm-two"><label>Төлсөн дүн<input name="amount" type="number" required min="1" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="day" type="date" required max="${today()}" value="${today()}"></label></div><div class="crm-two"><label>Арга<select name="method">${options(METHODS, 'transfer')}</select></label><label>Тайлбар<input name="note" maxlength="200" placeholder="Заавал биш"></label></div>${ERROR}<button type="submit" class="crm-secondary">Төлбөр бүртгэх</button></form></section>

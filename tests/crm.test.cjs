@@ -61,7 +61,7 @@ assert.ok(/\.crm-pager\{/.test(css), 'pager styled');
 {
   const part = (from, to) => { const i = js.indexOf(from), j = js.indexOf(to, i); assert.ok(i >= 0 && j > i, from); return js.slice(i, j); };
   const make = (me, lead) => new Function('S', 'leader', 'OPEN', 'today', 'dayOf', `${js.match(/  const daysBetween = .*/)[0]}\n${part('  const STALE = 7', '  const callDay')}; return { callOf, callList, dueNow };`)(
-    { me: { id: me }, leads: [] }, () => lead, ['new', 'contacted', 'interested'], () => '2026-12-24', v => v.slice(0, 10));
+    { me: { id: me }, leads: [] }, () => lead, ['new', 'contacted', 'interested', 'paying'], () => '2026-12-24', v => v.slice(0, 10));
   const l = (name, status, call_on, day, owner_id = 'me') => ({ name, status, call_on, owner_id, created_at: day + 'T04:00:00Z', updated_at: day + 'T04:00:00Z' });
   const all = [l('later', 'contacted', '2026-12-25', '2026-12-01'), l('silent', 'interested', null, '2026-12-17'), l('recent', 'contacted', null, '2026-12-18'), l('new', 'new', null, '2026-12-24', null),
     l('today', 'interested', '2026-12-24', '2026-12-20'), l('late1', 'new', '2026-12-23', '2026-12-20'), l('late9', 'contacted', '2026-12-15', '2026-12-01'), l('other', 'new', null, '2026-12-24', 'x'),
@@ -70,5 +70,24 @@ assert.ok(/\.crm-pager\{/.test(css), 'pager styled');
   assert.deepEqual(names(mine.callList(all)), ['late9', 'late1', 'today', 'new', 'silent'], 'longest overdue first; a later day, lost, enrolled and other managers stay out');
   assert.deepEqual(names(mine.dueNow(all)), ['late9', 'late1', 'today', 'new'], 'the long silent are listed but not counted');
   assert.ok(names(make('me', true).callList(all)).includes('other'), 'a leader sees every manager');
+}
+// ad costs (2026-12-24): people are matched by source, course, branch and day, and the totals count a person once
+{
+  const win = {}; new Function('window', fs.readFileSync(path.join(__dirname, '../manager-marketing.js'), 'utf8'))(win);
+  const { cameFrom, adTotals, monday } = win.RISE_MARKETING_RULES, courses = { split: v => String(v || '').split(' + ').filter(Boolean), same: (a, b) => a === b }, dayOf = v => v.slice(0, 10), paid = l => l.paid || 0;
+  const l = (id, source, course, branch_id, day, status = 'new', money = 0) => ({ id, source, course, branch_id, created_at: day + 'T05:00:00Z', status, paid: money });
+  const leads = [l(1, 'facebook', 'Маникюр', 1, '2026-12-01', 'enrolled', 300000), l(2, 'messenger', 'Маникюр + Үсчин', 1, '2026-12-10', 'paying'), l(3, 'phone', 'Маникюр', 1, '2026-12-10'), l(4, 'facebook', 'Маникюр', 2, '2026-12-10'), l(5, 'instagram', 'Үсчин', 1, '2026-12-31'), l(6, 'facebook', 'Маникюр', 1, '2027-01-01')];
+  const ad = (x = {}) => ({ channel: 'meta', course: null, branch_id: null, starts: '2026-12-01', ends: '2026-12-31', spent: 100000, budget: 200000, ...x }), ids = a => cameFrom(a, leads, dayOf, courses)?.map(x => x.id);
+  assert.deepEqual(ids(ad()), [1, 2, 4, 5]); assert.deepEqual(ids(ad({ course: 'Маникюр', branch_id: 1 })), [1, 2]);
+  assert.deepEqual(ids(ad({ channel: 'instagram' })), [5]); assert.equal(ids(ad({ channel: 'other' })), undefined, 'no source to match: no number');
+  const T = adTotals([ad(), ad({ course: 'Маникюр' }), ad({ channel: 'other', spent: 50000 })], leads, dayOf, courses, paid);
+  assert.equal(T.leads, 4, 'two ads that ran together share their people'); assert.equal(T.revenue, 300000); assert.equal(T.spent, 250000); assert.equal(T.matched, 200000, 'money on an unmatched ad does not raise the cost of a customer');
+  const add = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }, wd = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
+  assert.equal(monday('2026-12-27', add, wd), '2026-12-21'); assert.equal(monday('2026-12-21', add, wd), '2026-12-21');
+  // the new state is known everywhere the old ones are
+  const work = fs.readFileSync(path.join(__dirname, '../work.js'), 'utf8'), sql = ['schema.sql', 'migrations/2026-12-24-ads-content-paying.sql'].map(f => fs.readFileSync(path.join(__dirname, '../supabase', f), 'utf8'));
+  assert.ok(js.includes("paying: 'Төлбөр хүлээгдэж буй'") && work.includes("paying: ['Төлбөр хүлээгдэж буй'"));
+  sql.forEach(t => { assert.ok(t.includes("leads_status_check check (status in ('new', 'contacted', 'interested', 'paying', 'enrolled', 'lost'))")); assert.ok(t.includes("where status in ('new', 'contacted', 'interested', 'paying')")); assert.ok(/ad_campaigns enable row level security/.test(t) && /content_plan enable row level security/.test(t)); });
+  for (const f of ['manager', 'senior-manager', 'branch-director', 'general-director']) { const h = fs.readFileSync(path.join(__dirname, `../${f}.html`), 'utf8'); assert.ok(h.indexOf('manager-marketing.js') > 0 && h.indexOf('manager-marketing.js') < h.indexOf('manager-crm.js'), f); }
 }
 console.log('PASS: CRM list, sortable table, drag-and-drop board, analysis with validated colours and table views, leaders-only marketing with website and Facebook content research');

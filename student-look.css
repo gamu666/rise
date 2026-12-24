@@ -101,6 +101,7 @@
 .student-pay-due{display:grid;gap:2px;margin:12px 0 16px;padding:16px 18px;border-radius:18px;background:var(--bg)}
 .student-pay-due b{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .student-pay-due small{color:var(--muted)}
+.student-pay-due .is-late{color:#c0264f;font-weight:600}
 .student-pay-person{display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
 .student-pay-person>span{display:grid;flex:1;min-width:0}
 .student-pay-person strong{font-size:16px}

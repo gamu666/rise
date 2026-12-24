@@ -616,7 +616,7 @@ create table if not exists public.leads (
     check (source in ('web', 'facebook', 'messenger', 'instagram', 'phone', 'walk_in', 'referral', 'other')),
   branch_id smallint references public.branches (id),
   owner_id uuid references public.profiles (id) on delete set null,
-  status text not null default 'new' check (status in ('new', 'contacted', 'interested', 'enrolled', 'lost')),
+  status text not null default 'new' check (status in ('new', 'contacted', 'interested', 'paying', 'enrolled', 'lost')),
   note text check (note is null or char_length(note) <= 2000),
   amount numeric(12, 0) check (amount is null or amount >= 0),
   preferred_time text,
@@ -624,6 +624,9 @@ create table if not exists public.leads (
   contacted_at timestamptz,
   enrolled_at timestamptz
 );
+-- 'paying' (Төлбөр хүлээгдэж буй) since 2026-12-24, migrations/2026-12-24-ads-content-paying.sql
+alter table public.leads drop constraint if exists leads_status_check;
+alter table public.leads add constraint leads_status_check check (status in ('new', 'contacted', 'interested', 'paying', 'enrolled', 'lost'));
 create index if not exists leads_branch_idx on public.leads (branch_id, created_at desc);
 create index if not exists leads_owner_idx on public.leads (owner_id, status);
 -- The weekly schedule a visitor built on the website: [{"d": 0–6 (Monday = 0), "from": "HH:MM", "to": "HH:MM"}, …];
@@ -1324,7 +1327,7 @@ begin
       'enrolled', (select count(*) from enrolled),
       'revenue', (select coalesce(sum(amount) filter (where pay_approval = 'approved'), 0) from enrolled),
       'lost', (select count(*) from created where status = 'lost'),
-      'open', (select count(*) from created where status in ('new', 'contacted', 'interested')),
+      'open', (select count(*) from created where status in ('new', 'contacted', 'interested', 'paying')),
       'uncontacted', (select count(*) from scoped where status = 'new'),
       'avg_contact_hours', (select round((avg(extract(epoch from contacted_at - created_at)) / 3600)::numeric, 1)
                               from created where contacted_at is not null)),
@@ -3512,3 +3515,69 @@ end $$;
 
 revoke execute on function public.backup_open(), public.backup_close() from public, anon, authenticated;
 grant execute on function public.backup_open(), public.backup_close() to service_role;
+
+-- ───────────────────────────────────────── ad costs and the content calendar (owner request 2026-12-24,
+-- migrations/2026-12-24-ads-content-paying.sql). Who came from an ad is counted by the page from leads, never typed in.
+create table if not exists public.ad_campaigns (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 120),
+  channel text not null default 'meta' check (channel in ('meta', 'facebook', 'instagram', 'other')),
+  course text check (course is null or char_length(course) <= 120),
+  branch_id smallint references public.branches (id),
+  starts date not null,
+  ends date not null,
+  budget numeric(12, 0) not null default 0 check (budget >= 0),
+  spent numeric(12, 0) not null default 0 check (spent >= 0),
+  reach integer check (reach is null or reach >= 0),
+  note text check (note is null or char_length(note) <= 1000),
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint ad_campaigns_days check (ends >= starts)
+);
+create index if not exists ad_campaigns_days_idx on public.ad_campaigns (starts, ends);
+
+create table if not exists public.content_plan (
+  id uuid primary key default gen_random_uuid(),
+  day date not null,
+  at time,
+  title text not null check (char_length(btrim(title)) between 1 and 160),
+  format text not null default 'reels' check (format in ('reels', 'post', 'story', 'live')),
+  channel text not null default 'meta' check (channel in ('meta', 'facebook', 'instagram', 'tiktok')),
+  course text check (course is null or char_length(course) <= 120),
+  status text not null default 'planned' check (status in ('planned', 'ready', 'published')),
+  owner_id uuid references public.profiles (id) on delete set null,
+  link text check (link is null or (link ~ '^https?://' and char_length(link) <= 500)),
+  note text check (note is null or char_length(note) <= 2000),
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists content_plan_day_idx on public.content_plan (day);
+
+create or replace function private.marketing_before_write() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then new.created_by := auth.uid(); new.created_at := now();
+  else new.created_by := old.created_by; new.created_at := old.created_at; end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists ad_campaigns_before_write on public.ad_campaigns;
+create trigger ad_campaigns_before_write before insert or update on public.ad_campaigns
+  for each row execute function private.marketing_before_write();
+drop trigger if exists content_plan_before_write on public.content_plan;
+create trigger content_plan_before_write before insert or update on public.content_plan
+  for each row execute function private.marketing_before_write();
+
+alter table public.ad_campaigns enable row level security;
+alter table public.content_plan enable row level security;
+revoke all on public.ad_campaigns, public.content_plan from anon;
+grant select, insert, update, delete on public.ad_campaigns, public.content_plan to authenticated;
+
+drop policy if exists ad_campaigns_leaders on public.ad_campaigns;
+create policy ad_campaigns_leaders on public.ad_campaigns for all to authenticated
+  using (private.can_see_branch(branch_id)) with check (private.can_see_branch(branch_id));
+drop policy if exists content_plan_leaders on public.content_plan;
+create policy content_plan_leaders on public.content_plan for all to authenticated
+  using ((select private.me_level()) >= 2) with check ((select private.me_level()) >= 2);

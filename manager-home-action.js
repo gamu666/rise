@@ -6,6 +6,15 @@
  const card=document.createElement('button');card.type='button';card.className='home-registration-card';
  card.innerHTML='<span class="home-registration-top"><span class="home-registration-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6M8 15h8M12 11v8"/></svg></span><svg class="home-registration-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></span><strong>Шинэ бүртгэл үүсгэх</strong><span class="home-registration-description">Суралцагчийн мэдээлэл оруулах</span>';
  const row=document.createElement('div');row.className='home-quick-actions';row.append(card);home.append(row);
+ // 2026-12-24 (owner): the second card is the day's calls. Numbers and list: manager-crm.js (RISE_CALLS, RISE_OPEN_CALLS).
+ const calls=document.createElement('button');calls.type='button';calls.className='home-registration-card home-calls-card';
+ calls.innerHTML='<span class="home-registration-top"><span class="home-registration-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></span>'+card.querySelector('.home-registration-arrow').outerHTML+'</span><strong></strong><span class="home-registration-description"></span>';
+ function drawCalls(){
+  const c=window.RISE_CALLS?.(),n=c?c.late+c.today+c.fresh:0,parts=c?[[c.late,'хугацаа хэтэрсэн','is-late'],[c.today,'өнөөдөр',''],[c.fresh,'шинэ','']].filter(x=>x[0]).map(([k,text,mark])=>'<span class="'+mark+'">'+k+' '+text+'</span>'):[];
+  calls.querySelector('strong').textContent='Өнөөдөр залгах'+(n?' · '+n:'');
+  calls.querySelector('.home-registration-description').innerHTML=!c?'Харилцагчийн жагсаалт':n?parts.join(' · '):c.stale?c.stale+' хүнтэй удаан холбогдоогүй':'Залгах хүн алга';
+ }
+ calls.onclick=()=>window.RISE_OPEN_CALLS?.();addEventListener('rise-calls-change',drawCalls);drawCalls();row.append(calls);
  const composer=home.querySelector('.ai-composer'),prompt=composer.querySelector('textarea'),welcome=home.querySelector('.ai-welcome');let preparing=false;
  // 2026-12-17 (owner): the home cards open their form here, in the AI area, instead of a small window over the page.
  // RISE_HOME_DOCK(dialog, card) moves a page dialog into this area; closing it puts the dialog back and shows the AI again.

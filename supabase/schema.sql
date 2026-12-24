@@ -713,6 +713,21 @@ drop trigger if exists leads_credit_guard on public.leads;
 create trigger leads_credit_guard before insert or update on public.leads
   for each row execute function private.leads_credit_guard();
 
+-- The day to call a person back (owner request 2026-12-24, migrations/2026-12-24-call-back-seats.sql). It goes away by itself
+-- when the person enrols or refuses; every change is kept in lead_events (kind 'call').
+alter table public.leads add column if not exists call_on date;
+create index if not exists leads_call_idx on public.leads (owner_id, call_on) where call_on is not null;
+
+create or replace function private.leads_call_day() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status in ('enrolled', 'lost') then new.call_on := null; end if;
+  return new;
+end $$;
+drop trigger if exists leads_call_day on public.leads;
+create trigger leads_call_day before insert or update on public.leads
+  for each row execute function private.leads_call_day();
+
 alter table public.leads enable row level security;
 
 drop policy if exists leads_read on public.leads;
@@ -744,11 +759,14 @@ create table if not exists public.lead_events (
   lead_id uuid not null references public.leads (id) on delete cascade,
   created_at timestamptz not null default now(),
   author_id uuid references public.profiles (id) on delete set null,
-  kind text not null check (kind in ('note', 'status', 'owner')),
+  kind text not null check (kind in ('note', 'status', 'owner', 'call')),
   body text check (body is null or char_length(btrim(body)) between 1 and 2000),
   from_value text,
   to_value text
 );
+alter table public.lead_events drop constraint if exists lead_events_kind_check;
+alter table public.lead_events add constraint lead_events_kind_check check (kind in ('note', 'status', 'owner', 'call'));
+
 create index if not exists lead_events_lead_idx on public.lead_events (lead_id, created_at desc);
 
 -- A signed-in request always gets its own id as the author and the server time; a migration run without a
@@ -790,6 +808,11 @@ begin
   if new.owner_id is distinct from old.owner_id then
     insert into public.lead_events (lead_id, author_id, kind, from_value, to_value)
     values (new.id, auth.uid(), 'owner', old.owner_id::text, new.owner_id::text);
+  end if;
+  -- the day goes away by itself with Элссэн / Татгалзсан; the status line already says that
+  if new.call_on is distinct from old.call_on and new.status not in ('enrolled', 'lost') then
+    insert into public.lead_events (lead_id, author_id, kind, from_value, to_value)
+    values (new.id, auth.uid(), 'call', old.call_on::text, new.call_on::text);
   end if;
   return null;
 end $$;
@@ -1448,6 +1471,11 @@ create table if not exists public.class_groups (
   created_at timestamptz not null default now(),
   check (starts is null or ends is null or ends >= starts)
 );
+-- how many people the class takes; empty = not set (owner request 2026-12-24)
+alter table public.class_groups add column if not exists seats smallint;
+alter table public.class_groups drop constraint if exists class_groups_seats;
+alter table public.class_groups add constraint class_groups_seats check (seats is null or seats between 1 and 500);
+
 create index if not exists class_groups_teacher_idx on public.class_groups (teacher_id);
 create index if not exists class_groups_branch_idx on public.class_groups (branch_id);
 
@@ -1822,8 +1850,11 @@ create policy class_notices_write on public.class_notices for all to authenticat
 
 -- ───────────────────────────────────────── staff functions
 -- Teachers are not tied to a branch (owner, 2026-12-13): any active teacher can take a group of either branch.
+-- p_seats: left out = unchanged, 0 = clear it.
+drop function if exists public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean);
 create or replace function public.save_class_group(p_id uuid, p_name text, p_course text, p_branch smallint, p_teacher uuid,
-  p_starts date default null, p_ends date default null, p_practice smallint default null, p_active boolean default true)
+  p_starts date default null, p_ends date default null, p_practice smallint default null, p_active boolean default true,
+  p_seats smallint default null)
 returns public.class_groups language plpgsql security definer set search_path = '' as $$
 declare r public.class_groups;
 begin
@@ -1837,20 +1868,33 @@ begin
     raise exception 'Багшийг жагсаалтаас сонгоно уу.';
   end if;
   if p_ends < p_starts then raise exception 'Дуусах огноо эхлэх огнооноос өмнө байна.'; end if;
+  if p_seats not between 0 and 500 then raise exception 'Суудлын тоо 1-ээс 500 хүртэл байна.'; end if;
   if p_id is null then
-    insert into public.class_groups (name, course, branch_id, teacher_id, starts, ends, practice_hours, active, created_by)
-    values (btrim(p_name), btrim(p_course), p_branch, p_teacher, p_starts, p_ends, p_practice, p_active, auth.uid()) returning * into r;
+    insert into public.class_groups (name, course, branch_id, teacher_id, starts, ends, practice_hours, active, seats, created_by)
+    values (btrim(p_name), btrim(p_course), p_branch, p_teacher, p_starts, p_ends, p_practice, p_active, nullif(p_seats, 0), auth.uid()) returning * into r;
   else
     if exists (select 1 from public.class_groups g where g.id = p_id and g.branch_id <> p_branch) and
        exists (select 1 from public.class_members m where m.group_id = p_id) then
       raise exception 'Сурагчтай ангийн салбарыг солих боломжгүй.';
     end if;
     update public.class_groups set name = btrim(p_name), course = btrim(p_course), branch_id = p_branch, teacher_id = p_teacher,
-           starts = p_starts, ends = p_ends, practice_hours = p_practice, active = p_active
+           starts = p_starts, ends = p_ends, practice_hours = p_practice, active = p_active,
+           seats = case when p_seats is null then seats else nullif(p_seats, 0) end
      where id = p_id returning * into r;
   end if;
   return r;
 end $$;
+
+-- How many people study in each class the signed-in person may open. A manager reads only their own students, so the count of
+-- taken seats comes from here, without names.
+create or replace function public.class_seats_taken() returns table (group_id uuid, taken int)
+language sql stable security definer set search_path = '' as $$
+  select g.id, (select count(*)::int from public.class_members m where m.group_id = g.id and m.status = 'active')
+    from public.class_groups g
+   where private.can_read_group(g.id)
+$$;
+revoke execute on function public.class_seats_taken() from public, anon;
+grant execute on function public.class_seats_taken() to authenticated;
 
 -- May the signed-in person make `target` responsible for a student of branch b? Themselves, or someone below them there.
 create or replace function private.can_give_student(target uuid, b smallint) returns boolean
@@ -2187,14 +2231,14 @@ begin
     execute format('grant insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
-revoke execute on function public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean),
+revoke execute on function public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean, smallint),
   public.add_student(text, text, uuid, numeric, date, numeric, text, uuid, date, uuid), public.save_class_member(uuid, uuid, numeric, date, text),
   public.update_student(uuid, text, text, boolean, uuid), public.reset_student_password(uuid),
   public.record_student_payment(uuid, uuid, numeric, date, text, text), public.delete_student_payment(uuid),
   public.grade_submission(uuid, uuid, smallint, text), public.decide_student_leave(uuid, text, text),
   public.student_me(), public.student_home(), public.student_complete_lesson(uuid), public.student_submit(uuid, text, text, text),
   public.student_request_leave(uuid, date, date, text), public.password_changed() from public, anon;
-grant execute on function public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean),
+grant execute on function public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean, smallint),
   public.add_student(text, text, uuid, numeric, date, numeric, text, uuid, date, uuid), public.save_class_member(uuid, uuid, numeric, date, text),
   public.update_student(uuid, text, text, boolean, uuid), public.reset_student_password(uuid),
   public.record_student_payment(uuid, uuid, numeric, date, text, text), public.delete_student_payment(uuid),

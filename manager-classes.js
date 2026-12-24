@@ -6,7 +6,7 @@
 (() => {
   const menu = document.querySelector('.figma-menu'), hub = document.querySelector('#hub-profile');
   if (!menu || !hub || !window.RISE_CLASSES) return;
-  const { run, pull, METHODS } = RISE_CLASSES;
+  const { run, pull, METHODS, weekText, hours } = RISE_CLASSES;
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => new Intl.NumberFormat('en-US').format(Math.round(Number(n) || 0)) + '₮';
   const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date());
@@ -44,6 +44,17 @@
   const lvl = () => S.me?.level ?? 0, leader = () => lvl() >= 2;
   const branchName = id => S.branches.find(b => b.id === id)?.name || 'Салбар ' + id;
   const teacherName = id => short(S.teachers.find(t => t.id === id)?.display_name) || 'Багш сонгоогүй';
+  // A class has one to five teachers with equal rights (owner request 2026-12-24) and may have a weekly timetable.
+  const teachersOf = g => [g.teacher_id, ...(g.co_teachers || [])].filter(id => id && S.teachers.some(t => t.id === id));
+  const teacherNames = g => teachersOf(g).map(teacherName).join(', ') || 'Багш сонгоогүй';
+  const whenText = (g, short) => g.week_days?.length ? weekText(g.week_days, short) + ' ' + hours(g.start_time, g.end_time) : '';
+  const teacherFaces = g => {
+    const ids = teachersOf(g), names = teacherNames(g);
+    if (!ids.length) return `<span class="crm-owner free">${esc(names)}</span>`;
+    const face = (id, more) => `<span class="crm-owner lk-face" data-staff-face="${esc(id)}" ${more}>${esc(teacherName(id).trim().slice(0, 1).toUpperCase())}</span>`;
+    if (ids.length === 1) return face(ids[0], `title="${esc(names)}" role="img" aria-label="Багш: ${esc(names)}"`);
+    return `<span class="crm-owner class-faces" title="${esc(names)}" role="img" aria-label="Багш: ${esc(names)}">${ids.slice(0, ids.length > 3 ? 2 : 3).map(id => face(id, 'aria-hidden="true"')).join('')}${ids.length > 3 ? `<b aria-hidden="true">+${ids.length - 2}</b>` : ''}</span>`;
+  };
   // who can be responsible for a student of a branch: the signed-in leader and the people below them there
   const managersOf = branch => S.staff.filter(p => p.level >= 1 && p.level <= 3 && p.branch_id === branch && (p.id === S.me.id || p.level < lvl()));
   const managerOptions = (branch, value, empty) => `<option value="">${empty}</option>` + managersOf(branch).map(p => `<option value="${p.id}" ${p.id === value ? 'selected' : ''}>${esc(short(p.display_name))}</option>`).join('');
@@ -98,13 +109,13 @@
   }
   function renderList() {
     const q = S.q.trim().toLowerCase(), scope = S.groups.filter(g => !S.branch || String(g.branch_id) === S.branch);
-    const shown = scope.filter(g => g.active === (S.filter === 'active') && (!q || (g.name + ' ' + g.course + ' ' + teacherName(g.teacher_id)).toLowerCase().includes(q)));
+    const shown = scope.filter(g => g.active === (S.filter === 'active') && (!q || (g.name + ' ' + g.course + ' ' + teacherNames(g)).toLowerCase().includes(q)));
     const row = g => {
       const members = membersOf(g.id).filter(m => m.status === 'active'), due = members.reduce((n, m) => n + dueOf(m), 0);
-      return `<button type="button" class="crm-row" data-group="${g.id}"><span class="crm-avatar" aria-hidden="true">${esc((g.name.trim()[0] || 'А').toUpperCase())}</span><span class="crm-copy"><strong>${esc(g.name)}</strong><span>${esc([g.course, g.starts ? day(g.starts) + (g.ends ? ' – ' + day(g.ends) : '') : '', lvl() === 4 ? branchName(g.branch_id) : ''].filter(Boolean).join(' · '))}</span></span>
-        ${g.teacher_id ? `<span class="crm-owner lk-face" data-staff-face="${esc(g.teacher_id)}" title="${esc(teacherName(g.teacher_id))}" role="img" aria-label="Багш: ${esc(teacherName(g.teacher_id))}">${esc(teacherName(g.teacher_id).trim().slice(0, 1).toUpperCase())}</span>` : `<span class="crm-owner free">${esc(teacherName(g.teacher_id))}</span>`}${seatBar(g)}<span class="crm-status">${members.length} сурагч${due ? ' · үлдэгдэл ' + money(due) : ''}</span></button>`;
+      return `<button type="button" class="crm-row" data-group="${g.id}"><span class="crm-avatar" aria-hidden="true">${esc((g.name.trim()[0] || 'А').toUpperCase())}</span><span class="crm-copy"><strong>${esc(g.name)}</strong><span>${esc([g.course, whenText(g, true), g.starts ? day(g.starts) + (g.ends ? ' – ' + day(g.ends) : '') : '', lvl() === 4 ? branchName(g.branch_id) : ''].filter(Boolean).join(' · '))}</span></span>
+        ${teacherFaces(g)}${seatBar(g)}<span class="crm-status">${members.length} сурагч${due ? ' · үлдэгдэл ' + money(due) : ''}</span></button>`;
     };
-    const none = S.groups.length ? ['Тохирох анги олдсонгүй', 'Шүүлт эсвэл хайлтаа өөрчилж үзээрэй.'] : ['Анги нээгээгүй байна', leader() ? '“Анги нээх” товчоор сургалт, багш, хугацааг оруулна. Дараа нь сурагчдаа бүртгэнэ.' : 'Салбарын удирдлага анги нээсний дараа сурагчдаа эндээс бүртгэнэ.'];
+    const none = S.groups.length ? ['Тохирох анги олдсонгүй', 'Шүүлт эсвэл хайлтаа өөрчилж үзээрэй.'] : ['Анги нээгээгүй байна', leader() ? '“Анги нээх” товчоор сургалт, багш, хуваарийг оруулна. Дараа нь сурагчдаа бүртгэнэ.' : 'Салбарын удирдлага анги нээсний дараа сурагчдаа эндээс бүртгэнэ.'];
     page.innerHTML = `<header class="library-header"><div><span class="library-eyebrow">Сургалтын анги</span><h1>Анги</h1><p>${leader() ? 'Анги нээж, багш хуваарилж, сурагчдын бүртгэл, төлбөрийг хянана.' : 'Сурагчаа ангид бүртгэж, нэвтрэх эрх, төлбөрийг нь хариуцна.'}</p></div>${leader() ? '<button type="button" class="library-upload" data-act="new"><span>+</span> Анги нээх</button>' : ''}</header>${classSum(scope)}
       <div class="library-toolbar">${searchBox('Анги, сургалт, багшаар хайх…')}${lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${S.branches.filter(b => b.active !== false).map(b => `<option value="${b.id}" ${S.branch === String(b.id) ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}</div>
       <div class="library-categories" role="group" aria-label="Шүүлт">${[['active', 'Явагдаж байгаа'], ['closed', 'Хаагдсан']].map(([k, v]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${v} ${scope.filter(g => g.active === (k === 'active')).length}</button>`).join('')}</div>
@@ -116,8 +127,10 @@
   function renderGroup(g) {
     const q = S.q.trim().toLowerCase(), all = membersOf(g.id), shown = all.filter(m => !q || (m.students.name + ' ' + (m.students.phone || '') + ' ' + m.students.login).toLowerCase().includes(q));
     const row = m => `<tr data-member="${m.student_id}" tabindex="0"><td><strong>${esc(m.students.name)}</strong></td><td>${esc(m.students.phone || '—')}</td><td>${esc(m.students.login)}</td><td><span class="crm-status${m.status === 'left' || !m.students.active ? ' s-lost' : m.status === 'finished' ? ' s-enrolled' : ''}">${m.students.active ? MEMBER[m.status] : 'Эрх хаасан'}</span></td><td>${m.due_date && dueOf(m) ? day(m.due_date) : '—'}</td><td class="num">${money(paidOf(m))}</td><td class="num">${dueOf(m) ? money(dueOf(m)) : 'Бүрэн'}</td></tr>`;
-    page.innerHTML = `<header class="library-header"><div><button type="button" class="class-back" data-act="back">← Бүх анги</button><h1>${esc(g.name)}</h1><p>${esc([g.course, teacherName(g.teacher_id), g.starts ? day(g.starts) + (g.ends ? ' – ' + day(g.ends) : '') : '', g.practice_hours ? 'дадлага ' + g.practice_hours + ' цаг' : '', branchName(g.branch_id)].filter(Boolean).join(' · '))}</p></div>
+    const facts = [['Багш', teacherNames(g)], ['Хуваарь', [whenText(g) || 'Оруулаагүй', g.room].filter(Boolean).join(' · ')], ['Хугацаа', g.starts ? day(g.starts) + (g.ends ? ' – ' + day(g.ends) : '') : 'Оруулаагүй'], ...(g.practice_hours ? [['Дадлага', g.practice_hours + ' цаг']] : [])];
+    page.innerHTML = `<header class="library-header"><div><button type="button" class="class-back" data-act="back">← Бүх анги</button><h1>${esc(g.name)}</h1><p>${esc(g.course + ' · ' + branchName(g.branch_id))}</p></div>
       <div class="class-head-actions">${leader() ? '<button type="button" class="library-upload class-outline" data-act="edit">Анги засах</button>' : ''}${g.active ? '<button type="button" class="library-upload" data-act="add"><span>+</span> Сурагч бүртгэх</button>' : ''}</div></header>
+      <dl class="class-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${seatBar(g).replace('class-seats', 'class-seats is-wide').replace('<b>', '<b>Суудал ')}<div class="library-toolbar">${searchBox('Сурагчийн нэр, утас, нэвтрэх нэрээр хайх…')}</div>
       <div class="library-results crm-results">${shown.length ? `<div class="crm-table-wrap crm-grid-wrap"><table class="crm-table crm-grid"><thead><tr>${['Сурагч', 'Утас', 'Нэвтрэх нэр', 'Төлөв', 'Төлөх огноо'].map(h => `<th scope="col">${h}</th>`).join('')}<th scope="col" class="num">Төлсөн</th><th scope="col" class="num">Үлдэгдэл</th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table></div>` : `<div class="library-empty"><h2>${all.length ? 'Сурагч олдсонгүй' : 'Сурагч бүртгээгүй байна'}</h2><p>${all.length ? 'Хайлтаа өөрчилж үзээрэй.' : 'Сурагч бүртгэхэд нэвтрэх нэр, нууц үг шууд үүснэ.'}</p></div>`}</div>
       <footer class="library-footer"><span>${all.length} сурагч · төлсөн ${money(all.reduce((n, m) => n + paidOf(m), 0))}</span><span>Үлдэгдэл ${money(all.filter(m => m.status !== 'left').reduce((n, m) => n + dueOf(m), 0))}</span></footer>`;
@@ -155,19 +168,93 @@
   function groupForm(g) {
     const branches = S.branches.filter(b => b.active !== false && (lvl() === 4 || b.id === S.me.branch_id)), branch = g?.branch_id || (lvl() === 4 ? Number(S.branch) || branches[0]?.id : S.me.branch_id);
     // teachers work in both branches, so every group offers all of them
-    const teachers = '<option value="">Дараа сонгоно</option>' + S.teachers.map(t => `<option value="${t.id}" ${g?.teacher_id === t.id ? 'selected' : ''}>${esc(short(t.display_name))}</option>`).join('');
-    open(g ? 'Анги засах' : 'Анги нээх', g ? g.name : 'Сургалт, багш, хугацаагаа оруулна', `<form class="crm-form" novalidate>
+    const teachers = (value, empty) => `<option value="">${empty}</option>` + S.teachers.map(t => `<option value="${t.id}" ${value === t.id ? 'selected' : ''}>${esc(short(t.display_name))}</option>`).join('');
+    const chosen = g ? teachersOf(g) : [], at = t => t ? String(t).slice(0, 5) : '';
+    open(g ? 'Анги засах' : 'Анги нээх', g ? g.name : 'Сургалт, багш, хуваариа оруулна', `<form class="crm-form" novalidate>
       <section class="form-part" data-part="course"><h3>Анги</h3><label>Ангийн нэр<input name="name" required maxlength="80" value="${esc(g?.name)}" placeholder="Экскаватор 12-р анги" autocomplete="off"></label>
       <div class="crm-two"><label>Сургалт<select name="course" required>${COURSES.concat(g && !COURSES.includes(g.course) ? [g.course] : []).map(c => `<option ${g?.course === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label>Салбар<select name="branch" ${branches.length < 2 ? 'disabled' : ''}>${branches.map(b => `<option value="${b.id}" ${b.id === branch ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label></div>
-      <div class="crm-two"><label>Багш<select name="teacher">${teachers}</select></label><label>Суудлын тоо<input name="seats" type="number" min="1" max="500" step="1" inputmode="numeric" value="${esc(g?.seats ?? '')}" placeholder="Жишээ нь 24"></label></div></section>
+      <label>Багш<select name="teacher">${teachers(chosen[0], 'Дараа сонгоно')}</select></label>
+      <div class="crm-more" data-teachers><button type="button" class="crm-add" data-add-teacher><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Багш нэмэх</button></div>
+      <label>Суудлын тоо<input name="seats" type="number" min="1" max="500" step="1" inputmode="numeric" value="${esc(g?.seats ?? '')}" placeholder="Жишээ нь 24"></label></section>
+      <section class="form-part" data-part="week"><h3>Хуваарь</h3>
+      <div class="class-hours" data-hours hidden></div>
+      <div class="class-field" role="group" aria-label="Хичээллэх өдөр"><span>Хичээллэх өдөр</span><div class="class-days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" data-day="${d}" aria-label="${weekText([d])}" aria-pressed="${!!g?.week_days?.includes(d)}">${weekText([d], true)}</button>`).join('')}</div></div>
+      <div class="crm-two"><label>Эхлэх цаг<input name="from" type="time" value="${at(g?.start_time)}"></label><label>Дуусах цаг<input name="to" type="time" value="${at(g?.end_time)}"></label></div>
+      <label>Танхим / байршил<input name="room" maxlength="100" value="${esc(g?.room)}" placeholder="Заавал биш" autocomplete="off"></label></section>
       <section class="form-part" data-part="time"><h3>Хугацаа</h3>
+      <div class="class-hours" data-terms hidden></div>
       <div class="crm-two"><label>Эхлэх<input name="starts" type="date" required value="${esc(g?.starts || '')}"></label><label>Дуусах<input name="ends" type="date" required value="${esc(g?.ends || '')}"></label></div>
+      <p class="crm-dialog-meta" data-count role="status" hidden></p>
       <div class="crm-two"><label>Дадлагын нийт цаг<input name="practice" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(g?.practice_hours ?? '')}"></label><label>Төлөв<select name="active"><option value="1">Явагдаж байгаа</option><option value="0" ${g && !g.active ? 'selected' : ''}>Хаагдсан</option></select></label></div></section>
       ${ERROR}<button type="submit" class="save-button">${g ? 'Хадгалах' : 'Анги нээх'}</button></form>`);
     const form = dialog.querySelector('form'), f = form.elements;
-    wire(form, () => rpc('save_class_group', { p_id: g?.id || null, p_name: f.name.value.trim(), p_course: f.course.value, p_branch: Number(f.branch.value), p_teacher: f.teacher.value || null, p_starts: f.starts.value, p_ends: f.ends.value, p_practice: number(f.practice), p_active: f.active.value === '1',
-      ...((number(f.seats) || 0) !== (g?.seats || 0) ? { p_seats: number(f.seats) || 0 } : {}) }), // 0 clears it
-      saved => { S.open = saved.id; dialog.close(); render(); say(g ? 'Анги хадгалагдлаа.' : 'Анги нээгдлээ.'); });
+
+    // «+ Багш нэмэх»: each teacher only once, five at most
+    const teacherBox = form.querySelector('[data-teachers]'), addTeacher = form.querySelector('[data-add-teacher]'), MOST = Math.min(5, S.teachers.length);
+    const teacherSelects = () => [f.teacher, ...teacherBox.querySelectorAll('select')], pickedTeachers = () => teacherSelects().map(x => x.value).filter(Boolean);
+    const pairTeachers = () => {
+      const taken = pickedTeachers();
+      teacherSelects().forEach((x, i) => { if (i) x.setAttribute('aria-label', i + 1 + ' дахь багш'); [...x.options].forEach(o => { o.disabled = !!o.value && o.value !== x.value && taken.includes(o.value); }); });
+      addTeacher.hidden = teacherSelects().length >= MOST;
+    };
+    const moreTeacher = id => {
+      const row = document.createElement('div'); row.className = 'crm-more-row';
+      row.innerHTML = `<select>${teachers(id, 'Багш сонгоно уу')}</select><button type="button" class="crm-remove" aria-label="Энэ багшийг хасах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+      row.querySelector('button').onclick = () => { row.remove(); pairTeachers(); };
+      addTeacher.before(row); pairTeachers(); return row.querySelector('select');
+    };
+    chosen.slice(1).forEach(moreTeacher); pairTeachers();
+    addTeacher.onclick = () => moreTeacher('').focus();
+    f.teacher.addEventListener('change', pairTeachers); teacherBox.addEventListener('change', pairTeachers);
+
+    // The branch's own hours of the course (RISE_COURSES.hours) fill the days, hours and room; anything else is set by hand.
+    const hoursBox = form.querySelector('[data-hours]'), termsBox = form.querySelector('[data-terms]'), count = form.querySelector('[data-count]'), dayButtons = [...form.querySelectorAll('[data-day]')];
+    const days = () => dayButtons.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => Number(b.dataset.day)).sort(), setDays = list => dayButtons.forEach(b => b.setAttribute('aria-pressed', String(list.includes(Number(b.dataset.day)))));
+    let plan = null, term = null; // the course's hours and the chosen length of the course
+    const isSlot = slot => !!plan && slot === f.from.value + '-' + f.to.value && days().join() === plan.days.join();
+    const termName = t => [t.name, t.days ? t.days + ' хоног' : t.months + ' сар'].filter(Boolean).join(' · ');
+    const endOf = (start, t) => { const d = new Date(start + 'T00:00:00Z'), date = d.getUTCDate(); if (t.days) d.setUTCDate(date + t.days); else { d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + t.months); d.setUTCDate(Math.min(date, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); } d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+    const lessons = () => { let n = 0; const on = days(); if (f.starts.value && f.ends.value) for (let d = Date.parse(f.starts.value); d <= Date.parse(f.ends.value) && n < 1000; d += 864e5) if (on.includes(new Date(d).getUTCDay())) n++; return n; };
+    const sync = () => {
+      hoursBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(isSlot(b.dataset.slot))));
+      termsBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(plan.terms[b.dataset.term] === term)));
+      const on = days().length > 0; f.from.required = f.to.required = on;
+      const ready = on && f.from.value && f.to.value && f.starts.value && f.ends.value;
+      count.hidden = !ready; count.textContent = ready ? `Нийт ${lessons()} хичээл багш, сурагчийн хуваарьт өөрөө орно.` : '';
+    };
+    const setTerm = t => { term = t; if (term && f.starts.value) f.ends.value = endOf(f.starts.value, term); };
+    const drawPlan = () => {
+      plan = RISE_COURSES.hoursOf(f.course.value);
+      hoursBox.hidden = !plan; termsBox.hidden = !plan?.terms;
+      hoursBox.innerHTML = plan ? `<p>${esc([weekText(plan.days), plan.room].filter(Boolean).join(' · '))}</p><div role="group" aria-label="Сургалтын цаг">${plan.at.map(x => `<button type="button" data-slot="${x}">${x.replace('-', '–')}</button>`).join('')}</div>` : '';
+      termsBox.innerHTML = plan?.terms ? `<div role="group" aria-label="Сургалтын хугацаа">${plan.terms.map((t, i) => `<button type="button" data-term="${i}">${esc(termName(t))}</button>`).join('')}</div>` : '';
+      hoursBox.querySelectorAll('button').forEach(b => { b.onclick = () => {
+        if (isSlot(b.dataset.slot)) { setDays([]); f.from.value = f.to.value = ''; if (f.room.value === plan.room) f.room.value = ''; }
+        else { setDays(plan.days); [f.from.value, f.to.value] = b.dataset.slot.split('-'); if (plan.room && !f.room.value.trim()) f.room.value = plan.room; }
+        sync(); }; });
+      termsBox.querySelectorAll('button').forEach(b => { b.onclick = () => { setTerm(plan.terms[b.dataset.term]); sync(); }; });
+    };
+    drawPlan(); if (!g && plan?.terms?.length === 1) setTerm(plan.terms[0]); sync();
+    f.course.onchange = () => {
+      // hours taken from the previous course's list do not belong to the new one; hours set by hand stay
+      const old = plan, taken = !!old && old.at.some(isSlot), oldTerm = term;
+      if (taken) { setDays([]); f.from.value = f.to.value = ''; if (f.room.value === (old.room || '')) f.room.value = ''; }
+      drawPlan(); if (oldTerm) f.ends.value = ''; setTerm(!g && plan?.terms?.length === 1 ? plan.terms[0] : null); sync();
+    };
+    dayButtons.forEach(b => { b.onclick = () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); sync(); }; });
+    f.from.oninput = f.to.oninput = sync;
+    f.starts.onchange = () => { setTerm(term); sync(); };
+    f.ends.onchange = () => { term = null; sync(); };
+
+    wire(form, () => {
+      const on = days(), [first = null, ...rest] = pickedTeachers();
+      if (!on.length && (f.from.value || f.to.value)) throw Error('Хичээллэх өдрөө сонгоно уу.');
+      if (on.length && f.to.value <= f.from.value) throw Error('Дуусах цаг эхлэх цагаас хойш байна.');
+      if (on.length && f.ends.value >= f.starts.value && !lessons()) throw Error('Энэ хугацаанд хичээллэх өдөр алга. Огноогоо шалгана уу.');
+      return rpc('save_class_group', { p_id: g?.id || null, p_name: f.name.value.trim(), p_course: f.course.value, p_branch: Number(f.branch.value), p_teacher: first, p_starts: f.starts.value, p_ends: f.ends.value, p_practice: number(f.practice), p_active: f.active.value === '1',
+        ...((number(f.seats) || 0) !== (g?.seats || 0) ? { p_seats: number(f.seats) || 0 } : {}), // 0 clears it
+        p_co_teachers: rest, p_week_days: on, p_start_time: on.length ? f.from.value : null, p_end_time: on.length ? f.to.value : null, p_room: on.length ? f.room.value.trim() || null : null });
+    }, saved => { S.open = saved.id; dialog.close(); render(); say(g ? 'Анги хадгалагдлаа.' : 'Анги нээгдлээ.'); });
   }
 
   // 2026-12-21 (owner): enrolled people (Харилцагч → Элссэн) who are in no class yet. Until they are, teachers and students
@@ -180,7 +267,7 @@
     if (!list.length) return;
     const row = l => { const gs = groupsFor(l);
       return `<li class="class-place" data-lead="${l.id}"><span><strong>${esc(l.name)}</strong><small>${esc([l.course, l.amount ? money(l.amount) : '', Number(l.balance) > 0 ? 'үлдэгдэл ' + money(l.balance) : '', l.enrolled_at ? day(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date(l.enrolled_at))) : ''].filter(Boolean).join(' · '))}</small></span>
-        ${gs.length ? `<select aria-label="Анги">${gs.map(g => `<option value="${g.id}">${esc([g.name, g.course, seatsText(g)].filter(Boolean).join(' · '))}</option>`).join('')}</select><button type="button" class="crm-secondary" data-pick>Оруулах</button>`
+        ${gs.length ? `<select aria-label="Анги">${gs.map(g => `<option value="${g.id}">${esc([g.name, g.course, whenText(g, true), seatsText(g)].filter(Boolean).join(' · '))}</option>`).join('')}</select><button type="button" class="crm-secondary" data-pick>Оруулах</button>`
           : `<em>Энэ салбарт явагдаж буй анги алга${leader() ? '' : ' — удирдлагаас анги нээхийг хүснэ үү'}.</em>${leader() ? '<button type="button" class="crm-secondary" data-newgroup>Анги нээх</button>' : ''}`}</li>`; };
     open(single ? 'Ангид оруулах уу?' : 'Ангид оруулах', single ? 'Элссэн сурагчийг одоо ангид бүртгэвэл нэвтрэх эрх нь шууд гарна.' : list.length + ' элссэн сурагч ангид ороогүй байна.',
       `<ul class="class-place-list">${list.map(row).join('')}</ul>${single ? '<button type="button" class="crm-secondary class-later" data-later>Дараа</button>' : ''}`);
@@ -197,7 +284,7 @@
     const leads = S.leads.filter(l => !S.taken.has(l.id) && (l.branch_id == null || l.branch_id === g.branch_id));
     // a full class warns and still takes the person: the branch decides whether to add a chair
     const seat = seatsOf(g);
-    open('Сурагч бүртгэх', [g.name, g.course, seatsText(g)].filter(Boolean).join(' · '), `<form class="crm-form" novalidate>
+    open('Сурагч бүртгэх', [g.name, g.course, whenText(g, true), seatsText(g)].filter(Boolean).join(' · '), `<form class="crm-form" novalidate>
       ${seat?.full ? `<p class="crm-pay-note" role="status">Анги дүүрсэн байна (${seat.taken}/${seat.all}). Бүртгэвэл суудлаас илүү болно.</p>` : ''}
       <section class="form-part" data-part="person"><h3>Сурагч</h3>${leads.length ? `<label>Элссэн харилцагчаас<select name="lead"><option value="">Гараар бүртгэх</option>${leads.map(l => `<option value="${l.id}">${esc([l.name, l.phone, l.course].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>` : ''}
       <div class="crm-two"><label>Овог, нэр<input name="name" required minlength="2" maxlength="120" autocomplete="off"></label><label>Утас<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="8 оронтой"></label></div>
@@ -220,7 +307,7 @@
     };
     const moreClass = id => {
       const row = document.createElement('div'); row.className = 'crm-more-row';
-      row.innerHTML = `<select aria-label="Нэмэлт анги"><option value="">Анги сонгоно уу</option>${others.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc([x.name, x.course, seatsText(x)].filter(Boolean).join(' · '))}</option>`).join('')}</select><button type="button" class="crm-remove" aria-label="Энэ ангийг хасах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+      row.innerHTML = `<select aria-label="Нэмэлт анги"><option value="">Анги сонгоно уу</option>${others.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc([x.name, x.course, whenText(x, true), seatsText(x)].filter(Boolean).join(' · '))}</option>`).join('')}</select><button type="button" class="crm-remove" aria-label="Энэ ангийг хасах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
       row.querySelector('button').onclick = () => { row.remove(); pairClasses(); };
       addClass.before(row); pairClasses(); return row.querySelector('select');
     };
@@ -299,7 +386,7 @@
       <section class="class-block"><h3>Төлбөр · ${money(paidOf(m))} / ${money(m.fee)}</h3>${payments.length ? `<ul class="class-payments">${payments.map(p => `<li><span>${day(p.paid_on)} · ${esc(METHODS[p.method] || METHODS.other)}${p.note ? ' · ' + esc(p.note) : ''}${p.approval === 'pending' ? ' · Батлалт хүлээж буй' : p.approval === 'rejected' ? ' · Татгалзсан' + (p.reject_reason ? ': ' + esc(p.reject_reason) : '') : ''}</span><b>${money(p.amount)}</b>${leader() ? `<button type="button" data-remove="${p.id}" aria-label="${day(p.paid_on)} өдрийн ${money(p.amount)} төлбөрийг хасах">Хасах</button>` : ''}</li>`).join('')}</ul>` : '<p class="crm-dialog-meta">Төлбөр бүртгээгүй байна.</p>'}
         <form class="crm-form" data-pay novalidate><div class="crm-two"><label>Төлсөн дүн<input name="amount" type="number" required min="1" step="any" inputmode="numeric" placeholder="₮"></label><label>Төлсөн огноо<input name="day" type="date" required max="${today()}" value="${today()}"></label></div><div class="crm-two"><label>Арга<select name="method">${options(METHODS, 'transfer')}</select></label><label>Тайлбар<input name="note" maxlength="200" placeholder="Заавал биш"></label></div>${ERROR}<button type="submit" class="crm-secondary">Төлбөр бүртгэх</button></form></section>
       ${certificateHtml(m)}
-      ${others.length ? `<section class="class-block"><h3>Өөр ангид нэмэх</h3><form class="crm-form" data-join novalidate><div class="crm-two"><label>Анги<select name="group">${others.map(o => `<option value="${o.id}">${esc([o.name, seatsText(o)].filter(Boolean).join(' · '))}</option>`).join('')}</select></label><label>Төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label></div>${ERROR}<button type="submit" class="crm-secondary">Ангид нэмэх</button></form></section>` : ''}
+      ${others.length ? `<section class="class-block"><h3>Өөр ангид нэмэх</h3><form class="crm-form" data-join novalidate><div class="crm-two"><label>Анги<select name="group">${others.map(o => `<option value="${o.id}">${esc([o.name, whenText(o, true), seatsText(o)].filter(Boolean).join(' · '))}</option>`).join('')}</select></label><label>Төлбөр<input name="fee" type="number" required min="0" step="any" inputmode="numeric" placeholder="₮"></label></div>${ERROR}<button type="submit" class="crm-secondary">Ангид нэмэх</button></form></section>` : ''}
       <section class="class-block"><h3>Нууц үг</h3><form class="crm-form" data-reset novalidate><p class="crm-dialog-meta">Мартсан бол шинээр үүсгэнэ. Хуучин нууц үг шууд хүчингүй болно.</p>${ERROR}<button type="submit" class="crm-secondary">Шинэ нууц үг үүсгэх</button></form></section>`);
     const again = text => { memberDialog(g, id); say(text); }, form = name => dialog.querySelector(`form[data-${name}]`);
     wire(form('info'), async f => { await rpc('update_student', { p_student: id, p_name: f.name.value.trim(), p_phone: phoneOf(f.phone), p_active: f.active.value === '1', p_manager: f.manager?.value || null }); await rpc('save_class_member', { p_group: g.id, p_student: id, p_fee: number(f.fee), p_due: f.due.value || null, p_status: f.status.value }); }, () => { dialog.close(); say('Хадгаллаа.'); });

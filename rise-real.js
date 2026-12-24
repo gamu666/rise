@@ -13,6 +13,18 @@ window.RISE_COURSES = {
   list: ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав (танхим)', 'Нярав (онлайн)', 'Нягтлан (танхим)', 'Нягтлан (онлайн)', 'Гагнуур', 'ХАБЭА (нийт ажилчид)', 'Хүний нөөц', 'Архив'],
   split: v => String(v || '').split(' + ').map(x => x.trim()).filter(Boolean),
   join: list => [...new Set(list.filter(Boolean))].join(' + '),
+  // Class hours of every course (the branch's timetable, 2026-12-24): the class form offers them and other hours can still be
+  // typed. days: 0 = Sunday … 6 = Saturday; terms: how long the course runs, in days or months.
+  hours: [
+    { of: ['Маникюр'], days: [1, 2, 3, 4, 5], at: ['09:00-11:00', '13:00-15:00', '16:00-18:00', '19:00-21:00'] },
+    { of: ['Сормуус'], days: [1, 2, 3, 4, 5], at: ['10:00-12:00', '12:00-14:00', '15:00-17:00', '18:00-20:00'] },
+    { of: ['Нярав (танхим)', 'Нягтлан (танхим)'], days: [1, 2, 3], at: ['10:00-12:00', '13:00-15:00', '15:00-17:00'] },
+    { of: ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор'], days: [4, 5, 6], at: ['09:00-11:00', '11:00-13:00', '14:00-16:00'] }, // theory
+    { of: ['Гагнуур'], days: [1, 2, 3, 4, 5], at: ['10:00-12:00', '12:00-14:00', '14:00-16:00', '16:00-18:00'] },
+    { of: ['Үсчин'], days: [1, 2, 3, 4, 5, 6], at: ['09:00-11:00', '11:40-13:40', '13:50-15:50', '16:00-18:00', '18:40-20:40'], room: 'МУИС', terms: [{ name: 'Дан үсчин', days: 14 }, { name: 'Хос үсчин', months: 1 }] },
+    { of: ['Сантехник', 'Цахилгаан'], days: [2, 4], at: ['09:00-13:00', '14:00-18:00'], room: 'Зүүн 4 зам, VIP оффис', terms: [{ days: 21 }] }
+  ],
+  hoursOf: course => window.RISE_COURSES.hours.find(h => h.of.some(c => window.RISE_COURSES.same(c, course))) || null,
   // 2026-12-23 (owner): Нярав and Нягтлан are separate online and classroom courses. People and classes saved before that
   // have the plain name, which fits either one.
   same: (a, b) => { const base = v => String(v || '').replace(/ \((онлайн|танхим)\)$/, ''); return a === b || (base(a) === base(b) && (a === base(a) || b === base(b))); }

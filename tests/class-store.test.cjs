@@ -15,9 +15,21 @@ const seats=(all,taken)=>new Function('S',lines+';return g=>[seatsOf(g),seatsTex
 assert.deepEqual(seats(24,10),[{all:24,taken:10,free:14,full:false},'14 сул суудал']);assert.equal(seats(10,11)[0].free,0);assert.equal(seats(10,10)[1],'дүүрсэн 10/10');
 assert.equal(seats(null,3)[0],null);assert.equal(seats(10,null)[0],null,'no server count, no number');
 for(const f of ['supabase/schema.sql','supabase/migrations/2026-12-24-call-back-seats.sql']){const sql=read(f);assert(/function public\.class_seats_taken\(\)/.test(sql));assert(/p_seats smallint default null/.test(sql));}}
+// Several teachers and the weekly timetable (2026-12-24).
+assert.equal(C.weekText([1,2,3,4,5]),'Даваа–Баасан');assert.equal(C.weekText([4,2]),'Мягмар, Пүрэв');assert.equal(C.weekText([0,6,5],true),'Ба–Ня');assert.equal(C.weekText([0,1,2]),'Даваа, Мягмар, Ням');assert.equal(C.weekText([]),'');
+assert.equal(C.hours('09:00:00','11:00:00'),'09:00–11:00');assert.equal(C.hours('09:00',null),'09:00');
+{const fs=require('fs'),path=require('path'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),real=read('rise-real.js'),window={};
+new Function('window',real.slice(real.indexOf('window.RISE_COURSES = {'),real.indexOf('\n};\n')+4))(window);const R=window.RISE_COURSES;
+for(const h of R.hours){for(const c of h.of)assert(R.list.includes(c),c+' is a course');for(const x of h.at){assert(/^\d\d:\d\d-\d\d:\d\d$/.test(x));const [a,b]=x.split('-');assert(a<b);}assert(h.days.every(d=>d>=0&&d<7));}
+assert.deepEqual(R.hoursOf('Маникюр').at,['09:00-11:00','13:00-15:00','16:00-18:00','19:00-21:00']);assert.equal(R.hoursOf('Нярав').at.length,3,'older records without (танхим)');assert.equal(R.hoursOf('Нярав (онлайн)'),null);assert.equal(R.hoursOf('Үсчин').terms.length,2);
+const js=read('manager-classes.js'),line=js.split('\n').find(l=>l.startsWith('    const endOf = ')),endOf=new Function(line+';return endOf')();
+assert.equal(endOf('2026-12-28',{days:14}),'2027-01-10');assert.equal(endOf('2026-12-29',{days:21}),'2027-01-18');assert.equal(endOf('2026-12-28',{months:1}),'2027-01-27');assert.equal(endOf('2027-01-31',{months:1}),'2027-02-27','a short month');
+const sql=read('supabase/schema.sql'),mig=read('supabase/migrations/2026-12-24-class-timetable.sql');
+for(const text of [sql,mig]){assert(/p_co_teachers uuid\[\] default null, p_week_days smallint\[\] default null/.test(text));assert.equal((text.match(/me\.id = any \(c\.co_teachers\)/g)||[]).length,3,'every teacher of the class has the same rights');}
+const body=t=>t.slice(t.indexOf('create or replace function private.fill_class_sessions'),t.indexOf('  perform private.fill_class_sessions(old, r);'));assert.equal(body(sql),body(mig),'schema.sql and the migration are the same');}
 // More than 1000 rows are read in pages; refusals become readable text.
 (async()=>{
  const all=Array.from({length:2100},(_,i)=>i);assert.equal((await C.pull(()=>({range:async(a,z)=>({data:all.slice(a,z+1),error:null})}))).length,2100);
  await assert.rejects(C.run(Promise.resolve({data:null,error:{message:'new row violates row-level security policy'}})),/эрхгүй/);
- console.log('PASS: lesson link and file rules, tuition from recorded payments, paged reading, readable refusals');
+ console.log('PASS: lesson link and file rules, tuition from recorded payments, paged reading, readable refusals, class hours and course lengths');
 })().catch(e=>{console.error(e);process.exitCode=1;});

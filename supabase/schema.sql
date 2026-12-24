@@ -1475,6 +1475,19 @@ create table if not exists public.class_groups (
 alter table public.class_groups add column if not exists seats smallint;
 alter table public.class_groups drop constraint if exists class_groups_seats;
 alter table public.class_groups add constraint class_groups_seats check (seats is null or seats between 1 and 500);
+-- Several teachers and the weekly timetable (owner request 2026-12-24, migrations/2026-12-24-class-timetable.sql).
+-- teacher_id is the first teacher, co_teachers the others; all of them have the same rights in the class.
+-- week_days: 0 = Sunday … 6 = Saturday, the same numbers as extract(dow).
+alter table public.class_groups add column if not exists co_teachers uuid[] not null default '{}';
+alter table public.class_groups add column if not exists week_days smallint[] not null default '{}';
+alter table public.class_groups add column if not exists start_time time;
+alter table public.class_groups add column if not exists end_time time;
+alter table public.class_groups add column if not exists room text;
+alter table public.class_groups drop constraint if exists class_groups_timetable;
+alter table public.class_groups add constraint class_groups_timetable check (
+  week_days <@ '{0,1,2,3,4,5,6}'::smallint[] and (room is null or char_length(room) <= 100)
+  and (week_days = '{}' or (start_time is not null and end_time > start_time and starts is not null and ends is not null)));
+create index if not exists class_groups_co_teachers_idx on public.class_groups using gin (co_teachers);
 
 create index if not exists class_groups_teacher_idx on public.class_groups (teacher_id);
 create index if not exists class_groups_branch_idx on public.class_groups (branch_id);
@@ -1628,6 +1641,11 @@ create table if not exists public.class_sessions (
   created_at timestamptz not null default now(),
   unique (group_id, day, start_time)
 );
+-- auto = made from the weekly timetable of the class (private.fill_class_sessions); the rest was entered by a teacher
+alter table public.class_sessions add column if not exists end_time time;
+alter table public.class_sessions add column if not exists auto boolean not null default false;
+alter table public.class_sessions drop constraint if exists class_sessions_end;
+alter table public.class_sessions add constraint class_sessions_end check (end_time is null or end_time > start_time);
 
 create table if not exists public.class_attendance (
   group_id uuid not null,
@@ -1729,18 +1747,18 @@ language sql stable security definer set search_path = '' as $$
                   where m.group_id = g and m.student_id = private.me_student() and m.status <> 'left')
 $$;
 
--- Runs the group's classes: its teacher, or a leader of the branch (level 2+), or the general director.
+-- Runs the group's classes: its teachers, or a leader of the branch (level 2+), or the general director.
 create or replace function private.can_teach_group(g uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.class_groups c join public.profiles me on me.id = auth.uid() and me.active
-                  where c.id = g and (c.teacher_id = me.id or me.level = 4 or (me.level >= 2 and me.branch_id = c.branch_id)))
+                  where c.id = g and (c.teacher_id = me.id or me.id = any (c.co_teachers) or me.level = 4 or (me.level >= 2 and me.branch_id = c.branch_id)))
 $$;
 
 -- Sees the group, its lessons, timetable and homework: the above plus the managers of the branch.
 create or replace function private.can_read_group(g uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.class_groups c join public.profiles me on me.id = auth.uid() and me.active
-                  where c.id = g and (c.teacher_id = me.id or me.level = 4 or (me.level >= 1 and me.branch_id = c.branch_id)))
+                  where c.id = g and (c.teacher_id = me.id or me.id = any (c.co_teachers) or me.level = 4 or (me.level >= 1 and me.branch_id = c.branch_id)))
 $$;
 
 -- Responsible for the student's registration and payments: their manager, a leader of the branch, the general director.
@@ -1755,7 +1773,7 @@ create or replace function private.teaches_student(s uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.class_members m join public.class_groups c on c.id = m.group_id
                    join public.profiles me on me.id = auth.uid() and me.active
-                  where m.student_id = s and c.teacher_id = me.id)
+                  where m.student_id = s and (c.teacher_id = me.id or me.id = any (c.co_teachers)))
 $$;
 
 create or replace function private.ub_today() returns date
@@ -1850,38 +1868,93 @@ create policy class_notices_write on public.class_notices for all to authenticat
 
 -- ───────────────────────────────────────── staff functions
 -- Teachers are not tied to a branch (owner, 2026-12-13): any active teacher can take a group of either branch.
--- p_seats: left out = unchanged, 0 = clear it.
+-- p_seats: left out = unchanged, 0 = clear it. p_co_teachers: the teachers besides p_teacher; left out = unchanged, '{}' = none.
+-- p_week_days: left out = the timetable (days, hours, room) stays as it is, '{}' = no timetable.
 drop function if exists public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean);
+drop function if exists public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean, smallint);
+
+-- Writes the lessons of the weekly timetable into class_sessions, which the teacher and student pages read. Lessons that a
+-- teacher entered are never touched, and neither are past days. A lesson the teacher took off (a holiday) stays off.
+create or replace function private.fill_class_sessions(was public.class_groups, g public.class_groups) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_today date := private.ub_today(); v_from date; v_off date[] := '{}';
+begin
+  if (was.week_days, was.start_time, was.end_time, was.room, was.starts, was.ends, was.active)
+     is not distinct from (g.week_days, g.start_time, g.end_time, g.room, g.starts, g.ends, g.active) then return; end if;
+  if was.active and was.week_days <> '{}' then
+    select coalesce(array_agg(d::date), '{}') into v_off
+      from generate_series(greatest(was.starts, v_today)::timestamp, was.ends::timestamp, interval '1 day') d
+     where extract(dow from d)::smallint = any (was.week_days)
+       and not exists (select 1 from public.class_sessions s where s.group_id = g.id and s.auto and s.day = d::date);
+  end if;
+  delete from public.class_sessions s where s.group_id = g.id and s.auto and (s.day >= v_today or s.day < g.starts)
+     and not (not g.active and s.day = v_today);  -- closing a class keeps what was held today
+  if not g.active or g.week_days = '{}' then return; end if;
+  -- a class that already has lessons behind it is filled from today, a new one from its first day
+  v_from := case when exists (select 1 from public.class_sessions s where s.group_id = g.id and s.day < v_today) then greatest(g.starts, v_today) else g.starts end;
+  insert into public.class_sessions (group_id, day, start_time, end_time, location, auto)
+  select g.id, d::date, g.start_time, g.end_time, g.room, true
+    from generate_series(v_from::timestamp, g.ends::timestamp, interval '1 day') d
+   where extract(dow from d)::smallint = any (g.week_days) and not d::date = any (v_off)
+  on conflict (group_id, day, start_time) do nothing;
+end $$;
+revoke execute on function private.fill_class_sessions(public.class_groups, public.class_groups) from public, anon, authenticated;
+
 create or replace function public.save_class_group(p_id uuid, p_name text, p_course text, p_branch smallint, p_teacher uuid,
   p_starts date default null, p_ends date default null, p_practice smallint default null, p_active boolean default true,
-  p_seats smallint default null)
+  p_seats smallint default null, p_co_teachers uuid[] default null, p_week_days smallint[] default null,
+  p_start_time time default null, p_end_time time default null, p_room text default null)
 returns public.class_groups language plpgsql security definer set search_path = '' as $$
-declare r public.class_groups;
+declare r public.class_groups; old public.class_groups; v_co uuid[]; v_days smallint[]; v_start time; v_end time; v_room text;
 begin
   if not private.can_see_branch(p_branch) then raise exception 'Анги үүсгэх, засах эрх зөвхөн салбарын удирдлагад бий.'; end if;
-  if p_id is not null and not exists (select 1 from public.class_groups g where g.id = p_id and private.can_see_branch(g.branch_id)) then
-    raise exception 'Анги олдсонгүй.';
+  if p_id is not null then
+    select * into old from public.class_groups g where g.id = p_id and private.can_see_branch(g.branch_id) for update;
+    if old.id is null then raise exception 'Анги олдсонгүй.'; end if;
   end if;
   if not exists (select 1 from public.branches b where b.id = p_branch and b.active) then raise exception 'Салбараа сонгоно уу.'; end if;
-  if p_teacher is not null and not exists (select 1 from public.profiles t where t.id = p_teacher and t.active
-       and t.role = 'teacher' and t.hidden = private.me_hidden()) then
+  if p_teacher is null and cardinality(p_co_teachers) > 0 then raise exception 'Эхний багшаа сонгоно уу.'; end if;
+  -- each teacher once, in the order chosen
+  select coalesce(array_agg(x.id order by x.n), '{}') into v_co
+    from (select u.id, min(u.n) as n from unnest(case when p_teacher is null then '{}' else coalesce(p_co_teachers, old.co_teachers, '{}') end) with ordinality u(id, n)
+           where u.id is not null and u.id <> p_teacher group by u.id) x;
+  if cardinality(v_co) > 4 then raise exception 'Нэг ангид 5 хүртэл багш сонгоно.'; end if;
+  if exists (select 1 from unnest(array_append(v_co, p_teacher)) x(id) where x.id is not null and not exists (
+       select 1 from public.profiles t where t.id = x.id and t.active and t.role = 'teacher' and t.hidden = private.me_hidden())) then
     raise exception 'Багшийг жагсаалтаас сонгоно уу.';
   end if;
   if p_ends < p_starts then raise exception 'Дуусах огноо эхлэх огнооноос өмнө байна.'; end if;
   if p_seats not between 0 and 500 then raise exception 'Суудлын тоо 1-ээс 500 хүртэл байна.'; end if;
-  if p_id is null then
-    insert into public.class_groups (name, course, branch_id, teacher_id, starts, ends, practice_hours, active, seats, created_by)
-    values (btrim(p_name), btrim(p_course), p_branch, p_teacher, p_starts, p_ends, p_practice, p_active, nullif(p_seats, 0), auth.uid()) returning * into r;
+  if p_week_days is null then
+    v_days := coalesce(old.week_days, '{}'); v_start := old.start_time; v_end := old.end_time; v_room := old.room;
+  elsif p_week_days <> '{}' then
+    select array_agg(distinct x order by x) into v_days from unnest(p_week_days) x;
+    v_start := p_start_time; v_end := p_end_time; v_room := nullif(btrim(coalesce(p_room, '')), '');
   else
-    if exists (select 1 from public.class_groups g where g.id = p_id and g.branch_id <> p_branch) and
-       exists (select 1 from public.class_members m where m.group_id = p_id) then
+    v_days := '{}';
+  end if;
+  if v_days <> '{}' then
+    if not v_days <@ '{0,1,2,3,4,5,6}'::smallint[] then raise exception 'Хичээллэх өдрөө шалгана уу.'; end if;
+    if v_start is null or v_end is null then raise exception 'Хичээл эхлэх, дуусах цагаа оруулна уу.'; end if;
+    if v_end <= v_start then raise exception 'Дуусах цаг эхлэх цагаас хойш байна.'; end if;
+    if p_starts is null or p_ends is null then raise exception 'Ангийн эхлэх, дуусах огноог оруулна уу.'; end if;
+    if p_ends - p_starts > 730 then raise exception 'Ангийн хугацаа 2 жилээс урт байна. Огноогоо шалгана уу.'; end if;
+  end if;
+  if p_id is null then
+    insert into public.class_groups (name, course, branch_id, teacher_id, co_teachers, starts, ends, practice_hours, active, seats, week_days, start_time, end_time, room, created_by)
+    values (btrim(p_name), btrim(p_course), p_branch, p_teacher, v_co, p_starts, p_ends, p_practice, p_active, nullif(p_seats, 0), v_days, v_start, v_end, v_room, auth.uid()) returning * into r;
+  else
+    if old.branch_id <> p_branch and exists (select 1 from public.class_members m where m.group_id = p_id) then
       raise exception 'Сурагчтай ангийн салбарыг солих боломжгүй.';
     end if;
-    update public.class_groups set name = btrim(p_name), course = btrim(p_course), branch_id = p_branch, teacher_id = p_teacher,
+    update public.class_groups set name = btrim(p_name), course = btrim(p_course), branch_id = p_branch, teacher_id = p_teacher, co_teachers = v_co,
            starts = p_starts, ends = p_ends, practice_hours = p_practice, active = p_active,
-           seats = case when p_seats is null then seats else nullif(p_seats, 0) end
+           seats = case when p_seats is null then seats else nullif(p_seats, 0) end,
+           week_days = v_days, start_time = v_start, end_time = v_end, room = v_room
      where id = p_id returning * into r;
   end if;
+  perform private.fill_class_sessions(old, r);
   return r;
 end $$;
 
@@ -2100,7 +2173,8 @@ begin
       'branch', (select b.name from public.branches b where b.id = me.branch_id),
       'manager', (select jsonb_build_object('name', p.display_name, 'phone', p.phone) from public.profiles p where p.id = me.manager_id and p.active)),
     'groups', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'name', g.name, 'course', g.course, 'starts', g.starts, 'ends', g.ends,
-        'practice_hours', g.practice_hours, 'teacher', (select p.display_name from public.profiles p where p.id = g.teacher_id),
+        'practice_hours', g.practice_hours, 'teacher', (select string_agg(p.display_name, ', ' order by p.id = g.teacher_id desc, array_position(g.co_teachers, p.id))
+          from public.profiles p where p.id = g.teacher_id or p.id = any (g.co_teachers)),
         'status', m.status, 'fee', m.fee, 'due_date', m.due_date, 'joined_at', m.joined_at) order by m.joined_at)
       from public.class_members m join public.class_groups g on g.id = m.group_id where m.student_id = me.id and m.group_id = any (gs)), '[]'),
     'payments', coalesce((select jsonb_agg(jsonb_build_object('group_id', p.group_id, 'amount', p.amount, 'paid_on', p.paid_on, 'method', p.method) order by p.paid_on desc, p.created_at desc)
@@ -2109,7 +2183,7 @@ begin
         'type', l.type, 'url', l.url, 'file_path', l.file_path, 'file_name', l.file_name, 'mime', l.mime) order by l.created_at)
       from public.lessons l where l.group_id = any (gs) and l.status = 'ready'), '[]'),
     'progress', coalesce((select jsonb_object_agg(p.lesson_id, p.completed_at) from public.lesson_progress p where p.student_id = me.id), '{}'),
-    'sessions', coalesce((select jsonb_agg(jsonb_build_object('group_id', s.group_id, 'day', s.day, 'time', to_char(s.start_time, 'HH24:MI'), 'kind', s.kind, 'title', s.title, 'location', s.location) order by s.day, s.start_time)
+    'sessions', coalesce((select jsonb_agg(jsonb_build_object('group_id', s.group_id, 'day', s.day, 'time', to_char(s.start_time, 'HH24:MI'), 'end', to_char(s.end_time, 'HH24:MI'), 'kind', s.kind, 'title', s.title, 'location', s.location) order by s.day, s.start_time)
       from public.class_sessions s where s.group_id = any (gs)), '[]'),
     'attendance', coalesce((select jsonb_agg(jsonb_build_object('group_id', a.group_id, 'day', a.day, 'present', a.present) order by a.day)
       from public.class_attendance a where a.student_id = me.id and a.group_id = any (gs)), '[]'),
@@ -2231,14 +2305,14 @@ begin
     execute format('grant insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
-revoke execute on function public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean, smallint),
+revoke execute on function public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean, smallint, uuid[], smallint[], time, time, text),
   public.add_student(text, text, uuid, numeric, date, numeric, text, uuid, date, uuid), public.save_class_member(uuid, uuid, numeric, date, text),
   public.update_student(uuid, text, text, boolean, uuid), public.reset_student_password(uuid),
   public.record_student_payment(uuid, uuid, numeric, date, text, text), public.delete_student_payment(uuid),
   public.grade_submission(uuid, uuid, smallint, text), public.decide_student_leave(uuid, text, text),
   public.student_me(), public.student_home(), public.student_complete_lesson(uuid), public.student_submit(uuid, text, text, text),
   public.student_request_leave(uuid, date, date, text), public.password_changed() from public, anon;
-grant execute on function public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean, smallint),
+grant execute on function public.save_class_group(uuid, text, text, smallint, uuid, date, date, smallint, boolean, smallint, uuid[], smallint[], time, time, text),
   public.add_student(text, text, uuid, numeric, date, numeric, text, uuid, date, uuid), public.save_class_member(uuid, uuid, numeric, date, text),
   public.update_student(uuid, text, text, boolean, uuid), public.reset_student_password(uuid),
   public.record_student_payment(uuid, uuid, numeric, date, text, text), public.delete_student_payment(uuid),
@@ -3144,7 +3218,7 @@ begin
                       where g.id = v_id and g.teacher_id = p_user and x.active and x.hidden = t.hidden and x.role = 'teacher') then
         raise exception 'Ангийг идэвхтэй багшид өгнө.';
       end if;
-      update public.class_groups set teacher_id = v_to where id = v_id;
+      update public.class_groups set teacher_id = v_to, co_teachers = array_remove(co_teachers, v_to) where id = v_id;
       n_groups := n_groups + 1;
     else
       raise exception 'Хуваарилалт буруу байна.';
@@ -3155,6 +3229,9 @@ begin
        + (select count(*) from public.students where manager_id = p_user and active)
        + (select count(*) from public.class_groups where teacher_id = p_user and active) into v_left;
   if v_left > 0 then raise exception 'Хүлээлгэж өгөөгүй % зүйл үлдлээ. Бүгдийг хуваарилна уу.', v_left; end if;
+
+  -- a class they only helped in goes on with its other teachers
+  update public.class_groups set co_teachers = array_remove(co_teachers, p_user) where p_user = any (co_teachers);
 
   update public.profiles set active = false, left_at = now() where id = p_user;
   delete from auth.sessions where user_id = p_user;

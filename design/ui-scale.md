@@ -15,7 +15,7 @@ New CSS must use the tokens in rise-ui.css (--fs-*, --r-*) instead of new pixel 
 
 ## The look of every staff page (2026-12-23, chosen by the owner from four pictures: "Тоон блок, цайвар жагсаалт")
 
-Where it lives: `rise-look.css`, loaded last, with `rise-look.js` (`RISE_SUM`, the figures block). `rise-ui.css` underneath holds sizes and older rules. `work.css`, `side-chat.css`, `rise-sb.js`, `rise-push.js` repeat the values, because work.html and the student page do not load the two.
+Where it lives: `rise-look.css`, loaded last, with `rise-look.js` (`RISE_SUM`, the figures block). `rise-ui.css` underneath holds sizes and older rules. `work.css`, `side-chat.css`, `rise-sb.js`, `rise-push.js` repeat the values, because work.html and the student page do not load the two. The student's own pages have `student-look.css` (after `student.css`), the sign-in page `login-look.css` (after `staff.css`).
 
 The owner's words: white on white is not readable; colours must not look machine-made; the logo is purple, pink, blue and light blue; no gradients. Refused: one colour per section (brown, teal, green, red), and navy bars on every page head and window ("patchy").
 

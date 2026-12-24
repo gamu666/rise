@@ -133,7 +133,7 @@ window.RiseAvatar = (() => {
     };
     document.addEventListener('keydown', esc);
     document.head.append(st); document.body.append(wrap);
-    wrap.querySelector('[data-n]').focus();
+    (wrap.querySelector('[data-n].on') || wrap.querySelector('[data-x]')).focus();
   }
   // 2026-12-21 (owner request): staff lists and tables (Менежерүүдийн орлого, Зорилго, Манай баг, ranking, CRM,
   // attendance) showed a letter circle while the chat showed photos. Any element marked data-staff-face="<profile id>"

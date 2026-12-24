@@ -41,6 +41,7 @@
       const changed = !same(drawn.list, list) || !same(drawn.team, team || []), incomeChanged = !same(drawn.income, income) || !same(window.RISE_MY_TARGETS || null, own);
       window.RISE_MY_TARGETS = own;
       window.RISE_INCOME = income;
+      window.RISE_LEAD_PAID = new Map(rows.map(r => [r.student.leadId, r.student.paid])); // what each customer has paid in all, for the ad figures
       sessionStorage.setItem(KEY, JSON.stringify({ uid: me.id, students: list }));
       if (team) sessionStorage.setItem(TEAM_KEY, JSON.stringify({ uid: me.id, team }));
       drawn = { list, team: team || [], income };
@@ -85,8 +86,8 @@
   const COURSES = RISE_COURSES.list; // one list for every form (rise-real.js)
   const plusIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', minusIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const SOURCES = { facebook: 'Facebook', messenger: 'Messenger', instagram: 'Instagram', web: 'Вэб сайт', phone: 'Утас', walk_in: 'Биеэр ирсэн', referral: 'Танилаар', other: 'Бусад' };
-  const STATUS = { new: 'Шинэ', contacted: 'Холбогдсон', interested: 'Сонирхсон', enrolled: 'Элссэн', lost: 'Татгалзсан' };
-  const OPEN = ['new', 'contacted', 'interested'];
+  const STATUS = { new: 'Шинэ', contacted: 'Холбогдсон', interested: 'Сонирхсон', paying: 'Төлбөр хүлээгдэж буй', enrolled: 'Элссэн', lost: 'Татгалзсан' };
+  const OPEN = ['new', 'contacted', 'interested', 'paying'];
   const ROLE = { general_director: 'Ерөнхий захирал', branch_director: 'Салбарын захирал', senior_manager: 'Ахлах менежер', manager: 'Менежер', teacher: 'Багш' };
   const DAYS = ['Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня'], DAYS_LONG = ['Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба', 'Ням'];
   const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>';
@@ -124,7 +125,7 @@
   window.RISE_NEW_LEAD_HOME = async card => { await ready; if (!S.me || S.problem || !window.RISE_HOME_DOCK?.(dialog, card)) return false; openLead(null, {}); dialog.querySelector('input, select, textarea')?.focus({ preventScroll: true }); return true; };
 
   // ───────────── state and data
-  const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', page: 0, filter: sessionStorage.getItem('rise-crm-filter') || 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', problem: '' };
+  const S = { me: null, people: new Map(), branches: [], leads: [], view: 'list', page: 0, filter: sessionStorage.getItem('rise-crm-filter') || 'open', q: '', branch: '', sort: { key: 'created', dir: -1 }, who: 'all', range: 'd30', statsBranch: '', part: 'ads', problem: '' };
   const lvl = () => S.me?.level ?? 0;
   const leader = () => lvl() >= 2;
   // Approves payments (owner choice 2026-12-17): senior managers and branch directors for their branch, the general director for all.
@@ -228,7 +229,7 @@
     if (!views.some(([k]) => k === S.view)) S.view = 'list';
     const head = `<header class="library-header"><div><span class="library-eyebrow">Харилцагчийн бүртгэл</span><h1>Харилцагч</h1><p>${leader() ? 'Сургалтад сонирхсон хүмүүс, хариуцагч, элсэлт, шинжилгээ, маркетинг.' : 'Сургалтад сонирхсон хүмүүстэй холбогдож, элсэлт болгоно.'}</p></div><button type="button" class="library-upload" data-act="new" aria-label="Харилцагч нэмэх"><span>+</span> <span class="lk-long">Харилцагч нэмэх</span><span class="lk-short">Нэмэх</span></button></header>`;
     const tabs = `<div class="library-categories crm-views" role="group" aria-label="Харагдац">${views.map(([k, v]) => `<button type="button" data-view="${k}" aria-pressed="${S.view === k}">${v}</button>`).join('')}</div>`;
-    const body = S.view === 'insights' ? insightsHtml() : S.view === 'marketing' ? marketingShell() : S.view === 'approve' ? approveShell() : S.view === 'board' ? boardHtml() : listHtml(S.view === 'table');
+    const body = S.view === 'insights' ? insightsHtml() : S.view === 'marketing' ? partsHtml() + (S.part === 'ads' ? marketing.adsHtml() : S.part === 'content' ? marketing.contentHtml() : marketingShell()) : S.view === 'approve' ? approveShell() : S.view === 'board' ? boardHtml() : listHtml(S.view === 'table');
     const plain = S.view === 'list', split = plain && isWide();
     if (page.contains(dialog)) document.body.append(dialog); // a form open beside the list keeps what is typed in it
     page.innerHTML = head + leftHtml() + (['list', 'table', 'board'].includes(S.view) ? summaryHtml() : '')
@@ -241,7 +242,7 @@
     page.querySelector('[data-act=left]')?.addEventListener('click', openLeft);
     page.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; S.page = 0; render(); });
     if (S.view === 'insights') { wireFilters(); drawInsights(); }
-    else if (S.view === 'marketing') loadMarketing();
+    else if (S.view === 'marketing') { wireParts(); if (S.part === 'ads') marketing.loadAds(); else if (S.part === 'content') marketing.loadContent(); else loadMarketing(); }
     else if (S.view === 'approve') loadApprovals();
     else if (S.view === 'board') wireBoard();
     else wireList();
@@ -263,14 +264,14 @@
   // ───────────── the chosen person: beside the list on a wide screen, a window elsewhere (full screen on a phone)
   const isWide = () => page.clientWidth >= 860;
   const faceHtml = (id, cls) => id ? `<span class="${cls} lk-face" data-staff-face="${esc(id)}" title="${esc(short(nameOf(id)))}" role="img" aria-label="Хариуцагч: ${esc(short(nameOf(id)))}">${esc(initials(nameOf(id)))}</span>` : '';
-  const STEPS = ['new', 'contacted', 'interested', 'enrolled'];
+  const STEPS = ['new', 'contacted', 'interested', 'paying', 'enrolled'], stepName = k => k === 'paying' ? 'Төлбөр' : STATUS[k]; // five names in one row
   function detailHtml(l, heading = 'h2') {
     const at = STEPS.indexOf(l.status), tel = String(l.phone || '').replace(/[^\d+]/g, ''), day = v => esc(String(v).replaceAll('-', '.'));
     const facts = [['Төлөв', at < 0 ? `<span class="crm-status s-${l.status}">${STATUS[l.status]}</span>` : ''], ['Сургалт', esc(l.course || 'Сонгоогүй')], ['Эх сурвалж', esc(SOURCES[l.source] || l.source || '—')], ['Хариуцагч', l.owner_id ? faceHtml(l.owner_id, 'crm-owner') + esc(short(nameOf(l.owner_id))) : 'Хариуцагчгүй'],
       ['Тохиромжтой цаг', esc(l.preferred_time || '')], ['Төлсөн', l.status === 'enrolled' ? esc(money(paidOf(l)) + payMark(l)) : ''], ['Үлдэгдэл', owes(l) ? esc(money(owes(l))) + (l.balance_due ? ` · ${day(l.balance_due)} хүртэл` : '') : '']].filter(x => x[1]);
     return `<section class="lk-detail"><div class="lk-who"><span aria-hidden="true">${esc(initials(l.name))}</span><div><${heading} id="${heading === 'h2' ? 'crm-dialog-title' : 'crm-side-title'}">${esc(l.name)}</${heading}><p>${esc(l.phone || 'Утасгүй')}</p></div></div>
       <div class="lk-acts">${tel ? `<a class="lk-main" href="tel:${esc(tel)}">Залгах</a>` : ''}${!l.owner_id && !leader() ? '<button type="button" data-act="take">Би хариуцъя</button>' : ''}<button type="button" data-act="edit">Засах</button></div>
-      ${at < 0 ? '' : `<ol class="lk-steps" aria-label="Төлөв: ${STATUS[l.status]}">${STEPS.map((k, i) => `<li class="${i <= at ? 'on' : ''}"${i === at ? ' aria-current="step"' : ''}>${STATUS[k]}</li>`).join('')}</ol>`}
+      ${at < 0 ? '' : `<ol class="lk-steps" aria-label="Төлөв: ${STATUS[l.status]}">${STEPS.map((k, i) => `<li class="${i <= at ? 'on' : ''}"${i === at ? ' aria-current="step"' : ''}>${stepName(k)}</li>`).join('')}</ol>`}
       ${callHtml(l)}
       <dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
       <h3>Түүх</h3><ol class="crm-history-list"><li class="crm-history-empty">Ачаалж байна…</li></ol></section>`;
@@ -344,7 +345,7 @@
   }
 
   // ───────────── list and table (one filter bar, two layouts)
-  const FILTERS = [['call', 'Өнөөдөр залгах'], ['open', 'Идэвхтэй'], ['mine', 'Минийх'], ['free', 'Хариуцагчгүй'], ['enrolled', 'Элссэн'], ['owes', 'Үлдэгдэлтэй'], ['lost', 'Татгалзсан'], ['all', 'Бүгд']];
+  const FILTERS = [['call', 'Өнөөдөр залгах'], ['open', 'Идэвхтэй'], ['mine', 'Минийх'], ['free', 'Хариуцагчгүй'], ['paying', 'Төлбөр хүлээгдэж буй'], ['enrolled', 'Элссэн'], ['owes', 'Үлдэгдэлтэй'], ['lost', 'Татгалзсан'], ['all', 'Бүгд']];
   const matches = (l, f) => f === 'all' ? true : f === 'call' ? !!callOf(l) : f === 'owes' ? owes(l) > 0 : f === 'open' ? OPEN.includes(l.status) : f === 'mine' ? l.owner_id === S.me.id : f === 'free' ? !l.owner_id : l.status === f;
   const inBranch = l => !S.branch || (S.branch === 'null' ? l.branch_id == null : String(l.branch_id) === S.branch);
   const searchText = l => (l.name + ' ' + (l.phone || '') + ' ' + (l.course || '') + ' ' + (l.note || '')).toLowerCase();
@@ -428,7 +429,7 @@
       <span class="crm-lead-foot"><span>${OPEN.includes(l.status) && l.call_on ? 'Залгах: ' + esc(callShort(l.call_on)) : esc(age(l.created_at))}${payText(l)}</span>${l.owner_id ? `<i title="${esc(short(nameOf(l.owner_id)))}" data-staff-face="${esc(l.owner_id)}">${esc(initials(nameOf(l.owner_id)))}</i>` : '<i class="free" title="Хариуцагчгүй">?</i>'}</span></button>`;
     const cols = Object.keys(STATUS).map(st => {
       const items = scope.filter(l => l.status === st), sum = items.reduce((n, l) => n + counted(l), 0);
-      return `<section class="crm-col" data-col="${st}" aria-label="${STATUS[st]}"><header><span class="crm-col-dot s-${st}" aria-hidden="true"></span><h3>${STATUS[st]}</h3><b>${items.length}</b></header>
+      return `<section class="crm-col" data-col="${st}" aria-label="${STATUS[st]}"><header><span class="crm-col-dot s-${st}" aria-hidden="true"></span><h3>${stepName(st)}</h3><b>${items.length}</b></header>
         ${st === 'enrolled' && sum ? `<p class="crm-col-sum">${money(sum)}</p>` : ''}
         <div class="crm-col-list">${items.slice(0, 60).map(card).join('') || '<p class="crm-col-empty">Хоосон</p>'}${items.length > 60 ? `<p class="crm-col-empty">Бусад ${items.length - 60} нь Жагсаалтад</p>` : ''}</div></section>`;
     }).join('');
@@ -834,7 +835,7 @@
   }
   const FUNNEL = ['Ирсэн', 'Холбогдсон', 'Сонирхсон', 'Элссэн'];
   // The database stamps contacted_at on the first status change away from "Шинэ", so every worked lead counts as reached.
-  const funnelSteps = all => [all.length, all.filter(l => l.contacted_at || l.status !== 'new').length, all.filter(l => ['interested', 'enrolled'].includes(l.status)).length, all.filter(l => l.status === 'enrolled').length];
+  const funnelSteps = all => [all.length, all.filter(l => l.contacted_at || l.status !== 'new').length, all.filter(l => ['interested', 'paying', 'enrolled'].includes(l.status)).length, all.filter(l => l.status === 'enrolled').length];
   function funnelHtml(D) {
     const all = D.created, total = all.length;
     if (!total) return '<p class="crm-none">Энэ хугацаанд шинэ харилцагч алга</p>';
@@ -1023,6 +1024,12 @@
     });
   }
 
+  // Маркетинг has three parts (2026-12-24): the ad costs and the content calendar live in manager-marketing.js
+  const PARTS = [['ads', 'Зарын зардал'], ['content', 'Контент календарь'], ['visits', 'Вэб, Facebook хандалт']];
+  const partsHtml = () => `<div class="library-categories mk-parts" role="group" aria-label="Маркетингийн хэсэг">${PARTS.map(([k, v]) => `<button type="button" data-part-tab="${k}" aria-pressed="${S.part === k}">${v}</button>`).join('')}</div>`;
+  const wireParts = () => page.querySelectorAll('[data-part-tab]').forEach(b => { b.onclick = () => { S.part = b.dataset.partTab; render(); }; });
+  const marketing = window.RISE_MARKETING({ S, esc, money, compactMoney, num, today, addDays, dayOf, md, fmtDay, weekdayOf, lvl, courses: RISE_COURSES, DAYS_LONG, span, say, problemText, page, render, nameOf, faceHtml, owners, branchName, branchOptions, filtersHtml, wireFilters,
+    paidOf: l => window.RISE_LEAD_PAID?.get(l.id) ?? counted(l) });
   function marketingShell() { return filtersHtml() + '<div class="library-results crm-stats" aria-live="polite"><div class="library-empty crm-empty"><h2>Ачаалж байна…</h2></div></div>'; }
   async function loadMarketing() {
     wireFilters();

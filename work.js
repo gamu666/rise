@@ -35,7 +35,7 @@ const closeX = `<button class="x" type="button" data-close aria-label="Хаах"
 
 const COURSES = ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор', 'Маникюр', 'Сормуус', 'Үсчин', 'Сантехник', 'Цахилгаан', 'Нярав (танхим)', 'Нярав (онлайн)', 'Нягтлан (танхим)', 'Нягтлан (онлайн)', 'Гагнуур', 'ХАБЭА (нийт ажилчид)', 'Хүний нөөц', 'Архив'];
 const SOURCES = { facebook: 'Facebook', messenger: 'Messenger', instagram: 'Instagram', web: 'Вэб сайт', phone: 'Утас', walk_in: 'Биеэр ирсэн', referral: 'Танилаар', other: 'Бусад' };
-const LSTATUS = { new: ['Шинэ', 'new'], contacted: ['Холбогдсон', 'info'], interested: ['Сонирхсон', 'want'], enrolled: ['Элссэн', 'ok'], lost: ['Татгалзсан', 'warn'] };
+const LSTATUS = { new: ['Шинэ', 'new'], contacted: ['Холбогдсон', 'info'], interested: ['Сонирхсон', 'want'], paying: ['Төлбөр хүлээгдэж буй', 'want'], enrolled: ['Элссэн', 'ok'], lost: ['Татгалзсан', 'warn'] };
 
 // ───────────────────────── state
 const S = { me: null, people: new Map(), branches: new Map(), tasks: [], convs: [], leads: [], route: 'home', conv: null, msgs: new Map(), chatOpen: false, taskTab: null, taskFilter: 'active', teamBranch: 'all', leadFilter: 'open', statsPeriod: 'month', statsBranch: null };
@@ -406,7 +406,7 @@ VIEWS.team = () => {
 const statusChip = s => `<span class="chip ${LSTATUS[s][1]}">${LSTATUS[s][0]}</span>`;
 VIEWS.leads = () => {
   const f = S.leadFilter, q = (S.leadQuery || '').toLowerCase();
-  const visible = S.leads.filter(l => (f === 'all' || (f === 'open' ? ['new', 'contacted', 'interested'].includes(l.status) : f === 'mine' ? l.owner_id === S.me.id : f === 'free' ? !l.owner_id : l.status === f))
+  const visible = S.leads.filter(l => (f === 'all' || (f === 'open' ? ['new', 'contacted', 'interested', 'paying'].includes(l.status) : f === 'mine' ? l.owner_id === S.me.id : f === 'free' ? !l.owner_id : l.status === f))
     && (!q || (l.name + ' ' + (l.phone || '') + ' ' + (l.course || '')).toLowerCase().includes(q)));
   const n = s => S.leads.filter(l => l.status === s).length;
   $('#view').innerHTML = `<div class="page-head"><div><h1>Харилцагч</h1><p>Сургалтад сонирхсон хүмүүс ба элсэлт.</p></div><button class="btn" id="new-lead">${svg('plus')} Харилцагч нэмэх</button></div>
@@ -674,7 +674,7 @@ VIEWS.home = async () => {
     <div class="grid g4">
       <a class="card kpi" href="#/tasks" style="text-decoration:none"><span>Миний идэвхтэй ажил</span><strong>${mine.length}</strong><small>${mine.filter(overdue).length ? `<span class="chip bad">${mine.filter(overdue).length} хоцорсон</span>` : mine.filter(t => t.due_date === today()).length + ' нь өнөөдөр'}</small></a>
       <a class="card kpi" href="#/chat" style="text-decoration:none"><span>Уншаагүй зурвас</span><strong>${unreadTotal()}</strong><small>${S.convs.filter(c => c.unread).length} ярианд</small></a>
-      ${lvl() >= 2 ? `<a class="card kpi" href="#/tasks" style="text-decoration:none"><span>Багт өгсөн ажил</span><strong>${sent.length}</strong><small>${sent.filter(overdue).length} хоцорсон · ${sent.filter(t => !t.seen_at).length} үзээгүй</small></a>` : `<a class="card kpi" href="#/leads" style="text-decoration:none"><span>Миний харилцагч</span><strong>${myLeads.filter(l => ['new', 'contacted', 'interested'].includes(l.status)).length}</strong><small>${myLeads.filter(l => l.status === 'new').length} нь шинэ</small></a>`}
+      ${lvl() >= 2 ? `<a class="card kpi" href="#/tasks" style="text-decoration:none"><span>Багт өгсөн ажил</span><strong>${sent.length}</strong><small>${sent.filter(overdue).length} хоцорсон · ${sent.filter(t => !t.seen_at).length} үзээгүй</small></a>` : `<a class="card kpi" href="#/leads" style="text-decoration:none"><span>Миний харилцагч</span><strong>${myLeads.filter(l => ['new', 'contacted', 'interested', 'paying'].includes(l.status)).length}</strong><small>${myLeads.filter(l => l.status === 'new').length} нь шинэ</small></a>`}
       ${lvl() >= 1 ? `<a class="card kpi" href="#/${lvl() >= 2 ? 'stats' : 'leads'}" style="text-decoration:none"><span>Энэ сарын элсэлт</span><strong id="h-enr">${lvl() >= 2 ? '…' : enrolledMonth.length}</strong><small id="h-rev">${lvl() >= 2 ? '' : money(enrolledMonth.filter(l => (l.pay_approval ?? 'approved') === 'approved').reduce((n, l) => n + Number(l.amount || 0), 0))}</small></a>` : `<a class="card kpi" href="#/team" style="text-decoration:none"><span>Баг</span><strong>${[...S.people.values()].filter(p => p.branch_id === me.branch_id && p.active && !p.hidden).length}</strong><small>${esc(branchName(me.branch_id))}</small></a>`}
     </div>
     <div class="grid g2" style="margin-top:16px">

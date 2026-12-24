@@ -19,6 +19,8 @@ const STAFF = [
 STAFF.forEach((p, i) => { p.pic = `duut/a/${i + 1}.jpg`; });
 try { const saved = JSON.parse(localStorage.getItem('voice-names') || '{}'); STAFF.forEach(p => { if (saved[p.id]) p.name = saved[p.id]; }); } catch { /* names stay as they are */ }
 const MANAGERS = STAFF.filter(p => p.id !== 'dev'), person = id => STAFF.find(p => p.id === id);
+const given = p => p.name.replace(/^[^\s.]{1,3}\.\s*/, ''); // the name without its initial
+const words = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean);
 
 const seed = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 

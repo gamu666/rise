@@ -110,13 +110,11 @@ function draw(t) {
     t.state === 'waiting' ? '<div class="acts"><button class="btn" data-no>Болих</button><button class="btn main" data-yes>Тийм, явуул</button></div>'
       : t.state === 'sent' ? `<p class="done">${esc(t.at)}-д очсон</p>` : '<p class="done no">Болигдсон</p>'}</div>`;
   if (t.plan.choices.length && !send.length && t === turns.at(-1)) html += `<div class="chips">${t.plan.choices.map(c => `<button class="btn" data-choice="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
-  if (t.state !== 'waiting') html += `<div class="judge">Зөв ойлгосон уу?<button data-judge="yes" aria-pressed="${t.judged === 'yes'}">Тийм</button><button data-judge="no" aria-pressed="${t.judged === 'no'}">Үгүй</button></div>`;
   bot.innerHTML = html;
 }
 const bottom = t => (t?.el?.[0] ?? $('log').lastElementChild)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 
 const YES = ['тийм', 'тиймээ', 'за', 'явуул', 'явуулаарай', 'илгээ', 'илгээгээрэй', 'зөв', 'болно', 'тэг', 'тэгээрэй', 'ок', 'окей', 'зүгээр'], NO = ['үгүй', 'болих', 'боль', 'болъё', 'болиоч', 'битгий', 'цуцал', 'цуцлаарай', 'хэрэггүй'];
-const words = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean);
 // One wrong letter is allowed in a longer word, as long as it then fits only one of the two answers.
 const near = (x, y) => { if (x === y) return true; if (Math.min(x.length, y.length) < 4 || Math.abs(x.length - y.length) > 1) return false; let i = 0; while (i < x.length && x[i] === y[i]) i++; const a = x.slice(i), b = y.slice(i); return a.slice(1) === b.slice(1) || a.slice(1) === b || a === b.slice(1); };
 const side = x => YES.includes(x) ? 'yes' : NO.includes(x) ? 'no' : [YES, NO].map(l => l.some(y => near(x, y))).join() === 'true,false' ? 'yes' : [YES, NO].map(l => l.some(y => near(x, y))).join() === 'false,true' ? 'no' : '';
@@ -132,6 +130,7 @@ async function order(text, spoken = false) {
   turns.push(t); busy = true; sendState(); if (before) draw(before); draw(t); bottom(t);
   try {
     t.plan = readPlan(plainPlan(text));
+    if (pending && !t.plan.actions.length && words(text).length < 4) Object.assign(t.plan, { reply: 'Дээрхийг явуулах уу?', choices: ['Тийм, явуул', 'Болих'] });
     t.reports = t.plan.actions.filter(a => a.type === 'report').map(report);
     const send = t.plan.actions.filter(a => a.type !== 'report');
     if (send.length) { if (pending) { pending.state = 'cancelled'; draw(pending); } t.state = 'waiting'; pending = t; }
@@ -155,17 +154,17 @@ $('log').addEventListener('click', e => {
   if (b.dataset.ex) return order(b.dataset.ex);
   if (b.hasAttribute('data-load')) return prepare();
   if (b.hasAttribute('data-names')) return openNames();
+  if (b.hasAttribute('data-test')) return go('test');
   const t = turns.find(x => x.el?.some(el => el.contains(b))); if (!t) return;
   if (b.hasAttribute('data-yes')) finish(true);
   else if (b.hasAttribute('data-no')) finish(false);
   else if (b.dataset.choice) order(b.dataset.choice);
   else if (b.hasAttribute('data-fix')) { $('text').value = t.plan?.heard || t.text; grow(); $('text').focus(); }
-  else if (b.dataset.judge) { t.judged = b.dataset.judge; draw(t); }
 });
 
 // ───────── what each person received
 // The given name alone where only one person has it, so that it fits under the picture.
-const given = p => p.name.replace(/^[^\s.]{1,3}\.\s*/, ''), calledName = p => STAFF.filter(q => given(q) === given(p)).length > 1 ? p.name : given(p);
+const calledName = p => STAFF.filter(q => given(q) === given(p)).length > 1 ? p.name : given(p);
 function drawInbox() {
   const n = id => inbox.filter(x => x.to === id && x.fresh && id !== shown).length, all = inbox.filter(x => x.fresh).length;
   if (document.body.dataset.view === 'inbox' || matchMedia('(min-width:901px)').matches) inbox.forEach(x => { if (x.to === shown) x.fresh = false; });
@@ -186,52 +185,62 @@ const MB = 145, LONGEST = 20;
 let ear = null, earState = 'none', rec = null, waiting = null; // earState: none, loading, ready, failed
 const canHear = !!(navigator.mediaDevices?.getUserMedia && window.Worker && window.WebAssembly && (window.AudioContext || window.webkitAudioContext));
 const note = text => { $('note').textContent = text; $('note').hidden = !text; };
-let loadPart = 0, loadDone = [];
+let loadPart = 0, loadDone = [], loadWhy = null; // loadWhy: {stage, why} of the last failure
+const whyText = () => loadWhy?.stage === 'net' ? 'Интернетээ шалгаад дахин дарна уу.' : 'Бусад таб, апп-аа хаагаад дахин дарна уу.';
 function drawLoad() {
   const b = $('ready'); if (!b) return;
   b.hidden = earState === 'ready' || !canHear;
-  b.innerHTML = earState === 'loading' ? `<b>Дуу сонсогчийг бэлдэж байна</b><strong>${loadPart}%</strong><i style="--w:${loadPart}%"></i><small>Хуудсаа хаахгүй байгаарай. Дараагийн удаа шууд бэлэн байна.</small>`
-    : `<b>${earState === 'failed' ? 'Татаж чадсангүй' : 'Эхлээд дуу сонсогчийг бэлдэнэ'}</b><small>Ганц удаа ${MB} MB татна. Wi-Fi дээр байвал сайн. Яриа чинь утаснаасаа гарахгүй.</small><button class="btn main" data-load>${earState === 'failed' ? 'Дахин оролдох' : 'Бэлдэх'}</button>`;
+  b.innerHTML = earState === 'loading' ? `<b>Бэлдэж байна</b><strong>${loadPart}%</strong><i style="--w:${loadPart}%"></i><small>Хуудсаа хаахгүй байгаарай.</small>`
+    : `<b>${earState === 'failed' ? (loadWhy?.stage === 'net' ? 'Татаж чадсангүй' : 'Асаж чадсангүй') : 'Эхлээд нэг удаа бэлдэнэ'}</b><small>${earState === 'failed' ? `${whyText()}${loadPart > 20 ? '<br>Татсан хэсэг хадгалагдсан, дахин татахгүй.' : ''}<br>Алдаа: ${esc(loadWhy?.why || 'тодорхойгүй')}` : `${MB} MB татна, Wi-Fi дээр дараарай. Дараа нь шууд ажиллана.`}</small><button class="btn main" data-load>${earState === 'failed' ? 'Дахин оролдох' : 'Бэлдэх'}</button>`;
 }
 function prepare() {
   if (earState === 'ready') return Promise.resolve(true);
   return new Promise(done => {
     loadDone.push(done); if (earState === 'loading') return;
     const end = ok => { earState = ok ? 'ready' : 'failed'; drawLoad(); if (ok) { try { localStorage.setItem('voice-ready', '1'); } catch { /* asked again next time */ } } else { ear?.terminate(); ear = null; } loadDone.splice(0).forEach(f => f(ok)); };
-    earState = 'loading'; loadPart = 0; drawLoad();
-    try { ear = new Worker('duut/hear.js'); } catch { return end(false); }
+    earState = 'loading'; loadPart = 0; loadWhy = null; drawLoad();
+    try { ear = new Worker('duut/hear.js?v=2'); } catch (e) { loadWhy = { stage: 'start', why: String(e?.message || e) }; return end(false); }
     ear.onmessage = ({ data }) => {
       if (data.type === 'loading') { loadPart = data.part; drawLoad(); } else if (data.type === 'ready') end(true);
-      else if (earState === 'loading') { end(false); }
+      else if (earState === 'loading') { loadWhy = data; end(false); }
       else { waiting?.(data.type === 'heard' ? data : null); waiting = null; }
     };
-    ear.onerror = () => { if (earState === 'loading') return end(false); waiting?.(null); waiting = null; earState = 'none'; ear = null; };
+    ear.onerror = e => { if (earState === 'loading') { loadWhy = { stage: 'start', why: 'worker ' + (e?.message || '') }; return end(false); } waiting?.(null); waiting = null; earState = 'none'; ear = null; };
     ear.postMessage({ type: 'load' });
   });
 }
+// 16 kHz for the recogniser. Sounds above 8 kHz are filtered out first: the browser's own conversion folds them back over the speech.
+function to16k(x, rate) {
+  const step = rate / 16000, half = 16 * Math.max(1, step), cut = Math.min(1, 1 / step) * .94, out = new Float32Array(Math.floor(x.length / step));
+  for (let i = 0; i < out.length; i++) {
+    const c = i * step, a = Math.max(0, Math.ceil(c - half)), z = Math.min(x.length - 1, Math.floor(c + half)); let s = 0, all = 0;
+    for (let j = a; j <= z; j++) { const d = j - c, y = Math.PI * d * cut, k = (y ? Math.sin(y) / y : 1) * (.5 + .5 * Math.cos(Math.PI * d / half)); s += x[j] * k; all += k; }
+    out[i] = s / all;
+  }
+  return out;
+}
 // Records until the button is pressed again, or until it has been quiet for a while after speech. Gives 16 kHz samples.
-async function record(onLevel) {
+async function record(onLevel, onReady) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
-  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { ctx.close(); throw e; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); } catch (e) { ctx.close(); throw e; }
   await ctx.resume();
-  const parts = [], from = ctx.createMediaStreamSource(stream), tap = ctx.createScriptProcessor(4096, 1, 1), rate = ctx.sampleRate; let total = 0, floor = 1, loud = 0, quiet = 0;
+  const parts = [], from = ctx.createMediaStreamSource(stream), tap = ctx.createScriptProcessor(4096, 1, 1), rate = ctx.sampleRate; let total = 0, floor = 1, loud = 0, quiet = 0, first = -1, last = 0;
   await new Promise(done => {
     rec = { finish: done };
     tap.onaudioprocess = e => {
-      const x = new Float32Array(e.inputBuffer.getChannelData(0)); parts.push(x); total += x.length;
-      const level = Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length), secs = x.length / rate; floor = Math.min(floor * 1.02, Math.max(level, .0008));
-      if (level > Math.max(floor * 4, .012)) { loud += secs; quiet = 0; } else quiet += secs;
-      onLevel(Math.min(1, level * 9)); if (total / rate > LONGEST || loud > .3 && quiet > 1.8) done();
+      const x = new Float32Array(e.inputBuffer.getChannelData(0)), level = Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length), secs = x.length / rate;
+      if (!total) { if (!level) return; onReady(); } // the first moments after opening are empty
+      parts.push(x); total += x.length; floor = Math.min(floor * 1.02, Math.max(level, .0008));
+      if (level > Math.max(floor * 3, .004)) { loud += secs; quiet = 0; if (first < 0) first = total - x.length; last = total; } else quiet += secs;
+      onLevel(Math.min(1, level * 9)); if (total / rate > LONGEST || (loud > .15 ? quiet > 1.6 : total / rate > 8)) done();
     };
     from.connect(tap); tap.connect(ctx.destination);
   });
   rec = null; tap.disconnect(); from.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx.close();
   const peak = parts.reduce((m, p) => p.reduce((n, v) => Math.max(n, Math.abs(v)), m), 0);
-  if (total / rate < .4 || peak < .01) return null;
-  const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.ceil(total / rate * 16000), 16000), buf = off.createBuffer(1, total, rate), src = off.createBufferSource(); let at = 0;
-  for (const p of parts) { buf.getChannelData(0).set(p, at); at += p.length; }
-  src.buffer = buf; src.connect(off.destination); src.start();
-  const out = (await off.startRendering()).getChannelData(0), up = Math.min(8, .7 / peak); return out.map(v => v * up);
+  if (total / rate < .3 || peak < .004 || first < 0) return null;
+  const x = new Float32Array(total); let at = 0; for (const p of parts) { x.set(p, at); at += p.length; }
+  const out = to16k(x.subarray(Math.max(0, first - rate * .4 | 0), Math.min(total, last + rate * .5 | 0)), rate), up = Math.min(20, .7 / peak); return out.map(v => v * up);
 }
 // The recogniser sometimes says a short phrase over and over: keep it once.
 const once = s => { let t = s.replace(/\s+/g, ' ').trim(), was; do { was = t; t = t.replace(/(^| )(\S+(?: \S+){0,4}?)(?:[,.]? \2)+(?=[ ,.!?]|$)/gi, '$1$2'); } while (t !== was); return t; };
@@ -241,8 +250,8 @@ async function listen(show, noteTo = note) {
   if (rec) { rec.finish(); return ''; }
   if (!canHear) { noteTo('Энэ хөтөч дээр микрофон ажиллахгүй байна. iPhone дээр Safari-аар нээнэ үү.'); return ''; }
   noteTo('');
-  if (earState !== 'ready') { prepare().then(ok => noteTo(ok ? 'Бэлэн боллоо. Микрофоноо дараад ярина уу.' : 'Дуу сонсогчийг татаж чадсангүй. Интернетээ шалгаад дахин дарна уу.')); noteTo('Дуу сонсогчийг бэлдэж байна. Бэлэн болохоор ярьж болно.'); return ''; }
-  let pcm; try { pcm = await record(level => show('on', level)); } catch (e) { rec = null; noteTo(HEAR[e?.name] || 'Микрофон нээгдсэнгүй. Дахин дарна уу.'); return ''; }
+  if (earState !== 'ready') { prepare().then(ok => noteTo(ok ? 'Бэлэн боллоо. Микрофоноо дараад ярина уу.' : 'Дуу сонсогч бэлэн болсонгүй. ' + whyText())); noteTo('Бэлдэж байна. Бэлэн болохоор ярьж болно.'); return ''; }
+  let pcm; try { pcm = await record(level => show('on', level), () => show('ready', 0)); } catch (e) { rec = null; noteTo(HEAR[e?.name] || 'Микрофон нээгдсэнгүй. Дахин дарна уу.'); return ''; }
   if (!pcm) { noteTo('Юу ч сонсогдсонгүй. Микрофоноо дараад шууд ярина уу.'); return ''; }
   show('work', 0);
   const got = await new Promise(done => { waiting = done; ear.postMessage({ type: 'hear', pcm }, [pcm.buffer]); });
@@ -255,10 +264,11 @@ $('mic').onclick = async () => {
   if (busy || hearing || testing >= 0) return;
   hearing = true;
   const open = on => { $('live').hidden = !on; $('form').hidden = on; };
-  if (earState === 'ready') { $('state').textContent = 'Микрофон нээж байна…'; $('partial').textContent = 'Ярина уу'; $('stop').hidden = false; open(true); }
+  if (earState === 'ready') { $('state').textContent = 'Микрофон нээж байна'; $('partial').textContent = 'Түр хүлээгээрэй…'; $('stop').hidden = false; open(true); }
   const text = await listen((state, level) => {
-    $('stop').style.setProperty('--v', level); if (state === 'on') $('state').textContent = 'Сонсож байна…';
-    else { $('state').textContent = 'Утсан дээрээ боловсруулж байна'; $('partial').textContent = 'Бичвэр болгож байна…'; $('stop').hidden = true; }
+    $('stop').style.setProperty('--v', level); if (state === 'on') return;
+    if (state === 'ready') { $('state').textContent = 'Сонсож байна'; $('partial').textContent = 'Одоо ярина уу'; return; }
+    $('state').textContent = 'Сонслоо'; $('partial').textContent = 'Бичиж байна, түр хүлээгээрэй…'; $('stop').hidden = true;
   });
   hearing = false; open(false); if (text) order(text, true);
 };
@@ -321,7 +331,7 @@ function hello() {
     ['Тайлан', 'Энэ сарын орлогыг салбараар нь хэл'],
     ['Хяналт', 'Өнөөдөр хэн ирээгүй, хэн хоцорсон бэ?'],
     ['Зар', 'Бүх ажилтанд маргааш 10 цагт хуралтай гэж бич']];
-  $('log').innerHTML = `<div class="hello"><div id="ready"></div><h2>Юу хийлгэх вэ?</h2><p>Микрофон дараад ярина. Эсвэл доорх жишээнээс дарж үзнэ үү. «Тийм» гэхээс нааш хэнд ч юу ч очихгүй.</p><div class="ex">${ex.map(([k, v]) => `<button data-ex="${esc(v)}"><small>${k}</small><span>${esc(v)}</span></button>`).join('')}</div><button class="link" data-names style="padding:0;margin-top:12px;min-height:44px">Жишээ нэрсийг солих</button></div>`; drawLoad();
+  $('log').innerHTML = `<div class="hello"><div id="ready"></div><h2>Юу хийлгэх вэ?</h2><p>Микрофоны товч дараад, «Одоо ярина уу» гарахаар ердийнхөөрөө хэлээрэй. Эсвэл доорхоос дарж үзээрэй.</p><div class="ex">${ex.map(([k, v]) => `<button data-ex="${esc(v)}"><small>${k}</small><span>${esc(v)}</span></button>`).join('')}</div><button class="link" data-names style="padding:0;margin-top:12px;min-height:44px">Жишээ нэрсийг солих</button><button class="link" data-test style="padding:0;margin:12px 0 0 20px;min-height:44px">Хэр зөв сонсохыг шалгах</button></div>`; drawLoad();
 }
 matchMedia('(min-width:901px)').addEventListener('change', e => { if (e.matches && document.body.dataset.view === 'inbox') go('talk'); });
 hello(); drawInbox();

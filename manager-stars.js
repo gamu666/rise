@@ -2,7 +2,7 @@
 // income and its own bonus, paid with the salary; at the end of the year the stars count towards the KPI.
 // A month gives one star, the highest its approved income reaches (the same payments Зорилго counts, Ulaanbaatar months).
 // Both amounts are data (public.bonus_stars, supabase/migrations/2026-12-24-bonus-stars.sql): the general director sets
-// them on Манай баг, and a rule holds from its month on. Until they are set nobody has a star. Level-1 managers only.
+// them on Манай баг, and a rule holds from its month on. In a month without a rule nobody has a star. Level-1 managers only.
 // The team pages (manager-role-workflows.js, manager-director-views.js) leave an empty strip: any element with data-star-owner="<profile id>" is painted here.
 // manager-bonus.js draws Зорилго.
 (() => {
@@ -53,12 +53,13 @@
   dialog.className = 'crm-dialog star-rules'; dialog.setAttribute('aria-labelledby', 'star-rules-title'); document.body.append(dialog);
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   window.RISE_STARS.edit = () => {
-    const month = thisMonth(), first = !rules?.length, now = Object.fromEntries(ladder().map(s => [s.key, s]));
+    // the newest rule, also one that starts in a later month: saving replaces it from the chosen month on
+    const month = thisMonth(), first = !rules?.length, now = rules?.[0]?.stars || {}, from = first || rules[0].month < month ? month : rules[0].month;
     dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="Хаах">×</button><h2 id="star-rules-title">Одны дүрэм</h2><p class="crm-dialog-meta">Менежер нэг сард хүрсэн хамгийн өндөр нэг одоо авна. Орлогыг хоосон орхивол тэр одыг өгөхгүй.</p>
       <form class="crm-form" novalidate>${STARS.map(s => `<section class="form-part star-rule"><h3>${icon(s.key)}${s.name}</h3><div class="crm-two">
         <label>Сарын орлого (₮)<input name="${s.key}-threshold" inputmode="numeric" autocomplete="off" maxlength="15" value="${grouped(now[s.key]?.threshold)}" aria-label="${s.name}, сарын орлого"></label>
         <label>Урамшуулал (₮)<input name="${s.key}-amount" inputmode="numeric" autocomplete="off" maxlength="15" value="${grouped(now[s.key]?.amount)}" aria-label="${s.name}, урамшуулал"></label></div></section>`).join('')}
-        <section class="form-part"><label>Аль сараас тоолох<input name="from" type="month" required min="${first ? month.slice(0, 4) + '-01' : month}" value="${month}"></label></section>
+        <section class="form-part"><label>Аль сараас тоолох<input name="from" type="month" required min="${first ? month.slice(0, 4) + '-01' : month}" value="${from}"></label></section>
         <p class="crm-error" role="alert" hidden></p><button type="submit" class="save-button">Хадгалах</button></form>`;
     const form = dialog.querySelector('form'), error = form.querySelector('.crm-error'), button = form.querySelector('.save-button');
     dialog.querySelector('.dialog-close').onclick = () => dialog.close();

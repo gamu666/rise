@@ -20,6 +20,11 @@ const pay = (recordedAt, amount) => ({ payments: [{ recordedAt, amount }] }), pl
   assert.deepEqual(count([pay('2026-11-05T04:00:00Z', 400), pay('2026-12-05T04:00:00Z', 1000)]), { ...none, rainbow: 1, silver: 1 }, 'and leaves the months before it');
   assert.deepEqual(count([pay('2026-09-05T04:00:00Z', 9999), pay('2025-12-05T04:00:00Z', 9999)]), none, 'nothing before the first rule');
   assert.deepEqual(count([pay('2026-10-31T17:00:00Z', 100), pay('2026-10-30T04:00:00Z', 100)]), { ...none, silver: 2 }, 'months are Ulaanbaatar months');
+  // the owner's figures start in January 2027: December has no star and manager-bonus.js keeps the 11,000,000₮ rule
+  const later = await open({ data: rule('2027-01-01', { silver: [6000000, 300000], gold: [10000000, 600000], diamond: [15000000, 1200000], rainbow: [20000000, 2500000] }) });
+  assert.equal(later.ladder().length, 0); assert.deepEqual(plain(later.count([pay('2026-12-20T04:00:00Z', 12000000)])), none);
+  assert.deepEqual([5999999, 6000000, 9999999, 10000000, 14999999, 15000000, 19999999, 20000000].map(n => later.reached(n, '2027-01')?.key || '-'), ['-', 'silver', 'silver', 'gold', 'gold', 'diamond', 'diamond', 'rainbow']);
+  assert.equal(later.reached(12000000, '2027-01').amount, 600000);
   // the server without the table yet: no stars, nothing breaks, manager-bonus.js keeps the older rule
   const off = await open({ data: null, error: { message: 'no table' } });
   assert.equal(off.ladder().length, 0); assert.deepEqual(plain(off.count([pay('2026-12-05T04:00:00Z', 1e9)])), none);

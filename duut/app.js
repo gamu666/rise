@@ -29,7 +29,7 @@ function readPlan(raw) {
         branch: pick(a.branch, [1, 2], null), person: person(a.person) ? a.person : null, group: pick(a.group, ['branch', 'person'], 'person'), problems: a.only_problems === true });
     }
   }
-  const plan = { heard: str(raw.heard, 600), raw: Array.isArray(raw.actions) ? raw.actions : [], actions, reply: str(raw.reply, 400), choices: (Array.isArray(raw.choices) ? raw.choices : []).map(c => str(c, 60)).filter(Boolean).slice(0, 6) };
+  const plan = { heard: str(raw.heard, 600), raw: Array.isArray(raw.actions) ? raw.actions : [], actions, reply: str(raw.reply, 400), choices: (Array.isArray(raw.choices) ? raw.choices : []).map(c => str(c, 60)).filter(Boolean).slice(0, 6), near: raw.near === true, miss: raw.miss === true };
   if (!actions.length && !plan.reply) plan.reply = 'Ойлгосонгүй. Өөрөөр хэлээд үзнэ үү.';
   return plan;
 }
@@ -99,10 +99,13 @@ const actionHtml = a => a.type === 'calls'
 // ───────── conversation
 function draw(t) {
   if (!t.el) { t.el = [document.createElement('div'), document.createElement('div')]; t.el[0].className = 'me'; t.el[1].className = 'bot'; $('log').append(...t.el); }
-  t.el[0].innerHTML = `<p>${esc(t.plan?.heard || t.text)}</p>${t.spoken && t.plan?.heard && t.plan.heard !== t.text ? `<small>Утас ингэж сонссон: ${esc(t.text)}</small>` : ''}${t.state === 'sent' || busy && !t.plan ? '' : '<button class="link" data-fix>Буруу сонссон бол засах</button>'}`;
-  const [, bot] = t.el;
+  const words = t.plan?.heard || t.text;
+  if (t.fixing) {
+    if (!t.el[0].querySelector('textarea')) t.el[0].innerHTML = `<div class="fix"><textarea rows="1" maxlength="600" aria-label="Зассан үг">${esc(words)}</textarea><div class="acts"><button class="btn" data-unfix>Болих</button><button class="btn main" data-again>Дахин хайх</button></div></div>`;
+  } else t.el[0].innerHTML = `<p>${esc(words)}</p>${t.state === 'sent' || !t.plan ? '' : `<button class="link" data-fix>${t.spoken ? 'Буруу сонссон бол засах' : 'Засах'}</button>`}`;
+  const [, bot] = t.el; bot.hidden = !!t.fixing; // the old answer is out of the way while its words are being changed
   if (t.error) { bot.innerHTML = `<p class="say">${esc(t.error)}</p>`; return; }
-  if (!t.plan) { bot.innerHTML = '<p class="wait">Бодож байна…</p>'; return; }
+  if (!t.plan) { bot.innerHTML = `<p class="wait">${t.fixed ? 'Дахин хайж байна…' : 'Бодож байна…'}</p>`; return; }
   const send = t.plan.actions.filter(a => a.type !== 'report');
   let html = t.plan.reply && !(send.length && t.state) ? `<p class="say">${esc(t.plan.reply)}</p>` : '';
   for (const r of t.reports) html += `<p class="say">${esc(r.say)}</p>${r.html}`;
@@ -121,23 +124,59 @@ const side = x => YES.includes(x) ? 'yes' : NO.includes(x) ? 'no' : [YES, NO].ma
 const answerOf = s => { const w = words(s).filter(x => x !== 'нь').map(side); return !w.length || w.includes('') ? null : w.includes('no') ? 'no' : 'yes'; };
 
 
-async function order(text, spoken = false) {
+// A report or a list that was asked for by voice is written out as it was understood, not with the letters that were heard wrong.
+function inWords([a, more]) {
+  if (!a || more) return '';
+  if (a.type === 'calls') return `Өнөөдөр залгах хүмүүсийг нь явуул: ${[1, 2].map(b => MANAGERS.filter(p => p.branch === b).map(p => p.id).join() === a.to.join() ? 'салбар ' + b : '').join('') || nameList(a.to)}`;
+  if (a.type !== 'report') return '';
+  const time = { today: 'Өнөөдрийн', yesterday: 'Өчигдрийн', week: 'Энэ долоо хоногийн', last_week: 'Өнгөрсөн долоо хоногийн', month: 'Энэ сарын' }[a.period], who = a.person ? ', ' + person(a.person).name : a.branch ? `, салбар ${a.branch}` : '';
+  return { income: `${time} орлого${a.group === 'branch' ? ' салбараар' : ''}`, targets: a.problems ? `${time} зорилгодоо хүрээгүй хүмүүс` : `${time} зорилгын биелэлт`, attendance: a.problems ? `${a.period === 'yesterday' ? 'Өчигдөр' : 'Өнөөдөр'} ирээгүй, хоцорсон хүмүүс` : `${time} ирц`, calls: 'Өнөөдөр хэдэн хүнд залгах вэ', tasks: 'Явуулсан даалгаврууд' }[a.kind] + who;
+}
+// Works out the answer to one turn. A corrected turn gets a new answer in the place of the old one.
+async function answer(t) {
+  busy = true; t.plan = t.error = t.state = null; t.reports = []; draw(t); bottom(t); sendState();
+  if (t.fixed) await new Promise(r => setTimeout(r, 700)); // long enough to see that the answer is a new one
+  try {
+    t.plan = readPlan(plainPlan(t.text, t.spoken));
+    if (t.spoken && !t.plan.heard) t.plan.heard = inWords(t.plan.actions);
+    if (pending && !t.plan.actions.length && words(t.text).length < 4) Object.assign(t.plan, { reply: 'Дээрхийг явуулах уу?', choices: ['Тийм, явуул', 'Болих'] });
+    t.reports = t.plan.actions.filter(a => a.type === 'report').map(report);
+    if (t.plan.actions.some(a => a.type !== 'report')) { if (pending) { pending.state = 'cancelled'; draw(pending); } t.state = 'waiting'; pending = t; }
+  } catch (e) {
+    t.error = 'Болсонгүй. Дахин оролдоно уу.';
+  }
+  busy = false; draw(t); bottom(t); sendState();
+}
+function order(text, spoken = false) {
   text = text.trim(); if (!text || busy) return;
+  forget();
   const reply = pending && answerOf(text);
   if (reply) return finish(reply === 'yes');
   if (!turns.length) $('log').replaceChildren();
   const t = { id: Date.now().toString(36), text, spoken, reports: [] }, before = turns.at(-1);
-  turns.push(t); busy = true; sendState(); if (before) draw(before); draw(t); bottom(t);
-  try {
-    t.plan = readPlan(plainPlan(text));
-    if (pending && !t.plan.actions.length && words(text).length < 4) Object.assign(t.plan, { reply: 'Дээрхийг явуулах уу?', choices: ['Тийм, явуул', 'Болих'] });
-    t.reports = t.plan.actions.filter(a => a.type === 'report').map(report);
-    const send = t.plan.actions.filter(a => a.type !== 'report');
-    if (send.length) { if (pending) { pending.state = 'cancelled'; draw(pending); } t.state = 'waiting'; pending = t; }
-  } catch (e) {
-    t.error = 'Холбогдож чадсангүй. Дахин оролдоно уу.';
-  }
-  busy = false; draw(t); bottom(t); sendState();
+  turns.push(t); if (before) draw(before); return answer(t);
+}
+// The person changed the words of a turn: the same turn is worked out again from the new words, exactly as typed.
+function correct(t) {
+  const text = t.el[0].querySelector('textarea').value.trim(); if (!text || busy) return;
+  forget(); t.fixing = false; if (pending === t) pending = null;
+  Object.assign(t, { text, spoken: false, fixed: true }); return answer(t);
+}
+// Speech that was not understood is not written out and not answered: only a short request to say it again, gone at the next try.
+let again = null;
+const forget = () => { again?.remove(); again = null; };
+function sayAgain(text, choices = []) {
+  forget(); again = document.createElement('div'); again.className = 'bot';
+  again.innerHTML = `<p class="say">${esc(text)}</p>${choices.length ? `<div class="chips">${choices.map(c => `<button class="btn" data-choice="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}`;
+  $('log').append(again); again.scrollIntoView({ block: 'nearest' });
+}
+const CLEAR = -.35; // how sure the recogniser is; real speech measured above it, noise mostly below
+function heardWords({ text, sure, talk }) {
+  const plan = plainPlan(text), known = pending && answerOf(text) ? sure >= CLEAR : !plan.miss && (plan.near || sure >= CLEAR);
+  if (known) return order(text, true);
+  if (talk < .3 && !pending || sure < -.7 && talk < 1) return; // a sound that is hardly speech: nothing is said about it
+  if (pending && !(plan.miss && plan.choices.length)) return sayAgain('Ойлгосонгүй. «Тийм» эсвэл «Болих» гэж хэлээрэй.');
+  sayAgain(plan.miss && plan.choices.length ? plan.reply : 'Ойлгосонгүй. Дахиад нэг хэлээрэй.', plan.miss ? plan.choices : []);
 }
 function finish(yes) {
   const t = pending; if (!t) return; pending = null;
@@ -155,12 +194,17 @@ $('log').addEventListener('click', e => {
   if (b.hasAttribute('data-load')) return prepare();
   if (b.hasAttribute('data-names')) return openNames();
   if (b.hasAttribute('data-test')) return go('test');
+  if (b.dataset.choice) return order(b.dataset.choice);
   const t = turns.find(x => x.el?.some(el => el.contains(b))); if (!t) return;
   if (b.hasAttribute('data-yes')) finish(true);
   else if (b.hasAttribute('data-no')) finish(false);
-  else if (b.dataset.choice) order(b.dataset.choice);
-  else if (b.hasAttribute('data-fix')) { $('text').value = t.plan?.heard || t.text; grow(); $('text').focus(); }
+  else if (b.hasAttribute('data-again')) correct(t);
+  else if (b.hasAttribute('data-unfix')) { t.fixing = false; draw(t); }
+  else if (b.hasAttribute('data-fix') && !busy) { t.fixing = true; draw(t); const f = t.el[0].querySelector('textarea'); tall(f); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
 });
+$('log').addEventListener('input', e => { if (e.target.matches('.fix textarea')) tall(e.target); });
+$('log').addEventListener('keydown', e => { if (e.target.matches('.fix textarea') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); correct(turns.find(x => x.el?.[0].contains(e.target))); } });
+const tall = f => { f.style.height = '44px'; f.style.height = Math.min(158, f.scrollHeight + 4) + 'px'; };
 
 // ───────── what each person received
 // The given name alone where only one person has it, so that it fits under the picture.
@@ -181,7 +225,7 @@ $('inbox').addEventListener('click', e => { const x = inbox.find(i => i.id === e
 
 // ───────── listening
 // The sound stays on the phone: it is recorded here and turned into text by hear.js. The first time the listener is downloaded.
-const MB = 145, LONGEST = 20;
+const MB = 145;
 let ear = null, earState = 'none', rec = null, waiting = null; // earState: none, loading, ready, failed
 const canHear = !!(navigator.mediaDevices?.getUserMedia && window.Worker && window.WebAssembly && (window.AudioContext || window.webkitAudioContext));
 const note = text => { $('note').textContent = text; $('note').hidden = !text; };
@@ -199,9 +243,10 @@ function prepare() {
     loadDone.push(done); if (earState === 'loading') return;
     const end = ok => { earState = ok ? 'ready' : 'failed'; drawLoad(); if (ok) { try { localStorage.setItem('voice-ready', '1'); } catch { /* asked again next time */ } } else { ear?.terminate(); ear = null; } loadDone.splice(0).forEach(f => f(ok)); };
     earState = 'loading'; loadPart = 0; loadWhy = null; drawLoad();
-    try { ear = new Worker('duut/hear.js?v=2'); } catch (e) { loadWhy = { stage: 'start', why: String(e?.message || e) }; return end(false); }
+    try { ear = new Worker('duut/hear.js?v=3'); } catch (e) { loadWhy = { stage: 'start', why: String(e?.message || e) }; return end(false); }
     ear.onmessage = ({ data }) => {
       if (data.type === 'loading') { loadPart = data.part; drawLoad(); } else if (data.type === 'ready') end(true);
+      else if (data.type === 'enough') rec?.finish();
       else if (earState === 'loading') { loadWhy = data; end(false); }
       else { waiting?.(data.type === 'heard' ? data : null); waiting = null; }
     };
@@ -209,68 +254,67 @@ function prepare() {
     ear.postMessage({ type: 'load' });
   });
 }
-// 16 kHz for the recogniser. Sounds above 8 kHz are filtered out first: the browser's own conversion folds them back over the speech.
-function to16k(x, rate) {
-  const step = rate / 16000, half = 16 * Math.max(1, step), cut = Math.min(1, 1 / step) * .94, out = new Float32Array(Math.floor(x.length / step));
-  for (let i = 0; i < out.length; i++) {
-    const c = i * step, a = Math.max(0, Math.ceil(c - half)), z = Math.min(x.length - 1, Math.floor(c + half)); let s = 0, all = 0;
-    for (let j = a; j <= z; j++) { const d = j - c, y = Math.PI * d * cut, k = (y ? Math.sin(y) / y : 1) * (.5 + .5 * Math.cos(Math.PI * d / half)); s += x[j] * k; all += k; }
-    out[i] = s / all;
-  }
-  return out;
-}
-// Records until the button is pressed again, or until it has been quiet for a while after speech. Gives 16 kHz samples.
-async function record(onLevel, onReady) {
+// The microphone stays open for a minute between orders. Opening it again takes a moment, and what was said in that moment was lost.
+let mic = null;
+function closeMic() { const m = mic; mic = null; if (!m) return; clearTimeout(m.timer); m.tap.onaudioprocess = null; m.tap.disconnect(); m.from.disconnect(); m.stream.getTracks().forEach(t => t.stop()); m.ctx.close(); }
+const micWorks = () => mic && mic.ctx.state === 'running' && mic.stream.getAudioTracks().every(t => t.readyState === 'live' && !t.muted) && Date.now() - mic.last < 1500;
+async function openMic() {
+  if (micWorks()) return;
+  closeMic();
   const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
   let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); } catch (e) { ctx.close(); throw e; }
-  await ctx.resume();
-  const parts = [], from = ctx.createMediaStreamSource(stream), tap = ctx.createScriptProcessor(4096, 1, 1), rate = ctx.sampleRate; let total = 0, floor = 1, loud = 0, quiet = 0, first = -1, last = 0;
-  await new Promise(done => {
-    rec = { finish: done };
+  const from = ctx.createMediaStreamSource(stream), tap = ctx.createScriptProcessor(4096, 1, 1), m = mic = { ctx, stream, from, tap, last: 0, piece: null, before: null };
+  await new Promise((ok, no) => {
+    const late = setTimeout(() => { closeMic(); no(new Error('silent')); }, 5000);
     tap.onaudioprocess = e => {
-      const x = new Float32Array(e.inputBuffer.getChannelData(0)), level = Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length), secs = x.length / rate;
-      if (!total) { if (!level) return; onReady(); } // the first moments after opening are empty
-      parts.push(x); total += x.length; floor = Math.min(floor * 1.02, Math.max(level, .0008));
-      if (level > Math.max(floor * 3, .004)) { loud += secs; quiet = 0; if (first < 0) first = total - x.length; last = total; } else quiet += secs;
-      onLevel(Math.min(1, level * 9)); if (total / rate > LONGEST || (loud > .15 ? quiet > 1.6 : total / rate > 8)) done();
+      const x = new Float32Array(e.inputBuffer.getChannelData(0)); if (!m.last && !x.some(v => v)) return; // the first moments after opening are empty
+      if (!m.last) { clearTimeout(late); ok(); }
+      m.last = Date.now(); if (m.piece) m.piece(x); else m.before = x;
     };
-    from.connect(tap); tap.connect(ctx.destination);
+    from.connect(tap); tap.connect(ctx.destination); ctx.resume();
   });
-  rec = null; tap.disconnect(); from.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx.close();
-  const peak = parts.reduce((m, p) => p.reduce((n, v) => Math.max(n, Math.abs(v)), m), 0);
-  if (total / rate < .3 || peak < .004 || first < 0) return null;
-  const x = new Float32Array(total); let at = 0; for (const p of parts) { x.set(p, at); at += p.length; }
-  const out = to16k(x.subarray(Math.max(0, first - rate * .4 | 0), Math.min(total, last + rate * .5 | 0)), rate), up = Math.min(20, .7 / peak); return out.map(v => v * up);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { rec?.finish(); closeMic(); } });
+window.addEventListener('pagehide', closeMic);
+// Records until the button is pressed again, or until the person has finished. The listener decides that: it knows speech from other sound.
+async function record(onLevel, onReady) {
+  await openMic(); clearTimeout(mic.timer); const m = mic;
+  ear.postMessage({ type: 'start', rate: m.ctx.sampleRate });
+  const send = x => { onLevel(Math.min(1, Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length) * 9)); ear?.postMessage({ type: 'sound', x }, [x.buffer]); };
+  await new Promise(done => {
+    const stuck = setInterval(() => { if (Date.now() - m.last > 1500) rec?.finish(); }, 500), most = setTimeout(() => rec?.finish(), 25000);
+    rec = { finish: () => { clearInterval(stuck); clearTimeout(most); m.piece = null; rec = null; done(); } };
+    if (m.before) send(m.before); m.before = null; m.piece = send; onReady();
+  });
+  if (mic === m) m.timer = setTimeout(closeMic, 60000);
 }
 // The recogniser sometimes says a short phrase over and over: keep it once.
 const once = s => { let t = s.replace(/\s+/g, ' ').trim(), was; do { was = t; t = t.replace(/(^| )(\S+(?: \S+){0,4}?)(?:[,.]? \2)+(?=[ ,.!?]|$)/gi, '$1$2'); } while (t !== was); return t; };
 const HEAR = { NotAllowedError: 'Микрофоны зөвшөөрөл хэрэгтэй. «Allow» дарсны дараа хуудас дахин ачаалбал микрофоноо дахин нэг дарна уу.', NotFoundError: 'Микрофон олдсонгүй.' };
-// Gives the text, or '' when nothing was heard. show(state, level) draws what is going on.
+// Gives {text, sure, talk}, or null when nobody spoke. show(state, level) draws what is going on.
 async function listen(show, noteTo = note) {
-  if (rec) { rec.finish(); return ''; }
-  if (!canHear) { noteTo('Энэ хөтөч дээр микрофон ажиллахгүй байна. iPhone дээр Safari-аар нээнэ үү.'); return ''; }
+  if (rec) { rec.finish(); return null; }
+  if (!canHear) { noteTo('Энэ хөтөч дээр микрофон ажиллахгүй байна. iPhone дээр Safari-аар нээнэ үү.'); return null; }
   noteTo('');
-  if (earState !== 'ready') { prepare().then(ok => noteTo(ok ? 'Бэлэн боллоо. Микрофоноо дараад ярина уу.' : 'Дуу сонсогч бэлэн болсонгүй. ' + whyText())); noteTo('Бэлдэж байна. Бэлэн болохоор ярьж болно.'); return ''; }
-  let pcm; try { pcm = await record(level => show('on', level), () => show('ready', 0)); } catch (e) { rec = null; noteTo(HEAR[e?.name] || 'Микрофон нээгдсэнгүй. Дахин дарна уу.'); return ''; }
-  if (!pcm) { noteTo('Юу ч сонсогдсонгүй. Микрофоноо дараад шууд ярина уу.'); return ''; }
+  if (earState !== 'ready') { prepare().then(ok => noteTo(ok ? 'Бэлэн боллоо. Микрофоноо дараад ярина уу.' : 'Дуу сонсогч бэлэн болсонгүй. ' + whyText())); noteTo('Бэлдэж байна. Бэлэн болохоор ярьж болно.'); return null; }
+  try { await record(level => show('on', level), () => show('ready', 0)); } catch (e) { rec = null; closeMic(); noteTo(HEAR[e?.name] || 'Микрофон нээгдсэнгүй. Дахин дарна уу.'); return null; }
   show('work', 0);
-  const got = await new Promise(done => { waiting = done; ear.postMessage({ type: 'hear', pcm }, [pcm.buffer]); });
-  if (!got) { noteTo('Дуу сонсогч зогслоо. Микрофоноо дахин дарна уу.'); return ''; }
-  const text = once(got.text); if (!text) noteTo('Үг ялгарсангүй. Утсандаа ойртоод дахин хэлнэ үү.');
-  listen.took = got.took; return text;
+  const got = await new Promise(done => { if (!ear) return done(null); waiting = done; ear.postMessage({ type: 'hear' }); });
+  if (!got) { noteTo('Дуу сонсогч зогслоо. Микрофоноо дахин дарна уу.'); return null; }
+  got.text = once(got.text); return got.text ? got : null;
 }
 let hearing = false;
 $('mic').onclick = async () => {
   if (busy || hearing || testing >= 0) return;
   hearing = true;
   const open = on => { $('live').hidden = !on; $('form').hidden = on; };
-  if (earState === 'ready') { $('state').textContent = 'Микрофон нээж байна'; $('partial').textContent = 'Түр хүлээгээрэй…'; $('stop').hidden = false; open(true); }
-  const text = await listen((state, level) => {
+  forget(); if (earState === 'ready') { $('state').textContent = 'Микрофон нээж байна'; $('partial').textContent = 'Түр хүлээгээрэй…'; $('stop').hidden = false; open(true); }
+  const got = await listen((state, level) => {
     $('stop').style.setProperty('--v', level); if (state === 'on') return;
     if (state === 'ready') { $('state').textContent = 'Сонсож байна'; $('partial').textContent = 'Одоо ярина уу'; return; }
     $('state').textContent = 'Сонслоо'; $('partial').textContent = 'Бичиж байна, түр хүлээгээрэй…'; $('stop').hidden = true;
   });
-  hearing = false; open(false); if (text) order(text, true);
+  hearing = false; open(false); if (got) heardWords(got);
 };
 $('stop').onclick = () => rec?.finish();
 
@@ -302,8 +346,8 @@ $('test').addEventListener('click', async e => {
   if (testing >= 0) return;
   const i = testing = +b.dataset.line; testNote = ''; testWork = false;
   const turn = listen(state => { if (state === 'work') { testWork = true; drawTest(); } }, text => { testNote = text; drawTest(); }); drawTest();
-  const text = await turn; testing = -1;
-  if (text) { heard[i] = { text, score: match(LINES[i], text) }; }
+  const got = await turn; testing = -1;
+  if (got) heard[i] = { text: got.text, score: match(LINES[i], got.text) }; else testNote ||= 'Яриа сонсогдсонгүй. Дахин уншина уу.';
   drawTest();
 });
 

@@ -17,6 +17,8 @@ const plainPlan = (() => {
     const w = words(text), at = (...stems) => w.findIndex(x => stems.some(s => alike(x, s))), has = (...stems) => at(...stems) >= 0, say = (reply, choices = []) => ({ heard: '', reply, choices, actions: [] });
     const branch = has('салбар') || has('дугаар', 'дүгээр') ? has('хоёрдугаар', 'хоёр') || w.includes('2') ? 2 : has('нэгдүгээр') || w.includes('1') ? 1 : null : null;
     let people = STAFF.filter(p => w.some(x => alike(x, given(p).toLowerCase(), given(p).length < 4 ? 0 : .25) && (p.id !== 'dev' || /^га(д)?$/.test(x))));
+    const twins = people.filter(p => people.some(q => q !== p && given(q) === given(p))), meant = twins.filter(p => w.includes(p.name[0].toLowerCase())); // the letter before the name tells two people apart
+    if (meant.length) people = people.filter(p => !twins.includes(p) || meant.includes(p));
     let named = given(people[0] ?? { name: '' }).toLowerCase();
     if (!people.length && w.length > 2) { const f = sound(w[0]); people = MANAGERS.filter(p => same(f, sound(given(p))) >= .65); named = w[0]; } // an order often starts with the name, a little misheard
     const dev = has('хөгжүүлэгч') || w.some(x => alike(x, 'хөгжүүлэгч', .4)) || people.some(p => p.id === 'dev');
@@ -33,28 +35,30 @@ const plainPlan = (() => {
     }
     if (has('залгах') && has('хүмүүс', 'жагсаалт', 'мэдээлэл') && !has('хэдэн')) return { heard: '', reply: '', choices: [], actions: [{ type: 'call_lists', to: one.length ? one.map(p => p.id) : managers }] };
     if (has('зорилго')) return show('targets', has('хүрээгүй', 'дутуу'));
-    if (has('ирээгүй', 'ирсэн', 'хоцорсон', 'ирцийг') && !has('гэж')) return show('attendance', has('ирээгүй', 'хоцорсон'), 'today');
+    if ((has('ирээгүй', 'ирсэн', 'хоцорсон', 'ирцийг') || w.includes('ирц')) && !has('гэж')) return show('attendance', has('ирээгүй', 'хоцорсон'), 'today');
     if (has('орлого', 'орлогыг')) return show('income');
     if (has('залгах') && has('хэдэн')) return show('calls', false, 'today');
     const all = has('ажилтан', 'ажилчид') || has('бүгдэд'), team = has('менежерүүд');
     if (order && (all || team)) { const i = at('ажилтан', 'ажилчид', 'бүгдэд', 'менежерүүд'), said = rest(i + 1); if (said) return { heard: '', reply: '', choices: [], actions: [{ type: 'announce', to: all ? STAFF.map(p => p.id) : managers, text: said }] }; }
     if (one.length) {
-      const same = one.filter(p => given(p) === given(one[0])); if (same.length > 1 && !w.some(x => x.length === 1)) return say('Аль нь вэ?', same.map(p => `${p.name}: ${text}`.slice(0, 60)));
+      const same = one.filter(p => given(p) === given(one[0])); if (same.length > 1 && !w.some(x => x.length === 1)) return say('Аль нь вэ?', same.map(p => `${p.name}: ${rest(w.findIndex(x => alike(x, named)) + 1)} гэж хэл`.slice(0, 60)));
       const i = w.findIndex(x => alike(x, named)), said = rest(i + 1), k = w.findIndex(x => /^цаг/.test(x)), hour = k > 0 ? (NUM[w[k - 1]] ?? +w[k - 1]) + (k > 1 && /^арван?$/.test(w[k - 2]) ? 10 : 0) : NaN, day = has('маргааш') ? shift(today(), 1) : has('өнөөдөр') ? today() : null;
       if (said) return { heard: '', reply: '', choices: [], actions: [{ type: 'task', to: [one[0].id], title: said, details: '', due_date: day, due_time: day && hour >= 0 && hour < 24 ? String(hour).padStart(2, '0') + ':00' : null }] };
     }
     if (has('долоо', 'сарын') && has('салбар')) return show('income');
     return null;
   };
-  return text => {
+  // spoken: the words came from the recogniser, so a close miss of a known order is taken as that order. Typed words are taken as they are.
+  // sound: how the answer was reached, near a known sentence; miss: nothing here fits.
+  return (text, spoken = true) => {
     const s = sound(text), say = (reply, choices) => ({ heard: '', reply, choices, actions: [] });
-    if (s.length <= 24) { const [best, reply, heard] = TALK.flatMap(([l, x]) => l.map(([p, h]) => [same(s, p), x, h])).sort((a, b) => b[0] - a[0])[0]; if (best >= .7) return { ...say(reply, START), heard }; }
+    if (s.length <= 24) { const [best, reply, heard] = TALK.flatMap(([l, x]) => l.map(([p, h]) => [same(s, p), x, h])).sort((a, b) => b[0] - a[0])[0]; if (best >= (spoken ? .7 : .8)) return { ...say(reply, START), heard, near: true }; }
     const near = ORDERS.map(([o, p]) => [same(s, p), o]).sort((a, b) => b[0] - a[0]), plan = read(text);
-    const act = plan?.actions[0], sure = act && (act.type === 'report' || act.type === 'task' || act.type === 'call_lists' && act.to.length < MANAGERS.length); // the order named something of its own
-    if (!sure && near[0][0] >= .72) return { ...read(near[0][1]), heard: near[0][1] };
+    const act = plan?.actions[0], sure = act && (!spoken || act.type === 'report' || act.type === 'task' || act.type === 'call_lists' && act.to.length < MANAGERS.length); // the order named something of its own
+    if (!sure && near[0][0] >= .72) return { ...read(near[0][1]), heard: near[0][1], near: true };
     if (plan) return plan;
-    if (s.length >= 5 && s.length <= 12 && Math.max(...TALK[0][0].map(([p]) => same(s, p))) >= .5) return { ...say(TALK[0][1], START), heard: 'Байна уу' };
-    const maybe = [...new Set(near.filter(x => x[0] >= .45).map(x => x[1]))].slice(0, 3);
-    return maybe.length ? say('Үүнийг хэлсэн үү?', maybe) : say('Сайн сонссонгүй. Дахиад нэг хэлээрэй, эсвэл эндээс дарна уу:', START);
+    if (spoken && s.length >= 5 && s.length <= 12 && Math.max(...TALK[0][0].map(([p]) => same(s, p))) >= .5) return { ...say(TALK[0][1], START), heard: 'Байна уу' };
+    const maybe = [...new Set(near.filter(x => x[0] >= (spoken ? .5 : .45)).map(x => x[1]))].slice(0, 3);
+    return { ...(maybe.length ? say(spoken ? 'Үүнийг хэлсэн үү?' : 'Үүнийг хийлгэх үү?', maybe) : spoken ? say('Ойлгосонгүй. Дахиад нэг хэлээрэй.', []) : say('Үүнийг хийж чадахгүй. Эдгээрийг хийж чадна:', START)), miss: true };
   };
 })();

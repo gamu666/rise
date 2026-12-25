@@ -20,7 +20,7 @@
  const query=document.querySelector('#student-search');
  const oldRender=renderStudents;
  const coursesIn=e=>String(e.course||'').split(' + ').filter(Boolean); // one class can teach several courses
- function matched(){const q=query.value.trim().toLocaleLowerCase('mn');return students.filter(s=>(s.name+' '+s.phone+' '+s.rd).toLocaleLowerCase('mn').includes(q)&&(!courseFilter.value||studentEnrollments(s).some(e=>coursesIn(e).includes(courseFilter.value)))&&(!monthFilter.value||s.ends.startsWith(monthFilter.value))&&(filter!=='unpaid'||s.paid<s.total)&&(filter!=='paid'||s.paid>=s.total)&&(filter!=='graduating'||s.ends.startsWith(thisMonth())))}
+ function matched(){const q=query.value.trim().toLocaleLowerCase('mn');return students.filter(s=>(s.name+' '+s.phone+' '+s.rd).toLocaleLowerCase('mn').includes(q)&&(!courseFilter.value||studentEnrollments(s).some(e=>coursesIn(e).includes(courseFilter.value)))&&(!monthFilter.value||s.ends.startsWith(monthFilter.value))&&(filter!=='unpaid'||s.paid<s.total)&&(filter!=='paid'||s.paid>=s.total)&&(filter!=='graduating'||finishingSoon(s)))}
  function name(s){const parts=s.name.trim().split(/\s+/);return esc(parts.slice(0,-1).join(' '))+' <strong>'+esc(parts.at(-1))+'</strong>'}
  function avatar(s,large=false){const index=Math.max(0,students.findIndex(item=>item.id===s.id))%6;return '<span class="students-avatar student-illustration '+(large?'large':'')+'" style="--avatar-x:'+((index%3)*50)+'%;--avatar-y:'+(Math.floor(index/3)*100)+'%" aria-hidden="true"></span>'}
 

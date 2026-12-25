@@ -74,7 +74,7 @@
       const me = await root.RISE.profile();
       if (!me) return { ...EMPTY(), status: 'session' };
       const [groups, branches] = await Promise.all([
-        run(sb().from('class_groups').select('id,name,course,starts,ends,practice_hours,teacher_id,co_teachers,week_days,start_time,end_time,room').or(`teacher_id.eq.${me.id},co_teachers.cs.{${me.id}}`).eq('active', true).order('created_at')),
+        run(sb().from('class_groups').select('id,name,course,starts,ends,visits,practice_hours,teacher_id,co_teachers,week_days,start_time,end_time,room').or(`teacher_id.eq.${me.id},co_teachers.cs.{${me.id}}`).eq('active', true).order('created_at')),
         run(sb().from('branches').select('id,name'))]);
       const out = { ...EMPTY(), branch: branches.find(b => b.id === me.branch_id)?.name || '' };
       if (!groups.length) return out;
@@ -88,7 +88,7 @@
         of('exam_results', '*', 'student_id', 'exam', 'group_id'), of('student_leave', '*', 'created_at', 'id'), of('class_notices', '*', 'created_at', 'id'),
         pull(() => sb().from('submissions').select('*,assignments!inner(group_id)').in('assignments.group_id', ids).order('submitted_at').order('student_id')),
         pull(() => sb().from('lesson_progress').select('lesson_id,student_id,lessons!inner(group_id)').in('lessons.group_id', ids).order('lesson_id').order('student_id'))]);
-      out.courses = groups.map(g => ({ id: g.id, name: g.course, group: g.name, starts: g.starts, ends: g.ends, practice: g.practice_hours,
+      out.courses = groups.map(g => ({ id: g.id, name: g.course, group: g.name, starts: g.starts, ends: g.ends, visits: g.visits || null, practice: g.practice_hours,
         when: g.week_days.length ? [weekText(g.week_days) + ' ' + hours(g.start_time, g.end_time), g.room].filter(Boolean).join(' · ') : '',
         teachers: [g.teacher_id, ...g.co_teachers].map(id => people.find(p => p.id === id)?.display_name.replace(/^Салбар\s*\d+\s*·\s*/, '')).filter(Boolean),
         students: members.filter(m => m.group_id === g.id && m.status === 'active' && m.students).map(m => ({ id: m.student_id, name: m.students.name, phone: m.students.phone || '' })).sort((a, b) => a.name.localeCompare(b.name, 'mn')) }));
@@ -135,15 +135,27 @@
 
   // ───────────── student
   const METHODS = { transfer: 'Дансаар', cash: 'Бэлнээр', card: 'Картаар', qpay: 'QPay', loan: 'Зээлийн апп', other: 'Бусад' };
+  const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date());
+  // How many times a student has come to a class (one attendance mark a day).
+  const usedBy = (attendance, group) => attendance.filter(a => a.group_id === group && a.present).length;
+  // A class without an end has lessons far ahead: a student sees only as many of them as they still have to come to.
+  function ahead(sessions, groups, attendance, day = today()) {
+    const left = new Map(groups.filter(g => g.visits).map(g => {
+      const came = attendance.some(a => a.group_id === g.id && a.day === day);
+      const next = [...new Set(sessions.filter(s => s.group_id === g.id && s.kind === 'theory' && (came ? s.day > day : s.day >= day)).map(s => s.day))].sort();
+      return [g.id, new Set(next.slice(Math.max(0, g.visits - usedBy(attendance, g.id))))];
+    }));
+    return sessions.filter(s => s.kind !== 'theory' || !left.get(s.group_id)?.has(s.day));
+  }
   // Turns student_home() into the records the student page reads.
   function studentData(h) {
     const groups = h.groups || [], rows = key => h[key] || [];
     return {
       me: { id: h.student.id, name: h.student.name, login: h.student.login, phone: h.student.phone || '', branch: h.student.branch || '', manager: h.student.manager || null,
-        courses: groups.map(g => ({ id: g.id, name: g.course, group: g.name, teacher: g.teacher || '', starts: g.starts, ends: g.ends, practice: g.practice_hours })) },
+        courses: groups.map(g => ({ id: g.id, name: g.course, group: g.name, teacher: g.teacher || '', starts: g.starts, ends: g.ends, visits: g.visits || null, used: usedBy(rows('attendance'), g.id), practice: g.practice_hours })) },
       lessons: rows('lessons').map(lessonRow),
       progress: Object.fromEntries(Object.entries(h.progress || {}).map(([id, at]) => [id, { complete: true, completedAt: at }])),
-      schedule: rows('sessions').map(s => ({ courseId: s.group_id, date: s.day, time: s.time, end: s.end || '', kind: s.kind, title: s.title || '', location: s.location || '' })),
+      schedule: ahead(rows('sessions'), groups, rows('attendance')).map(s => ({ courseId: s.group_id, date: s.day, time: s.time, end: s.end || '', kind: s.kind, title: s.title || '', location: s.location || '' })),
       attendance: rows('attendance').map(a => ({ courseId: a.group_id, date: a.day, present: a.present })),
       practice: rows('practice').map(p => ({ courseId: p.group_id, date: p.day, hours: Number(p.hours) })),
       exams: rows('exams').map(e => ({ courseId: e.group_id, exam: e.exam, score: e.score, date: e.day })),
@@ -160,6 +172,9 @@
     requestLeave: (courseId, start, end, reason) => run(sb().rpc('student_request_leave', { p_group: courseId, p_start: start, p_end: end, p_reason: reason }))
   };
 
-  const api = { teacher, student, studentData, weekText, hours, media, fileUrl, fileProblem, run, pull, leadPayments, ACCEPT, METHODS };
+  // Classes without an end: how many times each student has come. The pages still open if this fails.
+  const visitsUsed = () => run(sb().rpc('class_visits')).then(rows => rows || []).catch(() => []);
+
+  const api = { visitsUsed, teacher, student, studentData, weekText, hours, media, fileUrl, fileProblem, run, pull, leadPayments, ACCEPT, METHODS };
   root.RISE_CLASSES = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

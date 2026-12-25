@@ -18,9 +18,10 @@ window.RISE_COURSES = {
   // The same courses in few words, for list rows: a whole set shows by its name.
   short: v => { const R = window.RISE_COURSES; let list = R.split(v); R.sets.forEach(x => { if (x.of.every(c => list.includes(c))) list = [`${x.name} (${x.of.length} сургалт)`, ...list.filter(c => !x.of.includes(c))]; }); return R.join(list); },
   // Class hours of every course (the branch's timetable, 2026-12-24): the class form offers them and other hours can still be
-  // typed. days: 0 = Sunday … 6 = Saturday; terms: how long the course runs, in days or months.
+  // typed. days: 0 = Sunday … 6 = Saturday; terms: how long the course runs, in days or months;
+  // visits: the class has no end, every student comes that many times (2026-12-25).
   hours: [
-    { of: ['Маникюр'], days: [1, 2, 3, 4, 5], at: ['09:00-11:00', '13:00-15:00', '16:00-18:00', '19:00-21:00'] },
+    { of: ['Маникюр'], days: [1, 2, 3, 4, 5], at: ['09:00-11:00', '13:00-15:00', '16:00-18:00', '19:00-21:00'], visits: [7, 14, 30] },
     { of: ['Сормуус'], days: [1, 2, 3, 4, 5], at: ['10:00-12:00', '12:00-14:00', '15:00-17:00', '18:00-20:00'] },
     { of: ['Нярав (танхим)', 'Нягтлан (танхим)'], days: [1, 2, 3], at: ['10:00-12:00', '13:00-15:00', '15:00-17:00'] },
     { of: ['Экскаватор оператор', 'Дамп оператор', 'Ковш оператор'], days: [4, 5, 6], at: ['09:00-11:00', '11:00-13:00', '14:00-16:00'] }, // theory
@@ -46,11 +47,11 @@ window.RISE_COURSES = {
     // someone entered later than they paid (an old student) joined on the day of the first payment
     const first = (s?.payments || []).map(p => p.paid_on + 'T12:00:00+08:00').sort()[0], joined = s?.created_at, earlier = first && joined && Date.parse(first) < Date.parse(joined) ? first : joined;
     const at = l?.enrolled_at || earlier || l?.created_at, name = clean(s?.name || l?.name) || 'Нэргүй';
-    const list = (s?.classes || []).map(c => ({ groupId: c.group_id, certificate: c.certificate || null, course: clean(c.course) || '—', registered: ymd(l?.enrolled_at || c.joined_at || at), ends: c.ends ? String(c.ends).replaceAll('-', '.') : '', group: clean(c.name) }))
+    const list = (s?.classes || []).map(c => ({ groupId: c.group_id, certificate: c.certificate || null, course: clean(c.course) || '—', registered: ymd(l?.enrolled_at || c.joined_at || at), ends: c.ends ? String(c.ends).replaceAll('-', '.') : '', visits: c.visits || null, used: c.used || 0, status: c.status, group: clean(c.name) }))
       .sort((a, b) => b.registered.localeCompare(a.registered));
     // two courses chosen at enrolment, no class yet: both are listed
     const chosen = s ? [] : clean(l.course).split(' + ').filter(Boolean);
-    if (chosen.length > 1) list.push(...chosen.map(course => ({ groupId: null, certificate: null, course, registered: ymd(at), ends: '', group: '' })));
+    if (chosen.length > 1) list.push(...chosen.map(course => ({ groupId: null, certificate: null, course, registered: ymd(at), ends: '', visits: null, used: 0, group: '' })));
     // a payment has a date, not a time: the time it was recorded is shown when that was the same day
     const ok = state => (state ?? 'approved') === 'approved';
     const row = p => ({ amount: Number(p.amount), method: p.method, recordedAt: ymd(p.created_at) === p.paid_on.replaceAll('-', '.') ? p.created_at : p.paid_on + 'T12:00:00+08:00', credit: p.credited_to });
@@ -67,13 +68,13 @@ window.RISE_COURSES = {
     const total = s ? Math.max(paid, (s.classes || []).filter(c => c.status !== 'left').reduce((n, c) => n + Number(c.fee || 0), 0))
       : Number(l.balance) > 0 || later.length ? paid + waiting + Number(l.balance || 0) : paid; // prepaid: what is still owed counts in the total
     return { id: l ? 'CRM-' + String(l.id).replace(/-/g, '').slice(0, 10).toUpperCase() : String(s.login).toUpperCase(), leadId: l?.id || null, name, initial: initial(name),
-      studentId: s?.id || null, groupId: list[0]?.groupId || null, certificate: list[0]?.certificate || null, course: list[0]?.course || clean(l?.course) || '—', registered: ymd(at), enrolledAt: at, ends: list[0]?.ends || '', total, paid, status: 'Суралцаж байгаа', group: list[0]?.group || '',
+      studentId: s?.id || null, groupId: list[0]?.groupId || null, certificate: list[0]?.certificate || null, course: list[0]?.course || clean(l?.course) || '—', registered: ymd(at), enrolledAt: at, ends: list[0]?.ends || '', visits: list[0]?.visits || null, used: list[0]?.used || 0, classStatus: list[0]?.status || '', total, paid, status: 'Суралцаж байгаа', group: list[0]?.group || '',
       phone: clean(s?.phone || l?.phone), rd: '', payments, waiting, ...(list.length > 1 ? { enrollments: list } : {}) };
   };
   // Everyone this account may see, one row per person: who is responsible, the branch and the mapped student.
-  const enrolments = ({ leads, registered, members, groups, payments, methods, certificates = [], leadPayments = [] }) => {
+  const enrolments = ({ leads, registered, members, groups, payments, methods, certificates = [], leadPayments = [], visits = [] }) => {
     const group = new Map(groups.map(g => [g.id, g])), byLead = new Map(), of = (rows, id) => rows.filter(r => r.student_id === id);
-    const full = registered.map(s => ({ ...s, classes: of(members, s.id).map(m => ({ ...group.get(m.group_id), group_id: m.group_id, certificate: certificates.find(c => c.group_id === m.group_id && c.student_id === s.id) || null, fee: m.fee, status: m.status, joined_at: m.joined_at })),
+    const full = registered.map(s => ({ ...s, classes: of(members, s.id).map(m => ({ ...group.get(m.group_id), group_id: m.group_id, certificate: certificates.find(c => c.group_id === m.group_id && c.student_id === s.id) || null, fee: m.fee, status: m.status, joined_at: m.joined_at, used: visits.find(v => v.group_id === m.group_id && v.student_id === s.id)?.used || 0 })),
       payments: of(payments, s.id).map(p => ({ ...p, method: methods[p.method] || methods.other })) }));
     full.forEach(s => { if (s.lead_id) byLead.set(s.lead_id, s); });
     const lead = new Map(leads.map(l => [l.id, l])), later = new Map();
@@ -84,15 +85,15 @@ window.RISE_COURSES = {
   };
   async function loadRows() {
     const { pull, METHODS } = RISE_CLASSES, sb = RISE.sb;
-    const [leads, registered, members, groups, payments, certificates, leadPayments] = await Promise.all([
+    const [leads, registered, members, groups, payments, certificates, leadPayments, visits] = await Promise.all([
       pull(() => sb.from('leads').select('*').eq('status', 'enrolled').order('enrolled_at', { ascending: false }).order('id')),
       pull(() => sb.from('students').select('id,lead_id,login,name,phone,branch_id,manager_id,created_at').order('id')),
       pull(() => sb.from('class_members').select('group_id,student_id,status,fee,joined_at').order('student_id').order('group_id')),
-      pull(() => sb.from('class_groups').select('id,name,course,ends').order('id')),
+      pull(() => sb.from('class_groups').select('id,name,course,ends,visits').order('id')),
       pull(() => sb.from('student_payments').select('*').order('paid_on').order('id')),
       pull(() => sb.from('certificate_orders').select('group_id,student_id,status,fee').order('student_id').order('group_id')),
-      RISE_CLASSES.leadPayments()]);
-    return enrolments({ leads, registered, members, groups, payments, certificates, leadPayments, methods: METHODS });
+      RISE_CLASSES.leadPayments(), RISE_CLASSES.visitsUsed()]);
+    return enrolments({ leads, registered, members, groups, payments, certificates, leadPayments, visits, methods: METHODS });
   }
   // Leaders also get their team: active lower positions of their branch (the general director: everyone) with each
   // person's enrolments. manager-team-demo.js hands it to Манай баг, Зорилго, Сурагчид and Багийн амжилт.

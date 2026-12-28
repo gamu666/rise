@@ -66,8 +66,9 @@
  const KIND={theory:['Онол','is-theory'],practice:['Дадлага','is-practice'],exam:['Шалгалт','is-exam']};
  const kindOf=s=>KIND[s.kind]||['Хичээл','is-theory'];
  // Course day N of M from the group's start and end dates.
- function courseDay(c){const start=M.date(c?.starts),end=M.date(c?.ends);if(!start||!end)return null;const total=Math.round((utc(end)-utc(start))/86400000)+1,day=Math.min(total,Math.max(0,Math.round((utc(today())-utc(start))/86400000)+1));return {day,total,start,end};}
- const dayLabel=d=>!d?'':d.day<1?monthDay(d.start)+'-нд эхэлнэ':d.day+' / '+d.total+' дахь өдөр';
+ // A class without an end counts this student's own visits instead.
+ function courseDay(c){if(c?.visits)return {day:Math.min(c.used,c.visits),total:c.visits,visits:true};const start=M.date(c?.starts),end=M.date(c?.ends);if(!start||!end)return null;const total=Math.round((utc(end)-utc(start))/86400000)+1,day=Math.min(total,Math.max(0,Math.round((utc(today())-utc(start))/86400000)+1));return {day,total,start,end};}
+ const dayLabel=d=>!d?'':d.visits?d.day+' / '+d.total+' оролт':d.day<1?monthDay(d.start)+'-нд эхэлнэ':d.day+' / '+d.total+' дахь өдөр';
 
  const page=$('#student-content'),dialog=$('#student-dialog'),titleNode=$('#student-title'),subNode=$('#student-date'),backNode=$('#student-back');
  let view='home',chosen=null,filter='all',query='',toastTimer,cleanup=[];
@@ -111,10 +112,10 @@
  }
  // Course path: theory -> safety test -> practice on the machine -> final exam -> certificate.
  function journeyCard(c,wide){
-  const d=courseDay(c),j=M.journey({day:today(),sessions:schedule().filter(s=>s.courseId===c.id),safety:examScore(c,'safety'),final:examScore(c,'final'),hours:practiceDone(c),required:c.practice||0,pass:C.PASS_SCORE});
+  const d=courseDay(c),j=M.journey({day:today(),visits:c.visits?{used:c.used,total:c.visits}:null,sessions:schedule().filter(s=>s.courseId===c.id),safety:examScore(c,'safety'),final:examScore(c,'final'),hours:practiceDone(c),required:c.practice||0,pass:C.PASS_SCORE});
   const TITLE={theory:'Онол',safety:'Аюулгүй ажиллагааны шалгалт',practice:'Машин дээрх дадлага',final:'Төгсөлтийн шалгалт'};
-  const copy=s=>s.id==='theory'?(s.total?s.count+' / '+s.total+' хичээл явагдсан':'Хуваарь хараахан гараагүй'):s.id==='practice'?(s.total?s.count+' / '+s.total+' цаг':s.count?s.count+' цаг':'Багштай хамт бодит машин дээр'):s.score===null?C.PASS_SCORE+' оноо ба түүнээс дээш тэнцэнэ':s.score+' оноо · '+(s.done?'Тэнцсэн':'Тэнцээгүй — дахин шалгуулна');
-  const steps=j.steps.map(s=>'<li class="'+(s.done?'is-done':s.now?'is-now':'')+'"><span class="student-step">'+(s.done?icon('check'):'')+'</span><span><strong>'+TITLE[s.id]+(s.now&&(!d||d.day>0)?' <em>Одоо</em>':'')+'</strong><small>'+esc(copy(s))+'</small></span></li>').join('')
+  const copy=s=>s.id==='theory'?(c.visits?s.count+' / '+s.total+' оролт':s.total?s.count+' / '+s.total+' хичээл явагдсан':'Хуваарь хараахан гараагүй'):s.id==='practice'?(s.total?s.count+' / '+s.total+' цаг':s.count?s.count+' цаг':'Багштай хамт бодит машин дээр'):s.score===null?C.PASS_SCORE+' оноо ба түүнээс дээш тэнцэнэ':s.score+' оноо · '+(s.done?'Тэнцсэн':'Тэнцээгүй — дахин шалгуулна');
+  const steps=j.steps.map(s=>'<li class="'+(s.done?'is-done':s.now?'is-now':'')+'"><span class="student-step">'+(s.done?icon('check'):'')+'</span><span><strong>'+TITLE[s.id]+(s.now&&(!d||d.visits||d.day>0)?' <em>Одоо</em>':'')+'</strong><small>'+esc(copy(s))+'</small></span></li>').join('')
    +'<li class="'+(certEligible(c)?'is-now':'')+'"><span class="student-step">'+icon('cap')+'</span><span><strong>Сертификат</strong><small>'+(certEligible(c)?'Төгсөлтийн шалгалтад тэнцсэн':'Төгсөлтийн шалгалтад тэнцсэний дараа')+'</small>'+(certEligible(c)?'<button class="student-text-link" data-nav="certificates">Сертификат'+icon('chevron')+'</button>':'')+'</span></li>';
   return '<section class="student-card student-journey'+(wide?' is-wide':'')+'"><header class="student-card-head"><h2>Сургалтын явц</h2><span>'+esc(dayLabel(d))+'</span></header>'+(d?meter(Math.round(d.day/d.total*100),'Сургалтын хугацааны явц'):'')+'<ol>'+steps+'</ol></section>';
  }
@@ -140,7 +141,7 @@
   if(data.notices.length)out.push({id:'news',label:'Ангийн зар',icon:'bell',stamp:data.notices[0].createdAt,cards:data.notices.slice(0,5).map(n=>({kicker:(n.by||'Багш')+' · '+relative(shortDate(n.createdAt).replace(/\./g,'-')),text:n.text}))});
   if(soon.length)out.push({id:'class',label:soon[0].day===now?'Өнөөдөр':'Дараагийн',icon:'calendar',stamp:soon.map(s=>s.day+s.time).join(),cards:soon.map(s=>({kicker:relative(s.day)+' · '+WEEKDAYS[utc(s.day).getUTCDay()]+' '+window.RISE_CLASSES.hours(s.time,s.end),text:s.title||courseName(s.courseId),sub:[kindOf(s)[0],s.location].filter(Boolean).join(' · ')}))});
   if(f&&f.due>0)out.push({id:'pay',label:'Төлбөр',icon:'wallet',stamp:String(f.due)+f.dueDate,cards:[{kicker:'Төлбөрийн үлдэгдэл',text:money(f.due),sub:f.dueDate?longDate(f.dueDate)+' хүртэл · '+relative(f.dueDate).toLowerCase():'',action:['payments','Дэлгэрэнгүй']}]});
-  if(d)out.push({id:'path',label:'Миний явц',icon:'cap',stamp:String(d.day),cards:[{kicker:courses[0].name,text:'Сургалтын '+d.day+'-р өдөр',sub:d.total+' өдрөөс '+d.day+' өнгөрлөө',meter:Math.round(d.day/d.total*100),action:['courses','Хичээл үзэх']}]});
+  if(d)out.push({id:'path',label:'Миний явц',icon:'cap',stamp:String(d.day),cards:[{kicker:courses[0].name,text:d.visits?d.day+' / '+d.total+' оролт':'Сургалтын '+d.day+'-р өдөр',sub:d.visits?(d.total-d.day)+' оролт үлдсэн':d.total+' өдрөөс '+d.day+' өнгөрлөө',meter:Math.round(d.day/d.total*100),action:['courses','Хичээл үзэх']}]});
   return out;
  }
  function storySeen(){try{return JSON.parse(localStorage.getItem(STORY_SEEN+':'+me.id)||'{}');}catch{return {};}}
@@ -221,7 +222,7 @@
   backNode.hidden=!(course&&chosen&&courses.length>1);
   titleNode.textContent=course?course.name:view==='home'?'Сайн уу, '+firstName()+'!':items.find(n=>n[0]===view)?.[3]||'Миний сургалт';
   const d=courseDay(courses[0]);
-  subNode.textContent=course?course.group+(courseDay(course)?' · '+dayLabel(courseDay(course)):''):view==='home'?longDate(today())+(d&&d.day>0?' · Сургалтын '+d.day+'-р өдөр':''):'';subNode.hidden=!subNode.textContent;
+  subNode.textContent=course?course.group+(courseDay(course)?' · '+dayLabel(courseDay(course)):''):view==='home'?longDate(today())+(d&&d.visits?' · '+dayLabel(d):d&&d.day>0?' · Сургалтын '+d.day+'-р өдөр':''):'';subNode.hidden=!subNode.textContent;
   page.className='is-'+view;page.innerHTML=views[view]();$('#student-notices').classList.toggle('has-new',unread());
   const search=$('#student-search');if(search)search.oninput=()=>{query=search.value;$('#student-course-results').innerHTML=courseResults();};
  }

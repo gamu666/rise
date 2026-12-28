@@ -299,6 +299,38 @@ begin
   perform public.qa_try(m2, 'colleague cannot remove it', false, format('delete from public.staff_files where path = %L', m1 || '/b.pdf'));
   perform public.qa_try(a1, 'the leader can', true, format('delete from public.staff_files where path = %L', m1 || '/b.pdf'));
 
+  -- a class without an end, counted in visits (2026-12-25-class-visits.sql)
+  perform public.qa_as(a1);
+  gt := (public.save_class_group(null, 'QA Маникюр 09 цаг 14 хоног', 'Маникюр', 1::smallint, t1, p_week_days => '{0,1,2,3,4,5,6}', p_start_time => '09:00', p_end_time => '11:00', p_room => '204', p_visits => 14::smallint)).id;
+  insert into qa (check_name, ok, info) select 'no dates needed, ten weeks of lessons ahead', count(*) = 71 and min(day) = ub and max(day) = ub + 70, count(*)::text from public.class_sessions where group_id = gt;
+  perform public.qa_try(a1, 'a timetable needs dates or visits', false, 'select public.save_class_group(null, ''X'', ''Y'', 1::smallint, null, p_week_days => ''{1}'', p_start_time => ''10:00'', p_end_time => ''12:00'')');
+  perform public.qa_try(a1, 'too many visits refused', false, 'select public.save_class_group(null, ''X'', ''Y'', 1::smallint, null, p_visits => 201::smallint)');
+  perform public.save_class_group(gt, 'QA нэр', 'Маникюр', 1::smallint, t1);
+  insert into qa (check_name, ok) select 'visits left out stay', visits = 14 and ends is null from public.class_groups where id = gt;
+  -- a lesson taken off stays off, both when the hours change and when the next days are written
+  perform public.qa_as(t1); delete from public.class_sessions where group_id = gt and day = ub + 5;
+  reset role; update public.class_groups set lessons_to = ub + 60 where id = gt; delete from public.class_sessions where group_id = gt and day > ub + 60;
+  perform private.extend_class_sessions(); perform private.extend_class_sessions();
+  insert into qa (check_name, ok, info) select 'the nightly run adds the next days once', count(*) = 70 and max(day) = ub + 70 and count(*) filter (where day = ub + 5) = 0, count(*)::text from public.class_sessions where group_id = gt;
+  perform public.qa_as(a1);
+  perform public.save_class_group(gt, 'QA нэр', 'Маникюр', 1::smallint, t1, p_week_days => '{0,1,2,3,4,5,6}', p_start_time => '13:00', p_end_time => '15:00', p_visits => 7::smallint);
+  insert into qa (check_name, ok, info) select 'new hours: every coming lesson moves, the taken off one stays off', count(*) = 70 and bool_and(start_time = '13:00') and count(*) filter (where day = ub + 5) = 0, count(*)::text from public.class_sessions where group_id = gt;
+  perform public.save_class_member(gt, s1, 0, null, 'active');
+  perform public.qa_as(t1); insert into public.class_attendance (group_id, student_id, day, present) values (gt, s1, ub - 1, true), (gt, s1, ub, true), (gt, s1, ub - 2, false);
+  insert into qa (check_name, ok) select 'the teacher sees the visits', used = 2 from public.class_visits() where group_id = gt and student_id = s1;
+  perform public.qa_as(m1); insert into qa (check_name, ok) select 'and the own manager', used = 2 from public.class_visits() where group_id = gt and student_id = s1;
+  perform public.qa_try(m2, 'another manager does not', false, format('select 1 from public.class_visits() where student_id = %L', s1));
+  perform public.qa_try(u1, 'nor a student', false, 'select 1 from public.class_visits()');
+  perform public.qa_try(a1, 'nobody runs the nightly job by hand', false, 'select private.extend_class_sessions()');
+  perform public.qa_as(u1); insert into qa (check_name, ok) select 'the student page gets the number', exists (select 1 from jsonb_array_elements(public.student_home() -> 'groups') x where x ->> 'id' = gt::text and (x ->> 'visits')::int = 7);
+  insert into qa (check_name, ok) select 'and no lessons from before the student joined', not exists (select 1 from jsonb_array_elements(public.student_home() -> 'sessions') x where x ->> 'group_id' = gt::text and (x ->> 'day')::date < ub);
+  perform public.qa_as(a1);
+  perform public.save_class_group(gt, 'QA нэр', 'Маникюр', 1::smallint, t1, ub, ub + 6, p_week_days => '{0,1,2,3,4,5,6}', p_start_time => '13:00', p_end_time => '15:00', p_visits => 0::smallint);
+  insert into qa (check_name, ok, info) select 'back to dates', c.visits is null and c.lessons_to is null and (select count(*) = 6 from public.class_sessions where group_id = gt), (select count(*)::text from public.class_sessions where group_id = gt) from public.class_groups c where c.id = gt;
+  perform public.save_class_group(gt, 'QA нэр', 'Маникюр', 1::smallint, t1, p_active => false, p_visits => 7::smallint);
+  insert into qa (check_name, ok) select 'a closed class has no lessons ahead', count(*) = 0 from public.class_sessions where group_id = gt and day > ub;
+  perform public.save_class_member(gt, s1, 0, null, 'left');
+
   -- leaving and closing
   perform public.qa_as(m1); perform public.save_class_member(g, s1, 850000, null, 'left');
   perform public.qa_as(u1); insert into qa (check_name, ok) values ('left group disappears for the student', jsonb_array_length(public.student_home() -> 'groups') = 0);

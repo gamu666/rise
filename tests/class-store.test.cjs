@@ -29,7 +29,20 @@ const js=read('manager-classes.js'),line=js.split('\n').find(l=>l.startsWith('  
 assert.equal(endOf('2026-12-28',{days:14}),'2027-01-10');assert.equal(endOf('2026-12-29',{days:21}),'2027-01-18');assert.equal(endOf('2026-12-28',{months:1}),'2027-01-27');assert.equal(endOf('2027-01-31',{months:1}),'2027-02-27','a short month');
 const sql=read('supabase/schema.sql'),mig=read('supabase/migrations/2026-12-24-class-timetable.sql');
 for(const text of [sql,mig]){assert(/p_co_teachers uuid\[\] default null, p_week_days smallint\[\] default null/.test(text));assert.equal((text.match(/me\.id = any \(c\.co_teachers\)/g)||[]).length,3,'every teacher of the class has the same rights');}
-const body=t=>t.slice(t.indexOf('create or replace function private.fill_class_sessions'),t.indexOf('  perform private.fill_class_sessions(old, r);'));assert.equal(body(sql),body(mig),'schema.sql and the migration are the same');}
+const body=t=>t.slice(t.indexOf('create or replace function private.fill_class_sessions'),t.indexOf('  perform private.fill_class_sessions(old, r);'));assert.equal(body(sql),body(read('supabase/migrations/2026-12-25-class-visits.sql')),'schema.sql and the newest migration are the same');
+// A class without an end (2026-12-25): the length is a number of visits, counted from each student's own attendance.
+assert.deepEqual(R.hoursOf('Маникюр').visits,[7,14,30]);for(const h of R.hours)assert(!(h.visits&&h.terms),'a course is counted one way');
+const day=n=>new Date(Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ulaanbaatar'}).format(new Date()))+n*864e5).toISOString().slice(0,10),ses=(g,n,kind='theory')=>({group_id:g,day:day(n),time:'09:00',kind});
+const home=marks=>C.studentData({student:{id:'s',name:'Нэр',login:'st1'},groups:[{id:'v',name:'Маникюр 09 цаг 7 хоног',course:'Маникюр',visits:7,fee:0},{id:'g',name:'A',course:'Ковш',ends:day(30),fee:0}],
+ sessions:[...Array.from({length:40},(_,i)=>ses('v',i-4)),ses('v',35,'exam'),...Array.from({length:20},(_,i)=>ses('g',i))],attendance:marks.map(([n,present])=>({group_id:'v',day:day(n),present}))});
+const ahead=h=>h.schedule.filter(x=>x.courseId==='v'&&x.kind==='theory'&&x.date>=day(0)).length;
+assert.equal(ahead(home([])),7);assert.equal(ahead(home([[-2,true],[-1,false]])),6,'a missed day is not used up');assert.equal(ahead(home([[-1,true],[0,true]])),6,'five to go and today');
+assert.equal(home([[-2,true],[-1,false]]).me.courses[0].used,1);assert.equal(home([]).schedule.filter(x=>x.courseId==='g').length,20,'classes with dates are not cut');assert.equal(home([]).schedule.filter(x=>x.kind==='exam').length,1);
+assert.equal(ahead(home(Array.from({length:7},(_,i)=>[-1-i,true]))),0);
+const mgr=read('manager.js').split('\n'),fn=x=>mgr.find(l=>l.startsWith('function '+x)),state=new Function(fn('learningState(')+';return learningState')(),soon=new Function('thisMonth',fn('finishingSoon(')+';return finishingSoon')(()=>'2026-12');
+const st=(used,paid=1)=>state({registered:'2026.12.01',ends:'',visits:14,used,total:1,paid});assert.equal(st(7).progress,.5);assert.equal(st(7).label,'Суралцаж байгаа');assert.equal(st(14).label,'Төгссөн');assert.equal(st(15,0).label,'Төлбөр дутуу');
+assert(soon({visits:14,used:11,ends:''}));assert(!soon({visits:14,used:3,ends:''}));assert(!soon({visits:null,ends:''}));
+const J=require('../student-model.js').journey;assert.deepEqual(J({day:day(0),visits:{used:7,total:7}}).steps[0],{id:'theory',done:true,count:7,total:7,now:false});}
 // More than 1000 rows are read in pages; refusals become readable text.
 (async()=>{
  const all=Array.from({length:2100},(_,i)=>i);assert.equal((await C.pull(()=>({range:async(a,z)=>({data:all.slice(a,z+1),error:null})}))).length,2100);

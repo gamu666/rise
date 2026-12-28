@@ -544,6 +544,13 @@ html:not(#_#_#_#_#_) body .class-days{display:grid!important;grid-template-colum
 html:not(#_#_#_#_#_) body .class-hours{display:grid!important;gap:8px!important}html:not(#_#_#_#_#_) body .class-hours[hidden]{display:none!important}
 html:not(#_#_#_#_#_) body .class-hours>p{margin:0!important;font-size:14px!important;line-height:20px!important;color:var(--lk-mute)!important}
 html:not(#_#_#_#_#_) body .class-hours>div{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))!important;gap:8px!important}
+/* 2026-12-25: the length of a class, counted in visits or by dates */
+html:not(#_#_#_#_#_) body .class-length{display:grid!important;gap:16px!important}html:not(#_#_#_#_#_) body .class-length[hidden]{display:none!important}
+html:not(#_#_#_#_#_) body .class-hours>div[data-length]{grid-template-columns:1fr 1fr!important}
+html:not(#_#_#_#_#_) body .class-hours[data-counts]>div{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))!important}
+html:not(#_#_#_#_#_) body .class-visits{display:block!important;margin-top:4px!important;font-size:13px!important;line-height:18px!important;font-weight:500!important;color:var(--lk-mute)!important;white-space:nowrap!important}
+html:not(#_#_#_#_#_) body .class-length>.crm-dialog-meta{margin:0!important}
+html:not(#_#_#_#_#_) body.teacher-page .teacher-roll strong>.teacher-sub{display:block!important;font-weight:400!important}
 html:not(#_#_#_#_#_) body .class-hours[data-terms]>div{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
 html:not(#_#_#_#_#_) body dialog :is(.class-days,.class-hours) button{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0 6px!important;border:1px solid var(--lk-line)!important;border-radius:12px!important;background:#fff!important;color:var(--lk-ink)!important;font-family:inherit!important;font-size:14px!important;line-height:20px!important;font-weight:500!important;font-variant-numeric:tabular-nums;white-space:nowrap!important;box-shadow:none!important;cursor:pointer!important}
 html:not(#_#_#_#_#_) body dialog :is(.class-days,.class-hours) button[aria-pressed=true]{background:var(--lk-navy)!important;border-color:var(--lk-navy)!important;color:#fff!important;font-weight:600!important}

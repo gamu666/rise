@@ -1,0 +1,872 @@
+/* The phone apps' look, light and dark (chosen by the owner 2026-12-28/29; see app-look.js). Loaded last on every page.
+   One violet card with the page's main figure, calm white (dark: dark grey) lists below, a floating bar at the bottom.
+   Everything sits in one cascade layer: an !important rule in a layer wins over every !important rule outside it, so these
+   rules beat rise-look.css and phone-design.css without long selectors. Phones too old for layers keep the earlier look.
+   Nothing applies without html.app, which app-look.js sets at phone width only. New rules go inside the layer with !important.
+   Sizes: edge 16, main figure 34, page title 28, card title 17, row name 16, second line 14, tab label 12, buttons 44. */
+@font-face{font-family:Onest;src:url(assets/app/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+/* Onest has no ₮. Its own glyph files carry the owner's choice: a small light sign after a gap, smaller still beside the main figure. */
+@font-face{font-family:"Rise Tugrik";src:url(assets/app/tugrik.woff2) format("woff2");font-weight:100 900;unicode-range:U+20AE}
+@font-face{font-family:"Rise Tugrik Large";src:url(assets/app/tugrik-large.woff2) format("woff2");font-weight:100 900;unicode-range:U+20AE}
+
+@layer app {
+ html.app{
+  --a-bg:#f1f1f6!important;--a-card:#fff!important;--a-ink:#14141f!important;--a-mute:#62626f!important;--a-line:#e9e9ef!important;--a-soft:#f1f1f5!important;
+  --a-hero:#5646ee!important;--a-chip:#2f2396!important;--a-acc:#5646ee!important;--a-tint:#eceafd!important;--a-good:#0f7a45!important;--a-goodbg:#e8f6ee!important;
+  --a-warn:#b3185a!important;--a-warnbg:#fdecf3!important;--a-tab:#ffffffee!important;--a-on:#e6e6ee!important;--a-btn:#14141f!important;--a-btnink:#fff!important;--a-sh:0 6px 18px #14141f14!important;--a-dot:#c4246f!important;
+  --a-edge:16px!important;--a-safe-t:env(safe-area-inset-top,0px)!important;--a-safe-b:env(safe-area-inset-bottom,0px)!important;--a-tabs:calc(62px + max(14px,var(--a-safe-b)))!important;
+  --a-font:"Rise Tugrik",Onest,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
+  background:var(--a-bg)!important}
+ html.app.app-dark{
+  --a-bg:#0e0e13!important;--a-card:#1b1b22!important;--a-ink:#f4f4f7!important;--a-mute:#a3a3b0!important;--a-line:#2b2b34!important;--a-soft:#26262f!important;
+  --a-acc:#a99fff!important;--a-tint:#2a2650!important;--a-good:#56d391!important;--a-goodbg:#16291f!important;
+  --a-warn:#ff8dbb!important;--a-warnbg:#3a1a2a!important;--a-tab:#23232cf0!important;--a-on:#3a3a47!important;--a-btn:#f4f4f7!important;--a-btnink:#14141f!important;--a-sh:0 6px 18px #0006!important}
+ @media (max-width:385px){html.app{--a-edge:12px!important}}
+ /* the older sheets draw with these names */
+ html.app,html.app body,html.app body.has-phone-bar{
+  --lk-page:var(--a-bg)!important;--lk-sheet:var(--a-bg)!important;--lk-fill:var(--a-soft)!important;--lk-line:var(--a-line)!important;--lk-soft:var(--a-line)!important;--lk-ink:var(--a-ink)!important;--lk-mute:var(--a-mute)!important;--lk-acc:var(--a-acc)!important;
+  --ph-edge:var(--a-edge)!important;--ph-ink:var(--a-ink)!important;--ph-ink2:var(--a-mute)!important;--ph-ink3:var(--a-mute)!important;--ph-line:var(--a-line)!important;--ph-fill:var(--a-soft)!important;--ph-bg:var(--a-bg)!important;--ph-page:var(--a-bg)!important;--ph-field:var(--a-line)!important;--ph-blue:var(--a-hero)!important;--ph-red:var(--a-warn)!important;
+  --ph-top:66px!important;--ph-tab:76px!important}
+ html.app.app-dark,html.app.app-dark body{--lk-navy:#34343f!important;--lk-navy-2:#4a4a58!important;--lk-on-navy:#b9b9c6!important}
+
+ html.app body{background:var(--a-bg)!important;color:var(--a-ink)!important;-webkit-font-smoothing:antialiased}
+ html.app body,html.app body :is(*,::before,::after,::placeholder){font-family:var(--a-font)!important}
+ html.app body *{-webkit-tap-highlight-color:transparent}
+ html.app .app-i{display:block!important;flex:none!important;fill:currentColor!important;stroke:none!important}
+ html.app .app-warn{color:var(--a-warn)!important;font-style:normal!important}
+ html.app .app-acc{color:var(--a-acc)!important;font-weight:600!important}
+
+ /* ───── the violet card ───── */
+ html.app .lk-sum:has(+.lk-phone){display:none!important}
+ html.app .lk-phone{display:block!important;margin:0 0 14px!important;padding:0!important}
+ html.app .app-hero{display:block!important;box-sizing:border-box!important;margin:0!important;padding:14px 16px 12px!important;border:0!important;border-radius:22px!important;background:var(--a-hero)!important;color:#fff!important;box-shadow:var(--a-sh)!important;text-align:left!important}
+ html.app .app-hero-main{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;height:40px!important}
+ html.app .app-hero-main>img{height:32px!important;width:auto!important;flex:none!important;filter:brightness(0) invert(1)!important}
+ html.app .app-hero-main>h2{margin:0!important;min-width:0!important;font-size:20px!important;line-height:26px!important;font-weight:600!important;letter-spacing:-.02em!important;color:#fff!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ html.app .app-hero-main>strong{flex:none!important;font-family:"Rise Tugrik Large",Onest,sans-serif!important;font-size:34px!important;line-height:40px!important;font-weight:600!important;letter-spacing:-.025em!important;color:#fff!important;white-space:nowrap!important;font-variant-numeric:normal!important}
+ html.app .app-hero-main>strong *{font-family:inherit!important;color:inherit!important}
+ html.app .app-hero-main>strong small{font-size:21px!important;letter-spacing:-.01em!important;font-weight:600!important;margin-left:1px!important}
+ html.app .app-hero-main>strong.is-long{font-size:30px!important}
+ html.app .app-hero-sub{display:flex!important;justify-content:space-between!important;gap:12px!important;margin:2px 0 0!important;font-size:14px!important;line-height:18px!important;color:#e6e3ff!important}
+ html.app .app-hero-sub>span{color:inherit!important;font-size:14px!important;line-height:18px!important;white-space:nowrap!important}
+ html.app .app-hero-sub>span:first-child{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ html.app .app-chips{display:flex!important;gap:8px!important;margin:18px 0 0!important}
+ html.app .app-chip{position:relative!important;display:flex!important;align-items:center!important;gap:7px!important;flex:none!important;width:auto!important;min-width:0!important;height:36px!important;min-height:36px!important;margin:0!important;padding:0 14px 0 11px!important;border:0!important;border-radius:18px!important;background:var(--a-chip)!important;color:#fff!important;font-size:15px!important;line-height:20px!important;font-weight:600!important;letter-spacing:-.01em!important;white-space:nowrap!important;box-shadow:none!important}
+ html.app .app-chip span{color:inherit!important;font:inherit!important}
+ html.app .app-chip::after{content:""!important;position:absolute!important;inset:-4px 0!important}
+ html.app .app-chip.is-round{margin-left:auto!important;width:36px!important;padding:0!important;justify-content:center!important}
+
+ /* ───── the list card ───── */
+ html.app .app-card{display:block!important;box-sizing:border-box!important;margin:0 0 14px!important;padding:4px 8px 8px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;box-shadow:none!important}
+ html.app .app-card>header{display:flex!important;align-items:center!important;justify-content:space-between!important;height:46px!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;background:none!important;color:var(--a-acc)!important}
+ html.app .app-card>header h2{margin:0!important;font-size:17px!important;line-height:22px!important;font-weight:600!important;letter-spacing:-.015em!important;color:var(--a-ink)!important}
+ html.app .app-card>header button{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;margin:0 -10px 0 0!important;padding:0!important;border:0!important;background:none!important;color:var(--a-acc)!important}
+ html.app .app-row{position:relative!important;display:flex!important;align-items:center!important;gap:12px!important;box-sizing:border-box!important;width:100%!important;height:63px!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--a-ink)!important;text-align:left!important;font-weight:400!important}
+ html.app .app-row+.app-row::before{content:""!important;position:absolute!important;left:8px!important;right:8px!important;top:0!important;height:1px!important;background:var(--a-line)!important}
+ html.app .app-row:is(.is-now,.is-in){height:56px!important;border-radius:14px!important;margin:0 0 7px!important;background:var(--a-soft)!important}
+ html.app .app-row.is-in{background:var(--a-goodbg)!important}
+ html.app .app-row:is(.is-now,.is-in)::before,html.app .app-row:is(.is-now,.is-in)+.app-row::before{display:none!important}
+ html.app .app-thumb{display:grid!important;place-items:center!important;flex:none!important;width:36px!important;height:36px!important;border-radius:10px!important;background-size:cover!important;background-position:center!important;overflow:hidden!important}
+ html.app :is(.app-tile,.app-face){background-color:var(--a-tint)!important;color:var(--a-acc)!important;font-size:15px!important;font-weight:600!important}
+ html.app .app-stack{display:flex!important;flex:none!important}
+ html.app .app-stack .app-thumb+.app-thumb{margin-left:-20px!important;box-shadow:0 0 0 2px var(--a-soft)!important}
+ html.app .app-row-copy{display:block!important;flex:1!important;min-width:0!important}
+ html.app .app-row-copy>:is(b,span){display:block!important;margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ html.app .app-row-copy>b{font-size:16px!important;line-height:21px!important;font-weight:500!important;letter-spacing:-.01em!important;color:var(--a-ink)!important}
+ html.app .app-row:is(.is-now,.is-in) .app-row-copy>b{font-weight:600!important}
+ html.app .app-row-copy>span{font-size:14px!important;line-height:18px!important;font-weight:400!important;color:var(--a-mute)!important}
+ html.app .app-row-copy .app-warn{font-weight:500!important}
+ html.app .app-row-end{flex:none!important;text-align:right!important;font-size:16px!important;line-height:21px!important;font-weight:600!important;letter-spacing:-.01em!important;color:var(--a-ink)!important;white-space:nowrap!important}
+ html.app .app-row-end>*{color:inherit}
+ html.app .app-row-end>b{display:block!important;font-weight:600!important;font-size:16px!important}
+ html.app .app-row-end>small{display:block!important;font-size:14px!important;line-height:18px!important;font-weight:500!important;color:var(--a-mute)!important}
+ html.app .app-row-end>small.app-warn{color:var(--a-warn)!important}html.app .app-row-end>small.app-acc{color:var(--a-acc)!important;font-weight:600!important}
+ html.app .app-row-end .app-in{color:var(--a-good)!important}
+ html.app .app-row-end .app-i{color:var(--a-acc)!important}
+ html.app .app-quiet{margin:0!important;padding:10px 8px 16px!important;font-size:15px!important;line-height:20px!important;color:var(--a-mute)!important}
+ @media (max-width:365px){html.app .app-row{padding:0 6px!important;gap:9px!important}html.app .app-row-copy>b,html.app .app-row-end,html.app .app-row-end>b{font-size:15px!important}html.app .app-row-copy>span,html.app .app-row-end>small{font-size:13px!important}
+  html.app .app-chip{padding:0 11px 0 9px!important;gap:5px!important;font-size:14px!important}html.app .app-chips{gap:6px!important}html.app .app-hero-main>strong.is-long{font-size:27px!important}}
+
+ /* ───── a sheet of choices ───── */
+ html.app dialog.app-sheet{position:fixed!important;inset:auto 0 0!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;max-height:86dvh!important;margin:0!important;padding:8px 12px calc(16px + var(--a-safe-b))!important;border:0!important;border-radius:28px 28px 0 0!important;background:var(--a-card)!important;color:var(--a-ink)!important;overflow-y:auto!important}
+ html.app dialog.app-sheet>header{display:flex!important;align-items:center!important;justify-content:space-between!important;height:52px!important;padding:0 0 0 8px!important}
+ html.app dialog.app-sheet h2{margin:0!important;font-size:20px!important;line-height:26px!important;font-weight:600!important;letter-spacing:-.02em!important;color:var(--a-ink)!important}
+ html.app :is(.app-close,.phone-sheet .phone-close){display:grid!important;place-items:center!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border:0!important;border-radius:22px!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app dialog::backdrop{background:#0e0e1399!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ html.app .app-modes{display:flex!important;gap:4px!important;margin:14px 0!important;padding:4px!important;border-radius:24px!important;background:var(--a-card)!important}
+ html.app .app-modes button{flex:1!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;height:44px!important;min-width:0!important;padding:0 4px!important;border:0!important;border-radius:20px!important;background:none!important;color:var(--a-mute)!important;font-size:15px!important;line-height:20px!important;font-weight:500!important}
+ html.app .app-modes button[aria-pressed=true]{background:var(--a-on)!important;color:var(--a-acc)!important;font-weight:600!important}
+ html.app .app-modes button span{color:inherit!important;font:inherit!important}
+
+ /* ───── top row ───── */
+ html.app body .phone-top{position:sticky!important;top:0!important;z-index:60!important;display:flex!important;align-items:center!important;gap:10px!important;box-sizing:border-box!important;height:calc(66px + var(--a-safe-t))!important;margin:0!important;padding:calc(8px + var(--a-safe-t)) var(--a-edge) 14px!important;border:0!important;background:var(--a-bg)!important;box-shadow:none!important}
+ html.app .phone-top h1{flex:1!important;min-width:0!important;margin:0!important;font-size:28px!important;line-height:34px!important;font-weight:600!important;letter-spacing:-.03em!important;color:var(--a-ink)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ html.app .phone-top .phone-round~h1{font-size:20px!important;line-height:26px!important;letter-spacing:-.02em!important}
+ html.app .phone-top button{position:relative!important;display:grid!important;place-items:center!important;flex:none!important;width:44px!important;height:44px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:22px!important;background:none!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app .phone-top .phone-me{border:3px solid var(--a-card)!important;background:var(--a-card)!important;overflow:hidden!important}
+ html.app .phone-top .phone-me img{display:block!important;width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}
+ html.app .phone-top .phone-pill{display:flex!important;align-items:center!important;gap:7px!important;width:auto!important;flex:0 1 auto!important;padding:0 15px!important;background:var(--a-card)!important;font-size:15px!important;line-height:20px!important;font-weight:600!important;letter-spacing:-.01em!important;white-space:nowrap!important}
+ html.app .phone-top .phone-pill::before{content:""!important;width:8px!important;height:8px!important;border-radius:4px!important;background:var(--a-warn)!important}
+ html.app .phone-top .phone-pill[data-state=""]::before{display:none!important}
+ html.app .phone-top .phone-pill[data-state=in]::before{background:var(--a-good)!important}html.app .phone-top .phone-pill[data-state=out]::before{background:var(--a-mute)!important}
+ html.app .phone-top .phone-group{display:flex!important;flex:none!important;margin:0 0 0 auto!important;height:44px!important;padding:0 4px!important;border-radius:22px!important;background:var(--a-card)!important}
+ html.app .phone-top .phone-group:empty{display:none!important}
+ html.app .phone-top .phone-group:has(>:only-child){padding:0!important}
+ html.app .phone-top .phone-group [aria-expanded=true]{color:var(--a-acc)!important}
+ html.app .phone-top .phone-round{background:var(--a-card)!important}
+ html.app .phone-top .phone-plus{background:var(--a-btn)!important;color:var(--a-btnink)!important}
+ html.app body :is(.phone-top,.phone-bar,.phone-sheet) .phone-count{position:absolute!important;top:3px!important;right:2px!important;left:auto!important;box-sizing:border-box!important;min-width:18px!important;width:auto!important;height:18px!important;padding:0 4px!important;border:0!important;border-radius:9px!important;background:var(--a-dot)!important;color:#fff!important;font-size:12px!important;line-height:18px!important;font-weight:600!important;font-style:normal!important;text-align:center!important}
+ @media (max-width:365px){html.app body .phone-top{gap:8px!important}html.app .phone-top .phone-pill{padding:0 11px!important;font-size:14px!important}}
+
+ /* ───── floating bar ───── */
+ html.app body.has-phone-bar{padding-bottom:0!important}
+ html.app body .phone-bar{position:fixed!important;left:var(--a-edge)!important;right:var(--a-edge)!important;bottom:max(14px,var(--a-safe-b))!important;top:auto!important;width:auto!important;z-index:70!important;display:flex!important;gap:0!important;box-sizing:border-box!important;height:62px!important;min-height:0!important;margin:0!important;padding:4px!important;border:0!important;border-radius:31px!important;background:var(--a-tab)!important;box-shadow:var(--a-sh)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+ html.app body.has-phone-bar::after{content:""!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;height:calc(var(--a-tabs) + 20px)!important;z-index:65!important;pointer-events:none!important;background:linear-gradient(transparent,var(--a-bg) 62%)!important}
+ html.app body .phone-bar button{position:relative!important;flex:1 1 0!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;height:54px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:27px!important;background:none!important;color:var(--a-ink)!important;font-size:12px!important;line-height:15px!important;font-weight:500!important;letter-spacing:-.02em!important;box-shadow:none!important}
+ html.app body .phone-bar button[aria-current=page]{background:var(--a-on)!important;color:var(--a-acc)!important;font-weight:600!important}
+ html.app body .phone-bar button>span:last-child{font:inherit!important;color:inherit!important;white-space:nowrap!important}
+ html.app body .phone-bar .phone-icon{position:static!important;display:block!important;width:auto!important;height:22px!important;min-height:0!important;border-radius:0!important;background:none!important;color:inherit!important;box-shadow:none!important}
+ html.app body :is(.phone-bar,.phone-grid) .phone-icon>svg{width:22px!important;height:22px!important;stroke:none!important}
+ html.app body .phone-bar .phone-count{top:4px!important;left:calc(50% + 5px)!important;right:auto!important}
+ html.app body .phone-bar .phone-dot{position:absolute!important;top:5px!important;left:calc(50% + 8px)!important;right:auto!important;width:9px!important;height:9px!important;min-width:0!important;border:0!important;border-radius:5px!important;background:var(--a-dot)!important}
+
+ /* ───── menu sheet ───── */
+ html.app body dialog.phone-sheet{border:0!important;border-radius:28px 28px 0 0!important;background:var(--a-bg)!important;color:var(--a-ink)!important;padding:8px var(--a-edge) calc(16px + var(--a-safe-b))!important}
+ html.app body dialog.phone-sheet::before{background:var(--a-on)!important}
+ html.app .phone-sheet header{margin:0 0 14px!important}
+ html.app .phone-person strong{font-size:20px!important;line-height:26px!important;font-weight:600!important;letter-spacing:-.02em!important;color:var(--a-ink)!important}
+ html.app .phone-person small{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .phone-sheet .phone-close{background:var(--a-card)!important}
+ html.app .phone-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+ html.app body .phone-grid button{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:84px!important;padding:12px 4px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:14px!important;line-height:18px!important;font-weight:500!important;box-shadow:none!important}
+ html.app body .phone-grid button[aria-current=page]{background:var(--a-tint)!important;color:var(--a-acc)!important;font-weight:600!important}
+ html.app body .phone-grid .phone-icon{position:static!important;width:auto!important;height:22px!important;background:none!important;color:inherit!important}
+ html.app body .phone-grid .phone-count{top:10px!important;left:calc(50% + 6px)!important;right:auto!important}
+ html.app .phone-sheet footer{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:0!important}
+ html.app body .phone-sheet footer button{min-height:50px!important;border:0!important;border-radius:25px!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:16px!important;line-height:21px!important;font-weight:600!important}
+ html.app body .phone-sheet footer button[data-out]{color:var(--a-warn)!important}
+
+ /* ───── home ───── */
+ html:not(.app) #app-home{display:none!important}
+ html.app #app-home:not([hidden]){display:block!important;box-sizing:border-box!important;padding:4px var(--a-edge) calc(var(--a-tabs) + 20px)!important}
+ html.app .app-ask{display:flex!important;align-items:center!important;box-sizing:border-box!important;height:48px!important;margin:12px 0 14px!important;padding:0 4px 0 18px!important;border:0!important;border-radius:24px!important;background:var(--a-card)!important}
+ html.app .app-ask input{flex:1!important;min-width:0!important;height:48px!important;margin:0!important;padding:0!important;border:0!important;outline:0!important;background:none!important;box-shadow:none!important;color:var(--a-ink)!important;font-size:16px!important;line-height:21px!important}
+ html.app .app-ask input::placeholder{color:var(--a-mute)!important;opacity:1!important}
+ html.app .app-ask button{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;padding:0!important;border:0!important;background:none!important;color:var(--a-acc)!important}
+ html.app body.app-at-home .main-column>:not(.notification-overlay),html.app body.app-at-home :is(.teacher-page-head,#teacher-content){display:none!important}
+ html.app body.app-at-home .main-column{height:0!important;min-height:0!important;padding:0!important}
+
+ /* icon sizes: 22 in bars, 20 in tiles, 18 in chips */
+ html.app body :is(.phone-top,.app-card>header) .app-i{width:22px!important;height:22px!important}
+ html.app body :is(.app-tile,.app-ask,.app-row-end) .app-i{width:20px!important;height:20px!important}
+ html.app body :is(.app-chip,.app-modes,.app-close,.phone-close) .app-i{width:18px!important;height:18px!important}
+ html.app body .app-chip.is-round .app-i{width:22px!important;height:22px!important}
+ html.app dialog :is(.app-close,.phone-close):focus{outline:none!important}
+
+ /* ═════ every page ═════ */
+ /* the page's name and main button are in the top row (employee-phone.js presses the real one) */
+ html.app body :is(.library-header,.planner-heading,.att-head>div:not(.att-pills),.att-head:not(:has(>.att-pills)),.teacher-page-head,.leadership-heading,.students-list-heading,.notification-center-header,.role-team-heading>div){display:none!important}
+ html.app body .att-head{display:block!important;margin:0!important;padding:0!important}
+ html.app body.has-phone-bar .workspace>.main-column,html.app body.has-phone-bar .main-column>.work-hub,html.app body.has-phone-bar .main-column>.work-hub>.browser-stage,html.app body.has-phone-bar .main-column>.work-hub .hub-view{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ html.app body :is(.crm-home,.file-home,.file-library,.class-home,.att-page,.planner-root,.team-champions,.center-page,#hub-ranking,.hub-view.student-workspace,.hub-view.goals-design){height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;padding:4px var(--a-edge) calc(var(--a-tabs) + 20px)!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+ html.app body :is(.library-results,.crm-results,.lk-split,.lk-list){height:auto!important;max-height:none!important;overflow:visible!important;background:none!important;border:0!important;padding:0!important;margin:0!important}
+ html.app body .library-footer{padding:0 8px!important;margin:0!important;border:0!important;background:none!important;font-size:13px!important;line-height:18px!important;color:var(--a-mute)!important}
+ /* search: behind the magnifier, stays while something is typed */
+ html.app body:not(.app-search) :is(.library-toolbar,.students-toolbar):not(:has(input:not(:placeholder-shown))){display:none!important}
+ html.app body :is(.library-toolbar,.students-toolbar){margin:0 0 14px!important;padding:0!important;border:0!important;background:none!important}
+ html.app body :is(.library-search,.students-query,.role-directory-search input,.teacher-input,.library-toolbar>select,.crm-stats-bar select,.students-filter-trigger,.planner-date-tools>label){box-sizing:border-box!important;height:48px!important;min-height:48px!important;border:0!important;border-radius:24px!important;background-color:var(--a-card)!important;color:var(--a-ink)!important;box-shadow:none!important;font-size:16px!important}
+ html.app body :is(input,select,textarea){color:var(--a-ink)!important;-webkit-text-fill-color:currentColor!important}
+ html.app body :is(input,textarea)::placeholder{color:var(--a-mute)!important;opacity:1!important;-webkit-text-fill-color:var(--a-mute)!important}
+ /* pills: white, the chosen one black (dark mode: the other way round) */
+ html.app body :is(.library-categories,.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs,.director-segmented,.teacher-segment){display:flex!important;gap:8px!important;box-sizing:content-box!important;width:auto!important;height:36px!important;min-height:36px!important;margin:0 calc(-1*var(--a-edge)) 14px!important;padding:0 var(--a-edge)!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important}
+ html.app body :is(.library-categories,.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs,.director-segmented,.teacher-segment)::-webkit-scrollbar{display:none!important}
+ html.app body :is(.library-categories,.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs,.director-segmented,.teacher-segment)>button{flex:0 0 auto!important;width:auto!important;min-width:0!important;height:36px!important;min-height:36px!important;padding:0 14px!important;border:0!important;border-radius:18px!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:15px!important;line-height:20px!important;font-weight:500!important;letter-spacing:-.01em!important;white-space:nowrap!important;box-shadow:none!important}
+ html.app body :is(.library-categories,.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs,.director-segmented,.teacher-segment)>button :is(span,small,b,em){color:inherit!important;background:none!important;font-size:15px!important;line-height:20px!important}
+ html.app body :is(.library-categories,.att-pills,.planner-filters,.team-rank-tabs,.notification-center-tabs,.director-segmented,.teacher-segment)>button:is([aria-pressed=true],[aria-selected=true]){background:var(--a-btn)!important;color:var(--a-btnink)!important;font-weight:600!important}
+ html.app body .crm-home[data-show=list] .crm-views{display:none!important}
+ /* main and second buttons inside a page */
+ html.app body :is(.library-upload,.planner-primary,.teacher-button.teacher-dark,.att-btn.dark,.leave-save){height:50px!important;min-height:50px!important;border:0!important;border-radius:25px!important;background:var(--a-hero)!important;color:#fff!important;font-size:16px!important;line-height:21px!important;font-weight:600!important;box-shadow:none!important}
+ html.app body :is(.att-btn:not(.dark),.teacher-button:not(.teacher-dark),.planner-date-tools>button,.goal-all){min-height:48px!important;border:0!important;border-radius:24px!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:15px!important;font-weight:600!important;box-shadow:none!important}
+ html.app body .library-empty{padding:28px 20px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;text-align:center!important}
+ html.app body .library-empty h2{font-size:17px!important;line-height:22px!important;font-weight:600!important;color:var(--a-ink)!important}
+ html.app body .library-empty p{font-size:14px!important;line-height:20px!important;color:var(--a-mute)!important}
+
+ /* surfaces that were white with a line */
+ html.app :is(.class-notice,.planner-day,.goal-periods>button,.goal-chart-panel,.goal-bonus,.goal-records,.goal-details,.att-card,.att-kpis>article,.crm-card,.role-member-card,.role-manager-trigger,.teacher-empty-card,.teacher-day,.students-roster,.students-profile,.star-rules-open,.team-rank-none,.library-file,.notif-entry,.role-empty){border:0!important;box-shadow:none!important;background:var(--a-card)!important;color:var(--a-ink)!important}
+
+ /* ── Өнөөдөр (plan of the week) ── */
+ html.app .planner-toolbar{margin:0 0 14px!important;padding:0!important;gap:10px!important;border:0!important;background:none!important}
+ html.app .planner-range strong{font-size:17px!important;line-height:22px!important;font-weight:600!important;color:var(--a-ink)!important}html.app .planner-range span{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .planner-arrow{width:44px!important;height:44px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;color:var(--a-ink)!important}
+ html.app .planner-date-tools input{color:var(--a-ink)!important;font-size:16px!important}
+ html.app .planner-filter-row{margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
+ html.app .planner-week{gap:0!important;padding:4px 0!important;border-radius:22px!important;background:var(--a-card)!important;overflow:hidden!important}
+ html.app .planner-day,html.app .planner-day.is-today{position:relative!important;border-radius:0!important;padding:8px 6px 8px 16px!important;min-height:63px!important;grid-template-columns:44px minmax(0,1fr) 44px!important;gap:12px!important;align-items:center!important}
+ html.app .planner-day+.planner-day::before{content:""!important;position:absolute!important;left:16px!important;right:16px!important;top:0!important;height:1px!important;background:var(--a-line)!important}
+ html.app .planner-day>header{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;width:auto!important;padding:0!important;border:0!important;background:none!important;overflow:visible!important}
+ html.app .planner-day>header span{font-size:13px!important;line-height:16px!important;letter-spacing:-.03em!important;color:var(--a-mute)!important}
+ html.app .planner-day>header strong{font-size:20px!important;line-height:26px!important;font-weight:600!important;color:var(--a-ink)!important}
+ html.app .planner-day.is-today>header strong{display:grid!important;place-items:center!important;width:32px!important;height:32px!important;border-radius:16px!important;background:var(--a-hero)!important;color:#fff!important;font-size:17px!important}
+ html.app .planner-free{font-size:15px!important;line-height:20px!important;color:var(--a-mute)!important;margin:0!important;text-align:left!important}
+ html.app .planner-task{border:0!important;border-radius:14px!important;padding:10px 12px!important;background:var(--a-soft)!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app .planner-task :is(strong,b){font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}
+ html.app .planner-task :is(.planner-task-kind,time){font-size:14px!important;line-height:18px!important;font-weight:400!important;color:var(--a-mute)!important}
+ html.app .planner-task.is-overdue .planner-task-kind{color:var(--a-warn)!important;font-weight:500!important}
+ html.app .planner-day-add{width:44px!important;height:44px!important;border:0!important;border-radius:22px!important;background:none!important;color:var(--a-acc)!important;font-size:22px!important;font-weight:500!important}
+ html.app .planner-avatar{border-color:var(--a-soft)!important;background:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .planner-avatar>span{color:var(--a-acc)!important}
+ html.app .planner-footer{color:var(--a-mute)!important}
+
+ /* ── Зорилго ── */
+ html.app .goal-periods{gap:8px!important}
+ html.app .goal-periods>button{display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;gap:12px!important;align-items:center!important;height:auto!important;min-height:72px!important;padding:12px 16px!important;border-radius:22px!important}
+ html.app .goal-periods>button[aria-pressed=true]{background:var(--a-hero)!important;box-shadow:var(--a-sh)!important}
+ html.app .goal-ring{width:44px!important;height:44px!important}
+ html.app .goal-ring b{width:36px!important;height:36px!important;font-size:12px!important;font-weight:600!important;letter-spacing:-.03em!important;background:var(--a-card)!important;color:var(--a-ink)!important}
+ html.app .goal-periods>button[aria-pressed=true] .goal-ring b{background:var(--a-hero)!important;color:#fff!important}
+ html.app .goal-period-copy{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:2px 10px!important;align-items:baseline!important}
+ html.app .goal-period-copy strong{order:1!important;font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}
+ html.app .goal-period-copy b.goal-period-value{order:2!important;font-size:16px!important;line-height:21px!important;font-weight:600!important;letter-spacing:-.01em!important;color:var(--a-ink)!important;text-align:right!important}
+ html.app .goal-period-copy small{order:3!important;font-size:14px!important;line-height:18px!important;font-weight:400!important;color:var(--a-mute)!important;letter-spacing:-.02em!important;white-space:nowrap!important}
+ html.app .goal-period-copy em{order:4!important;font-size:14px!important;line-height:18px!important;font-weight:400!important;font-style:normal!important;color:var(--a-mute)!important;text-align:right!important;letter-spacing:-.02em!important;white-space:nowrap!important}
+ html.app .goal-period-copy small.goal-period-date{display:none!important}
+ html.app .goal-periods>button[aria-pressed=true] .goal-period-copy>*{color:#fff!important}
+ html.app .goal-periods>button[aria-pressed=true] .goal-period-copy>:is(small,em){color:#e6e3ff!important}
+ html.app .goal-chart-panel{border-radius:22px!important;padding:14px 16px 12px!important;color:var(--a-ink)!important}
+ html.app .goal-chart-head{padding:0!important;min-height:0!important;background:none!important;border:0!important}
+ html.app .goal-chart-head span{font-size:17px!important;line-height:22px!important;font-weight:600!important;color:var(--a-ink)!important}html.app .goal-chart-head strong{font-size:20px!important;line-height:26px!important;font-weight:600!important;letter-spacing:-.02em!important;color:var(--a-ink)!important}
+ html.app .goal-chart{margin:0!important}
+ html.app .goal-axis span,html.app .goal-bars small{font-size:13px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .goal-bars .goal-bar-value{color:var(--a-ink)!important;font-size:13px!important;font-weight:600!important;background:none!important}
+ html.app .goal-bars button{background:none!important}
+ html.app .goal-bars button>span{border:0!important;border-radius:6px!important;background:var(--a-tint)!important}
+ html.app .goal-bars button:is([aria-pressed=true],[aria-current],.is-active,.on)>span{background:var(--a-acc)!important}
+ html.app .goal-metrics{gap:0!important;margin:6px 0 0!important}
+ html.app .goal-metrics button{height:60px!important;min-height:0!important;padding:0!important;border:0!important;border-top:1px solid var(--a-line)!important;border-radius:0!important;background:none!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app .goal-metric-icon{width:36px!important;height:36px!important;border-radius:10px!important;background:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .goal-metric-label{font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}html.app .goal-metric-label small{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .goal-details{background:none!important}
+ html.app .goal-details h2{font-size:17px!important;line-height:22px!important;font-weight:600!important;color:var(--a-ink)!important}
+ html.app .goal-bonus{border-radius:22px!important;padding:14px 16px!important}
+ html.app .goal-bonus :is(span,small){color:var(--a-mute)}
+ html.app .bonus-head strong{font-size:16px!important;line-height:21px!important;font-weight:600!important;color:var(--a-ink)!important}
+ html.app .bonus-track{background:var(--a-soft)!important}html.app .bonus-track>span{background:var(--a-acc)!important}
+ html.app .goal-records{border-radius:22px!important}
+ html.app .goal-table-head,html.app .goal-table-row{border-color:var(--a-line)!important;background:none!important;color:var(--a-ink)!important}
+ html.app .goal-table-head span{color:var(--a-mute)!important}html.app .goal-table-row :is(span,strong){color:var(--a-ink)!important}
+ html.app .role-manager-trigger{min-height:56px!important;border-radius:22px!important;padding:8px 14px!important}
+
+ /* ── Сурагчид: the list, then the chosen student as a page of its own ── */
+ html.app body:not(.app-student-open) #hub-students :is(.students-panels,.phone-back),html.app body.app-student-open #hub-students :is(.students-roster,.students-toolbar,.phone-back){display:none!important}
+ html.app .students-meta{display:none!important}
+ html.app .students-roster{display:block!important;height:auto!important;max-height:none!important;overflow:hidden!important;margin:0!important;padding:4px 8px!important;border-radius:22px!important}
+ html.app .students-card,html.app .students-card[aria-pressed=true],html.app .students-card.is-active{position:relative!important;display:grid!important;grid-template-columns:40px minmax(0,1fr) auto!important;grid-template-rows:auto!important;gap:0 12px!important;align-items:center!important;width:100%!important;height:63px!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--a-ink)!important}
+ html.app .students-card+.students-card::before{content:""!important;position:absolute!important;left:8px!important;right:8px!important;top:0!important;height:1px!important;background:var(--a-line)!important}
+ html.app .students-avatar{grid-area:1/1!important;width:40px!important;height:40px!important;border-radius:20px!important}
+ html.app .students-card-info{grid-area:1/2!important;display:block!important;min-width:0!important}
+ html.app .students-card-name{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ html.app .students-card-name strong{font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}
+ html.app .students-progress{height:4px!important;margin:7px 0 0!important;border-radius:2px!important;background:var(--a-line)!important}html.app .students-progress>span{height:4px!important;border-radius:2px!important;background:var(--a-acc)!important}
+ html.app .students-tags{grid-area:1/3!important;margin:0!important}
+ html.app .students-tags span{height:auto!important;padding:0!important;border:0!important;background:none!important;font-size:14px!important;line-height:18px!important;font-weight:500!important;color:var(--a-mute)!important}
+
+ /* ── Багийн амжилт ── */
+ html.app .team-list-heading h2{font-size:17px!important;line-height:22px!important;font-weight:600!important;color:var(--a-ink)!important}html.app .team-list-heading small{color:var(--a-mute)!important}
+
+ /* ── Файлууд, Мэдэгдэл: rows in one card ── */
+ html.app .library-results:has(>.library-file),html.app .notification-center-list:has(>.notif-entry){display:block!important;height:auto!important;padding:4px 8px!important;border-radius:22px!important;background:var(--a-card)!important;overflow:hidden!important}
+ html.app .library-results:has(>.library-file){margin:0 0 14px!important}
+ html.app :is(.library-file,.notif-entry){position:relative!important;margin:0!important;border-radius:0!important;background:none!important}
+ html.app :is(.library-file+.library-file,.notif-entry+.notif-entry)::before{content:""!important;position:absolute!important;left:8px!important;right:8px!important;top:0!important;height:1px!important;background:var(--a-line)!important}
+ html.app .library-file{height:63px!important;min-height:0!important;padding:0 0 0 8px!important;gap:0!important}
+ html.app .library-file-icon{width:36px!important;height:36px!important;margin:0 12px 0 0!important;border:0!important;border-radius:10px!important;background:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .library-file-icon svg{width:20px!important;height:20px!important;color:var(--a-acc)!important}
+ html.app .library-file-copy{gap:0!important}
+ html.app .library-file-copy strong{font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}html.app .library-file-copy span{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .library-download{width:40px!important;height:44px!important;min-width:0!important;border:0!important;background:none!important;color:var(--a-acc)!important}html.app .library-download.library-remove{color:var(--a-mute)!important}
+ html.app body.has-phone-bar .notification-overlay{position:fixed!important;inset:calc(66px + var(--a-safe-t)) 0 0!important;height:auto!important;z-index:50!important;background:var(--a-bg)!important}
+ html.app body.has-phone-bar .notification-overlay .notification-center{height:100%!important;padding:4px var(--a-edge) 0!important;background:var(--a-bg)!important;overflow-y:auto!important;display:block!important;box-sizing:border-box!important}
+ html.app .notification-center-list{height:auto!important;max-height:none!important;margin:0 0 calc(var(--a-tabs) + 20px)!important;overflow:visible!important}
+ html.app .notif-tab b.notif-count{margin:0!important;padding:0!important;min-width:0!important}
+ html.app .notif-row{align-items:center!important;gap:12px!important;min-height:63px!important;padding:10px 8px!important;border:0!important;background:none!important}
+ html.app .notif-entry-icon{width:36px!important;height:36px!important;border-radius:10px!important;background:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .notif-entry-copy strong{font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}html.app .notif-entry-copy :is(small,.notif-summary){font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .notif-entry-meta time{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}html.app .notif-unread-dot{background:var(--a-acc)!important}
+
+ /* ── Цаг бүртгэл ── */
+ html.app .att-body{gap:14px!important;padding:0!important}
+ html.app .att-card{border-radius:22px!important;padding:14px 16px!important}
+ html.app .att-today{background:var(--a-hero)!important;color:#fff!important;box-shadow:var(--a-sh)!important}
+ html.app .att-today .att-clock span{font-size:14px!important;line-height:18px!important;color:#e6e3ff!important}html.app .att-today .att-clock strong{font-size:34px!important;line-height:40px!important;font-weight:600!important;letter-spacing:-.025em!important;color:#fff!important}
+ html.app .att-today .att-status{font-size:14px!important;line-height:18px!important;color:#e6e3ff!important}
+ html.app .att-today .att-btn{height:48px!important;min-height:48px!important;flex:1!important;border-radius:24px!important;background:var(--a-chip)!important;color:#fff!important}
+ html.app .att-today .att-btn:disabled{opacity:1!important;background:#4a3ad6!important;color:#d4cfff!important}
+ html.app .att-row{padding:0!important;margin:0!important}
+ html.app .att-kpis{gap:8px!important}html.app .att-kpis>article{border-radius:22px!important;padding:14px 16px!important}
+ html.app .att-kpis span{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}html.app .att-kpis strong{font-size:20px!important;line-height:26px!important;font-weight:600!important;letter-spacing:-.02em!important;color:var(--a-ink)!important}
+ html.app .att-tr{border-color:var(--a-line)!important;background:none!important;color:var(--a-ink)!important}html.app .att-tr span{color:var(--a-ink)!important;font-size:14px!important}html.app .att-tr.att-th span{color:var(--a-mute)!important}
+
+ /* ── Анги ── */
+ html.app .class-notice{border-radius:22px!important;padding:14px 16px 16px!important;margin:0 0 14px!important}
+ html.app .class-notice span{font-size:14px!important;line-height:20px!important;color:var(--a-mute)!important}html.app .class-notice strong{display:block!important;font-size:16px!important;line-height:21px!important;font-weight:600!important;color:var(--a-ink)!important;margin:0 0 2px!important}
+
+ /* ── Манай баг ── */
+ html.app .role-team-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 0 14px!important;padding:0!important;border:0!important;background:none!important}
+ html.app .role-team-heading>strong{height:36px!important;padding:0!important;background:none!important;font-size:15px!important;line-height:36px!important;font-weight:500!important;color:var(--a-mute)!important}
+ html.app .star-rules-open{height:44px!important;min-height:44px!important;padding:0 16px!important;border-radius:22px!important;font-size:15px!important;font-weight:600!important;color:var(--a-ink)!important}
+ html.app .director-back{display:none!important}
+ html.app body:not(.app-search) .role-directory-search:not(:has(input:not(:placeholder-shown))){display:none!important}
+ html.app .role-directory-search{margin:0 0 14px!important}
+ html.app body.app-at-home .teacher-right{display:none!important}
+
+ /* text that the older sheets draw in a fixed dark colour; weak on purpose, so every rule above still decides */
+ html.app :where(.main-column,.teacher-main,.teacher-right,dialog) :where(h1,h2,h3,h4,strong,b,dd,td,label,legend){color:var(--a-ink)!important}
+ html.app :where(.main-column,.teacher-main,.teacher-right,dialog) :where(p,dt,th,small,time){color:var(--a-mute)!important}
+ html.app .planner-task .planner-avatar>span{font-size:12px!important}
+
+ html.app .goal-chart-head{display:flex!important;align-items:center!important;flex:0 0 100%!important;width:100%!important;height:40px!important;margin:0!important;box-sizing:border-box!important}
+ html.app .goal-metric-icon svg{width:20px!important;height:20px!important;color:var(--a-acc)!important;stroke:currentColor!important}
+ html.app .goal-ring{--goal-track:var(--a-line)!important}
+ html.app .students-tags{align-self:center!important;display:block!important}
+ html.app .students-progress{max-width:150px!important}
+ html.app .notification-center-list{padding:4px 0!important}
+ html.app .notif-row{padding:10px 16px!important;width:100%!important;box-sizing:border-box!important}
+ html.app .notif-entry+.notif-entry::before{left:16px!important;right:16px!important}
+ html.app .notif-sender{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ html.app .library-download svg{width:20px!important;height:20px!important}
+ html.app .library-file{padding:0 0 0 8px!important}
+ html.app .library-results:has(>.library-file)+.library-footer{margin-top:0!important}
+ html.app .att-table:not(.team) .att-tr{grid-template-columns:62px 52px minmax(0,1fr) auto!important}html.app .att-table:not(.team) .att-tr span{white-space:nowrap!important}html.app .att-table:not(.team) .att-tr.att-th span:last-child{text-align:right!important}
+ html.app .att-row{flex-wrap:wrap!important;gap:8px!important}
+ html.app .att-row .att-pills{margin-bottom:0!important}
+ html.app .att-page select,html.app .att-page input:not([type=checkbox]){height:48px!important;border:0!important;border-radius:24px!important;background-color:var(--a-card)!important;color:var(--a-ink)!important;padding-left:16px!important}
+ html.app .att-card :is(select,input:not([type=checkbox])){background-color:var(--a-soft)!important}
+ html.app .att-kpis:has(>:nth-child(3)){padding:0!important;background:none!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html.app .att-hint{font-size:14px!important;line-height:19px!important;color:var(--a-mute)!important}
+
+ /* the podium is this page's violet card */
+ html.app .team-leaderboard-layout{gap:14px!important}
+ html.app .team-podium,html.app .team-podium-section,html.app .team-champions-stage{border-radius:22px!important}
+ html.app .team-champion .team-podium-step{background:var(--a-chip)!important;color:#fff!important}
+ html.app .team-champion .team-podium-step::before{background:#6c5ff5!important;border-color:transparent!important}
+ html.app .team-champion :is(h3,strong){color:#fff!important}html.app .team-champion :is(.team-role,.team-currency){color:#e6e3ff!important}
+ html.app .team-avatar{background-color:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .team-list-section{padding:0!important}
+ html.app .team-rank-none{border-radius:22px!important;margin:0!important;font-size:15px!important}
+ html.app .role-member-card{position:relative!important;min-height:63px!important;border-radius:22px!important;padding:12px 16px!important;margin:0 0 8px!important}
+ html.app .director-branch-icon{width:36px!important;height:36px!important;border-radius:10px!important;background:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .role-member-card strong{font-size:16px!important;line-height:21px!important;font-weight:500!important}
+ html.app .role-member-card :is(small,.role-member-copy span,.director-branch-arrow){font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+
+ /* ── one violet card per page: the blocks that were navy ── */
+ html.app :is(.team-podium,.crm-stats>.crm-kpis,.att-kpis.three,.students-payment){background:var(--a-hero)!important;border:0!important;border-radius:22px!important;box-shadow:var(--a-sh)!important;color:#fff!important}
+ html.app .students-panels>article.students-payment :is(span,strong,small,time,button,h2,h3){color:#fff!important}
+ html.app .students-panels>article.students-payment :is(.student-wallet-label,.student-wallet-caption,.student-mini-label,.student-wallet-tab span,.student-payment-footer>span,small,time){color:#e6e3ff!important}
+ html.app .student-wallet-progress{background:#ffffff40!important}html.app .student-wallet-progress>i{background:#fff!important}
+ html.app .crm-stats>.crm-kpis{padding:14px 16px!important;gap:14px 16px!important}
+ html.app .crm-stats>.crm-kpis .crm-kpi>span,html.app .crm-stats>.crm-kpis .crm-kpi small{font-size:14px!important;line-height:18px!important;color:#e6e3ff!important}
+ html.app .crm-stats>.crm-kpis .crm-kpi strong{font-size:20px!important;line-height:26px!important;font-weight:600!important;letter-spacing:-.02em!important;color:#fff!important}
+ html.app .att-kpis.three{padding:14px 16px!important;gap:12px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html.app .att-kpis.three>article{padding:0!important;background:none!important;border-radius:0!important}
+ html.app .att-kpis.three>article span{color:#e6e3ff!important}html.app .att-kpis.three>article strong{font-size:34px!important;line-height:40px!important;color:#fff!important}
+ html.app .team-podium{padding-top:14px!important}
+ html.app .team-champion :is(h3,strong){color:#fff!important}
+ html.app #hub-ranking .team-list-heading{padding:0 4px!important}
+ html.app #hub-ranking .team-rank-list{padding:0!important}html.app #hub-ranking .team-rank-none{width:auto!important}
+
+ /* ── the student's page ── */
+ html.app .students-panels{padding:0!important;gap:14px!important}
+ html.app .students-panels>article,html.app .students-panels>div{width:auto!important;margin:0!important;border:0!important;border-radius:22px!important;box-shadow:none!important}
+ html.app .students-panels :is(.student-completion-card,.students-profile){background:var(--a-card)!important}
+ html.app .student-hero-copy h1 strong{font-size:28px!important;line-height:34px!important;font-weight:600!important;letter-spacing:-.03em!important}
+ html.app :is(.student-phone-pill,.student-photo-button,.student-course-item,.student-certificate-status-box){border:0!important;box-shadow:none!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app .student-phone-pill{border-radius:22px!important}
+ html.app :is(.student-course-name,.student-course-percent,.student-phone-pill span){color:var(--a-ink)!important}
+ html.app :is(.student-course-dates,.student-eyebrow span,.student-deadline-range span){color:var(--a-mute)!important}
+ html.app :is(.student-eyebrow,.student-completion-card .student-card-heading span){color:var(--a-ink)!important}
+ html.app .student-course-item{border-radius:14px!important}
+ html.app .student-course-track{background:var(--a-line)!important}html.app .student-course-track i{background:var(--a-acc)!important}
+
+ /* ═════ windows (forms, details): one sheet of the card colour, filled fields, a violet button ═════ */
+ html.app dialog:not(.phone-sheet,.app-sheet,.side-chat-viewer){background:var(--a-card)!important;color:var(--a-ink)!important;border:0!important}
+ html.app dialog:not(.phone-sheet,.app-sheet,.side-chat-viewer) :is(header,h2,h3,p,form,footer,section,fieldset,dl,ul,ol){background-color:transparent!important}
+ html.app dialog.app-sheet>header{position:static!important;margin:0!important;border:0!important;background:none!important;width:auto!important}
+ html.app dialog.app-sheet h2{padding:0!important}
+ html.app dialog :is(h2,h1){font-weight:600!important;letter-spacing:-.02em!important;color:var(--a-ink)!important}
+ html.app dialog h3{font-size:17px!important;line-height:22px!important;font-weight:600!important;letter-spacing:-.015em!important}
+ html.app dialog label{font-weight:500!important}
+ html.app :is(dialog,.att-leave,.side-chat,.teacher-dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea){border:0!important;background-color:var(--a-soft)!important;color:var(--a-ink)!important;box-shadow:none!important;font-size:16px!important}
+ html.app dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select){min-height:48px!important;border-radius:14px!important}html.app dialog textarea{border-radius:14px!important}
+ html.app dialog :is(input,select,textarea):focus{outline:0!important;box-shadow:0 0 0 2px var(--a-acc)!important}
+ html.app dialog input[type=file]{background:var(--a-soft)!important;border-color:var(--a-mute)!important;border-radius:14px!important}
+ html.app input[type=file]::file-selector-button{border:0!important;border-radius:18px!important;background:var(--a-on)!important;color:var(--a-ink)!important;font-weight:600!important}
+ html.app dialog :is(.save-button,.planner-primary,.role-task-submit,.teacher-dark,.dialog-submit,.chat-manage-primary,.cert-primary,button[type=submit]:not(.dialog-close)){background:var(--a-hero)!important;color:#fff!important;border:0!important;font-size:16px!important;font-weight:600!important}
+ html.app dialog :is(.save-button,.planner-primary,.role-task-submit,.teacher-dark,.dialog-submit,.chat-manage-primary,.cert-primary) :is(span,b){color:#fff!important}
+ html.app dialog form:has(.form-part)>.save-button:last-child{background:none!important}
+ html.app dialog form:has(.form-part)>.save-button:last-child::before{background:var(--a-hero)!important}
+ html.app dialog form:has(.form-part)>.save-button:last-child::after{background:var(--a-card)!important;border-color:var(--a-line)!important}
+ html.app dialog :is(.save-button,.planner-primary,.role-task-submit,.teacher-dark,.dialog-submit,.chat-manage-primary):disabled{opacity:.5!important}
+ html.app dialog :is(.dialog-close,.planner-close,.role-dialog-close,.teacher-close,.chat-manage-close,.recent-income-close){border:0!important;border-radius:22px!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app .form-part{border-color:var(--a-line)!important;background:none!important}
+ html.app .crm-add{background:none!important;border:0!important;color:var(--a-acc)!important;font-weight:600!important}
+ html.app dialog .crm-kind{border:0!important;border-radius:18px!important;background:var(--a-soft)!important}
+ html.app dialog .crm-kind button{border:0!important;background:none!important;color:var(--a-ink)!important}html.app dialog .crm-kind button :is(b,strong){color:var(--a-ink)!important}html.app dialog .crm-kind button :is(span,small){color:var(--a-mute)!important}
+ html.app dialog .crm-kind button[aria-checked=true]{background:var(--a-hero)!important}html.app dialog .crm-kind button[aria-checked=true] *{color:#fff!important}
+ html.app :is(.class-days,.class-hours,.lk-call) button{border:0!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app :is(.class-days,.class-hours,.lk-call) button[aria-pressed=true]{background:var(--a-hero)!important;color:#fff!important}
+
+ /* a customer opened */
+ html.app .lk-detail{background:none!important;color:var(--a-ink)!important}
+ html.app .lk-detail .lk-who>span{background:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .lk-detail .lk-acts>*{height:48px!important;border:0!important;border-radius:24px!important;background:var(--a-soft)!important;color:var(--a-ink)!important;font-size:16px!important;font-weight:600!important}
+ html.app .lk-detail .lk-acts>.lk-main{background:var(--a-hero)!important;color:#fff!important}
+ html.app .lk-detail .lk-steps li{border-color:var(--a-line)!important;font-size:13px!important;color:var(--a-mute)!important}html.app .lk-detail .lk-steps .on{border-color:var(--a-acc)!important}html.app .lk-detail .lk-steps [aria-current]{color:var(--a-ink)!important}
+ html.app .lk-detail :is(dt,dd){font-size:15px!important;border-color:var(--a-line)!important}
+ html.app dialog:not(.phone-sheet,.app-sheet,.side-chat-viewer) .lk-detail .lk-call{border:0!important;border-radius:22px!important;background:var(--a-soft)!important}
+ html.app .lk-call :is(button,input,select,a){background-color:var(--a-card)!important;color:var(--a-ink)!important;border:0!important}
+ html.app .lk-call button[aria-pressed=true]{background:var(--a-hero)!important;color:#fff!important}
+ html.app .crm-status{border:0!important;background:var(--a-tint)!important;color:var(--a-ink)!important}
+ html.app .lk-call .crm-status{background:var(--a-card)!important}
+ html.app .crm-event-note{color:var(--a-ink)!important}html.app .crm-event-meta{color:var(--a-mute)!important}
+ html.app :is(.crm-avatar,.crm-owner){background-color:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .crm-stats .app-warn,html.app .crm-error,html.app .planner-error,html.app .teacher-form-error{background:var(--a-warnbg)!important;color:var(--a-warn)!important;border:0!important;border-radius:14px!important}
+ html.app :is(.planner-detail-deadline,.leave-own-record,.class-payments,.crm-pays,.receipt-list,.student-certificate-option,.home-registration-card,.crm-paper,.crm-known,.crm-pay-note){border:0!important;border-radius:14px!important;background:var(--a-soft)!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app :is(.leave-duration,.leave-icon,.planner-secondary,.crm-secondary,.chat-manage-secondary,.chat-manage-cancel,.crm-approve-no,.crm-left,.class-outline,.role-member-actions button,.student-certificate-return,.student-wallet-return){border:0!important;background:var(--a-soft)!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app .att-leave{border:0!important;border-radius:22px!important;padding:14px 16px 16px!important;background:var(--a-card)!important;color:var(--a-ink)!important}
+ html.app .att-leave :is(h2,h3,label,strong){color:var(--a-ink)!important}html.app .att-leave :is(p,small){color:var(--a-mute)!important}
+
+ /* board, table, other pieces of the customers page */
+ html.app .crm-board{gap:8px!important}
+ html.app .crm-col{background:var(--a-card)!important;border-radius:22px!important}
+ html.app .crm-col>header h3{font-size:17px!important;line-height:22px!important;color:var(--a-ink)!important}html.app .crm-col>header b{color:var(--a-mute)!important;font-size:15px!important}
+ html.app .crm-lead-card{border:0!important;border-radius:14px!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app .crm-lead-card strong{font-size:16px!important;line-height:21px!important;font-weight:500!important}html.app .crm-lead-card span{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .crm-table-wrap{border:0!important;border-radius:22px!important;background:var(--a-card)!important}
+ html.app .crm-table :is(th,td){background:none!important;border-color:var(--a-line)!important;font-size:15px!important}html.app .crm-table th :is(button,span){color:var(--a-mute)!important;background:none!important}
+ html.app .crm-table tr{background:none!important}
+ html.app .crm-stats-bar select{height:36px!important;min-height:36px!important}
+ html.app :is(.crm-card,.crm-approve-row,.mk-ad,.mk-content,.mk-post,.mk-nav,.crm-post){border:0!important;border-radius:22px!important;background:var(--a-card)!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app .crm-card :is(.mk-post,.crm-post,.mk-ad){border-radius:14px!important;background:var(--a-soft)!important}
+ html.app .crm-card :is(h2,h3){font-size:17px!important;line-height:22px!important;font-weight:600!important}
+ html.app :is(.crm-funnel-track,.crm-track){background:var(--a-soft)!important}
+ html.app .crm-pager button{border:0!important;background:var(--a-card)!important;color:var(--a-ink)!important}
+ html.app .crm-tip{background:var(--a-btn)!important;color:var(--a-btnink)!important}html.app .crm-tip *{color:inherit!important}
+ html.app .class-facts{margin:0 0 14px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important}
+ html.app .class-facts dt{font-size:14px!important}html.app .class-facts dd{font-size:15px!important;font-weight:500!important}
+ html.app .class-seats{color:var(--a-mute)!important}html.app .class-seats i{background:var(--a-line)!important}
+ html.app :is(.role-manager-popup,.role-manager-search,.role-owner-picker,.role-team-search,.role-sent-list,.chat-emoji-panel,.class-place-list){border-color:var(--a-line)!important;background:var(--a-card)!important;color:var(--a-ink)!important}
+ html.app .role-manager-option{background:none!important;color:var(--a-ink)!important}html.app .role-manager-option[aria-selected=true]{background:var(--a-soft)!important}
+ html.app :is(.att-tag,.badge){border:0!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app .att-hours{border-color:var(--a-line)!important;background:none!important}
+ html.app .has-staff-face{background-color:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app dialog.att-ask{background:var(--a-card)!important}
+
+ /* ═════ chat: the Instagram order stays, colours are ours ═════ */
+ html.app body.phone-chat-on::after{display:none!important}
+ html.app .side-chat,html.app .side-chat :is(.side-chat-head,.side-chat-body,.side-chat-home,.side-chat-thread,.side-chat-thread-head,.side-chat-msgs,.side-chat-compose,.side-chat-list){background:var(--a-card)!important;color:var(--a-ink)!important}
+ html.app.app-dark .side-chat,html.app.app-dark .side-chat :is(.side-chat-head,.side-chat-body,.side-chat-home,.side-chat-thread,.side-chat-thread-head,.side-chat-msgs,.side-chat-compose,.side-chat-list){background:var(--a-bg)!important}
+ html.app .side-chat :is(.side-chat-icon,.side-chat-tool,.chat-attach-button,.side-chat-more-btn){color:var(--a-ink)!important}
+ html.app .side-chat :is(h2,strong){color:var(--a-ink)!important}html.app .side-chat :is(small,time,.who,.side-chat-day,.side-chat-seen,.side-chat-empty,.side-chat-sys,.side-chat-note){color:var(--a-mute)!important}
+ html.app .side-chat .side-chat-head h2{font-size:28px!important;line-height:34px!important;font-weight:600!important;letter-spacing:-.03em!important}
+ html.app .side-chat .side-chat-search{height:44px!important;border:0!important;border-radius:22px!important;background:var(--a-soft)!important;color:var(--a-mute)!important}
+ html.app .side-chat .side-chat-search input{height:44px!important;background:none!important;font-size:16px!important}
+ html.app .side-chat .side-chat-row .side-chat-copy strong{font-size:16px!important;line-height:21px!important;font-weight:500!important}html.app .side-chat .side-chat-row .side-chat-copy small{font-size:14px!important;line-height:18px!important}
+ html.app .side-chat .side-chat-row.unread .side-chat-copy strong{font-weight:600!important}html.app .side-chat .side-chat-row.unread .side-chat-copy small{color:var(--a-ink)!important;font-weight:500!important}
+ html.app .side-chat .side-chat-row .side-chat-badge{background:var(--a-dot)!important}
+ html.app .side-chat .side-chat-av:not(.pic){background-color:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .side-chat .side-chat-msg .side-chat-bubble{border-radius:20px!important}
+ html.app .side-chat .side-chat-msg .side-chat-bubble p.tx{font-size:16px!important;line-height:21px!important;padding:10px 14px!important}
+ html.app .side-chat .side-chat-msg:not(.mine) .side-chat-bubble{background:var(--a-soft)!important;color:var(--a-ink)!important}html.app .side-chat .side-chat-msg:not(.mine) .side-chat-bubble :is(p,a){color:var(--a-ink)!important}
+ html.app .side-chat .side-chat-msg.mine .side-chat-bubble{background:var(--a-hero)!important;color:#fff!important}
+ html.app .side-chat .side-chat-msg.mine .side-chat-bubble :is(p,a,strong,small,span,time){color:#fff!important}
+ html.app .side-chat .side-chat-pill{min-height:48px!important;border:0!important;border-radius:24px!important;background:var(--a-soft)!important;box-shadow:none!important;align-items:center!important}
+ html.app .side-chat .side-chat-compose .side-chat-pill textarea{font-size:16px!important;background:none!important;color:var(--a-ink)!important;border:0!important;box-shadow:none!important}
+ html.app .side-chat .side-chat-compose .side-chat-send{color:var(--a-acc)!important}
+ html.app :is(.side-chat-gifs,.side-chat-react-picker,.side-chat-chatmenu,.side-chat-mentions,.side-chat-acts,.side-chat-replying,.side-chat-stage,.side-chat-file,.side-chat-quote,.side-chat-tabs button,.side-chat-voice,.side-chat-older,.side-chat-rec,.side-chat-react){border-color:var(--a-line)!important;background-color:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app .side-chat-tabs button[aria-pressed=true],html.app .side-chat-tabs button[aria-selected=true]{background:var(--a-btn)!important;color:var(--a-btnink)!important}
+ html.app .side-chat-chatmenu button{background:none!important;color:var(--a-ink)!important}
+ html.app .side-chat .mine :is(.side-chat-quote,.side-chat-file,.side-chat-voice){background-color:#ffffff26!important;color:#fff!important}
+ html.app .side-chat-person{background:none!important;color:var(--a-ink)!important}
+
+ html.app body dialog :is(.app-close,.phone-close,.dialog-close,.planner-close,.role-dialog-close,.teacher-close,.chat-manage-close,.recent-income-close){color:var(--a-ink)!important;outline:none!important}
+ /* the browser's own small icons and the arrow of a list box follow the mode */
+ html.app :is(input,select,textarea){color-scheme:light!important}html.app.app-dark :is(input,select,textarea){color-scheme:dark!important}
+ html.app body select{-webkit-appearance:none!important;appearance:none!important;padding-right:38px!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:16px 16px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%2362626f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+ html.app.app-dark body select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23a3a3b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+ html.app dialog :where(span,em,legend,summary){color:inherit!important}
+ html.app .planner-dialog :is(.planner-detail-person>span:last-child>span,.planner-detail-deadline span>span,label em,label small,label span){color:var(--a-mute)!important}
+ html.app .crm-card summary{color:var(--a-acc)!important}
+
+ /* lists and cards of the leader and teacher pages */
+ html.app :is(.director-leave-card,.director-manager-income-row,.leadership-detail,.teacher-course-card,.teacher-lesson,.teacher-assignment,.teacher-schedule-item,.teacher-stat,.teacher-table-wrap,.teacher-glass,.teacher-task-card,.teacher-notice,.teacher-leave-record,.teacher-attendance-summary,.teacher-attendance-clock,.teacher-detail-hero,.att-approvals,.team-rank-row,.att-empty,.home-registration-card,.planner-attention,.crm-row,.teacher-priorities){border:0!important;border-radius:22px!important;box-shadow:none!important;background:var(--a-card)!important;color:var(--a-ink)!important}
+ html.app .director-leave-list{gap:8px!important}
+ html.app .director-leave-card{padding:14px 16px 16px!important}
+ html.app .director-leave-card :is(h3,h4,strong){font-size:16px!important;line-height:21px!important;font-weight:600!important;color:var(--a-ink)!important}
+ html.app .director-leave-card :is(p,small,.director-leave-dates,.director-leave-reason){font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .director-leave-actions button{height:48px!important;border:0!important;border-radius:24px!important;font-size:16px!important;font-weight:600!important}
+ html.app .director-leave-actions .approved{background:var(--a-hero)!important;color:#fff!important}html.app .director-leave-actions .rejected{background:var(--a-soft)!important;color:var(--a-warn)!important}
+ html.app .director-manager-income-row{min-height:63px!important;margin:0 0 8px!important;padding:12px 16px!important}
+ html.app .director-manager-income-row :is(strong,b){font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}html.app .director-manager-income-row :is(small,span span){font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app :is(.mk-add,.att-link){border:0!important;background:var(--a-card)!important;color:var(--a-ink)!important}html.app .att-tr.att-link{background:none!important}
+ html.app .role-member-actions{border:0!important;border-radius:22px!important;background:var(--a-card)!important;box-shadow:0 12px 40px #0004,0 0 0 1px var(--a-line)!important}
+ html.app .role-member-actions>:not(button){background:none!important}html.app .role-member-actions button{background:none!important}
+ html.app :is(.role-manager-current i,.role-manager-trigger>i,.role-manager-trigger span>i,.role-manager-option i){background:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .att-kpis:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html.app .star-steps,html.app .manager-stars,html.app .role-stars{background:var(--a-soft)!important}
+ html.app #hub-ranking .team-rank-tabs{justify-content:flex-start!important}
+ html.app #hub-ranking.team-champions{gap:0!important}
+ html.app #hub-ranking .team-podium{min-height:0!important;height:auto!important}
+ html.app #hub-ranking .team-top-three{height:auto!important;min-height:0!important;padding-top:26px!important}
+ html.app #hub-ranking .team-podium-step{max-height:120px!important}
+ html.app .library-total,html.app .library-footer span,html.app .director-section-heading span{color:var(--a-mute)!important}
+
+ /* ───── teacher pages ───── */
+ html.app body dialog.app-sheet .app-close .app-i,html.app body .phone-sheet .phone-close .app-i{color:var(--a-ink)!important;fill:currentColor!important}
+ html.app body :is(.teacher-back,.class-back,.director-back),html.app .teacher-main .teacher-detail-hero{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+ html.app .teacher-filter-bar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;margin:12px 0!important}
+ html.app .teacher-filter-bar>:is(.teacher-dark,.teacher-tag){display:none!important}
+ html.app .teacher-filter-bar>:is(.teacher-input,.teacher-segment){flex:1 1 100%!important;width:100%!important;max-width:none!important;margin:0!important}
+ html.app .teacher-filter-bar:has(>#teacher-course-search){display:none!important}html.app body.app-search .teacher-filter-bar:has(>#teacher-course-search){display:flex!important}
+ html.app body:not(.app-search) #teacher-student-search{display:none!important}
+ html.app .teacher-main :is(.teacher-course-grid,.teacher-lesson-list,.teacher-assignment-list){display:block!important;margin:0!important;padding:0!important}
+ html.app .teacher-main .app-hero+.teacher-course-grid,html.app .teacher-main .lk-phone+.teacher-filter-bar+.teacher-course-grid{margin-top:12px!important}
+ html.app .teacher-main .app-card+.app-card,html.app .teacher-lesson-list+.app-card{margin-top:12px!important}
+ html.app .app-note{margin:10px 8px 0!important;font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .app-card>header .app-more{width:auto!important;margin:0!important;padding:0!important;font-size:15px!important;line-height:20px!important;font-weight:600!important}
+ html.app .teacher-class-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:20px 0 10px!important;padding:0 8px!important}
+ html.app .teacher-class-heading h3{margin:0!important;font-size:17px!important;line-height:22px!important;font-weight:600!important}
+ html.app .teacher-sub{color:var(--a-mute)!important;font-weight:400!important}
+ html.app .teacher-empty-card .teacher-empty{padding:18px 16px!important;color:var(--a-mute)!important}html.app .teacher-empty>span,html.app .teacher-empty{color:var(--a-mute)!important}html.app .teacher-empty>strong{color:var(--a-ink)!important}
+ html.app .teacher-empty .teacher-button{margin:14px 0 0!important;padding:0 18px!important;background:var(--a-soft)!important}
+ html.app .teacher-assignment{margin:0 0 8px!important;padding:14px 16px!important}
+ html.app .teacher-assignment h3{font-size:16px!important;line-height:21px!important;font-weight:600!important}
+ html.app .teacher-assignment p{margin:6px 0 10px!important;font-size:14px!important;line-height:19px!important}
+ html.app .teacher-assignment footer{border:0!important;border-top:1px solid var(--a-line)!important;margin:0!important;padding:10px 0 0!important}
+ html.app .teacher-assignment footer>span{font-size:14px!important;line-height:19px!important;color:var(--a-mute)!important}
+ html.app .teacher-assignment .teacher-button{height:44px!important;min-height:44px!important;padding:0 16px!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app .teacher-tag{border:0!important;background:var(--a-soft)!important;color:var(--a-mute)!important;font-size:13px!important}html.app .teacher-tag.pending{background:var(--a-warnbg)!important;color:var(--a-warn)!important}html.app .teacher-tag.ready{background:var(--a-goodbg)!important;color:var(--a-good)!important}
+ /* class notices */
+ html.app .teacher-chat{display:block!important;height:auto!important;min-height:0!important}
+ html.app .teacher-chat-search{height:48px!important;margin:0 0 10px!important;border:0!important;border-radius:24px!important;background:var(--a-card)!important;color:var(--a-mute)!important}
+ html.app .teacher-chat-search input{background:none!important;color:var(--a-ink)!important;border:0!important;box-shadow:none!important}
+ html.app .teacher-chat-sidebar{padding:0!important;gap:0!important}
+ html.app .teacher-thread-list{display:flex!important;gap:8px!important;margin:0 0 12px!important;padding:0!important;overflow-x:auto!important;scrollbar-width:none!important}
+ html.app body.teacher-page .teacher-main .teacher-thread{flex:0 0 auto!important;width:auto!important;max-width:220px!important;height:56px!important;min-height:56px!important;padding:0 16px 0 10px!important;border:0!important;border-radius:18px!important;background:var(--a-card)!important;box-shadow:none!important;transform:none!important}
+ html.app body.teacher-page .teacher-main .teacher-thread strong{font-size:15px!important;line-height:20px!important;font-weight:600!important;color:var(--a-ink)!important}
+ html.app body.teacher-page .teacher-main .teacher-thread small{font-size:13px!important;line-height:17px!important;color:var(--a-mute)!important}
+ html.app body.teacher-page .teacher-main .teacher-thread[aria-pressed=true]{background:var(--a-btn)!important}
+ html.app body.teacher-page .teacher-main .teacher-thread[aria-pressed=true] :is(strong,small){color:var(--a-btnink)!important}html.app body.teacher-page .teacher-main .teacher-thread[aria-pressed=true] small{opacity:.75!important}
+ html.app body.teacher-page .teacher-avatar{width:36px!important;height:36px!important;min-width:36px!important;border-radius:18px!important;background:var(--a-tint)!important;color:var(--a-acc)!important;font-size:15px!important;font-weight:600!important}
+ html.app body.teacher-page .teacher-conversation{border:0!important;border-radius:22px!important;background:var(--a-card)!important;box-shadow:none!important}
+ html.app body.teacher-page .teacher-conversation>header{padding:14px 16px!important;background:none!important;border:0!important;border-bottom:1px solid var(--a-line)!important}
+ html.app .teacher-conversation>header h2{font-size:17px!important;line-height:22px!important;color:var(--a-ink)!important}html.app .teacher-conversation>header p{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .teacher-messages{min-height:220px!important;padding:14px 16px!important;background:none!important}
+ html.app .teacher-bubble{max-width:86%!important;padding:10px 14px!important;border-radius:18px 18px 6px 18px!important;background:var(--a-hero)!important;color:#fff!important;font-size:16px!important;line-height:21px!important}
+ html.app .teacher-bubble :is(small,button){color:#ffffffd9!important;font-size:13px!important}
+ html.app .teacher-message-form{padding:10px 12px 12px!important;border:0!important;background:none!important}
+ html.app .teacher-message-form textarea{background:var(--a-soft)!important;color:var(--a-ink)!important;border:0!important;border-radius:22px!important;font-size:16px!important}
+ html.app .teacher-message-form button[type=submit]{width:44px!important;height:44px!important;border-radius:22px!important;background:var(--a-hero)!important;color:#fff!important}
+ /* clock card */
+ html.app .teacher-page-clock,html.app .att-card :is(span,small,p,dt){color:var(--a-mute)!important}
+ html.app body .att-page .att-body .att-card.att-today,html.app body .att-card.att-today{background:var(--a-hero)!important;color:#fff!important}
+ html.app body .att-page .att-today .att-clock div:is(:first-child,:last-child) strong{color:#fff!important}
+ html.app body .att-page .att-today .att-clock div:is(:first-child,:last-child) span,html.app body .att-page .att-today .att-status{color:#e6e3ff!important}
+ html.app .att-table:not(.team) .att-tr{grid-template-columns:82px 50px minmax(0,1fr) auto!important}
+ html.app body.teacher-page:not(.phone-chat-on) .teacher-right{display:none!important}
+ html.app .teacher-filter-bar>.teacher-segment{flex:none!important;width:calc(100% + 0px)!important;margin:0 calc(-1*var(--a-edge))!important}
+ html.app body.teacher-page .teacher-thread-list{margin:0 calc(-1*var(--a-edge)) 12px!important;padding:0 var(--a-edge)!important}
+ html.app .teacher-assignment footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+ /* the teacher's dialogs */
+ html.app #teacher-dialog>header{height:auto!important;margin:0 0 6px!important;padding:0!important}
+ html.app #teacher-dialog .teacher-preview-copy{margin:0 0 14px!important;padding:0!important;font-size:15px!important;line-height:20px!important;color:var(--a-mute)!important}
+ html.app #teacher-dialog .teacher-file-info{margin:0 0 16px!important;padding:12px 16px!important;border:0!important;border-radius:16px!important;background:var(--a-soft)!important}
+ html.app #teacher-dialog .teacher-file-info p{margin:0!important;padding:5px 0!important;font-size:15px!important;line-height:20px!important}
+ html.app #teacher-dialog .teacher-roll li{border:0!important;border-radius:16px!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app #teacher-dialog .teacher-roll .teacher-segment{margin:0!important;padding:0!important;flex:none!important}
+ html.app #teacher-dialog .teacher-roll .teacher-segment button{padding:0 12px!important}
+ html.app #teacher-dialog .teacher-schedule-item{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-height:56px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;border-top:1px solid var(--a-line)!important}
+ html.app #teacher-dialog .teacher-schedule-item strong{font-size:16px!important;line-height:21px!important;font-weight:500!important}
+ html.app .teacher-text-button{min-height:44px!important;padding:0!important;border:0!important;background:none!important;color:var(--a-acc)!important;font-size:15px!important;line-height:20px!important;font-weight:600!important}
+ html.app dialog :is(.dialog-close,.planner-close,.role-dialog-close,.teacher-close,.chat-manage-close,.recent-income-close)>svg{width:20px!important;height:20px!important;stroke-width:2.4!important}
+ html.app #teacher-dialog>header{padding:12px 0 0!important;margin:0 0 10px!important}
+ html.app body .att-page .att-today .att-btn:not(:disabled){background:#fff!important;color:#2f2396!important}
+ html.app .att-approvals :is(p,small){font-size:14px!important;line-height:18px!important}html.app .att-approvals strong{font-size:16px!important;line-height:21px!important}
+ html.app .teacher-main .teacher-assignment footer>span{flex:1!important;min-width:0!important}html.app .teacher-main .teacher-assignment footer>.teacher-button{flex:none!important;width:auto!important;margin:0!important}
+
+ /* ───── student pages (student-phone.js) ───── */
+ html.app body.student-page :is(.student-header,.student-page-head){display:none!important}
+ html.app body.student-page .student-main{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:4px var(--a-edge) calc(var(--a-tabs) + 20px)!important;background:none!important}
+ html.app #student-content{max-width:none!important;margin:0!important;padding:0!important}
+ html.app #student-content>.app-hero{margin:0 0 14px!important}
+ html.app #student-content>.app-modes{margin:0 0 14px!important}
+ html.app .app-row-end small:not(.app-row-end>small),html.app .app-row-end b>small{font-size:13px!important;line-height:inherit!important;font-weight:600!important;color:inherit!important}
+ html.app .app-row-end>small:only-child{display:inline!important}
+ html.app .app-row-copy em{font-style:normal!important}
+ html.app .app-paid{padding:14px 16px!important}
+ html.app .app-paid p{display:flex!important;justify-content:space-between!important;margin:0!important;font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .app-paid p:first-child{font-size:17px!important;line-height:22px!important;color:var(--a-ink)!important}html.app .app-paid b{font-weight:600!important;color:var(--a-ink)!important}
+ html.app .app-paid>div{height:8px!important;margin:12px 0 10px!important;border-radius:4px!important;background:var(--a-soft)!important;overflow:hidden!important}
+ html.app .app-paid>div>i{display:block!important;height:8px!important;border-radius:4px!important;background:var(--a-acc)!important}
+ html.app .student-segment{display:flex!important;gap:8px!important;height:36px!important;margin:0 0 14px!important;padding:0!important;border:0!important;background:none!important}
+ html.app .student-segment button{flex:none!important;height:36px!important;min-height:36px!important;padding:0 14px!important;border:0!important;border-radius:18px!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:15px!important;line-height:20px!important;font-weight:500!important;box-shadow:none!important}
+ html.app .student-segment button[aria-pressed=true]{background:var(--a-btn)!important;color:var(--a-btnink)!important;font-weight:600!important}
+ html.app .student-card{margin:0 0 14px!important;padding:16px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app .student-card :is(h2,h3,strong,b,a){color:var(--a-ink)!important}html.app .student-card h2{font-size:17px!important;line-height:22px!important;font-weight:600!important}
+ html.app .student-card a{color:var(--a-acc)!important;font-weight:600!important}
+ html.app .student-card :is(p,small){font-size:15px!important;line-height:21px!important;color:var(--a-mute)!important}
+ html.app .student-tag{border:0!important;background:var(--a-soft)!important;color:var(--a-ink)!important;font-size:13px!important;line-height:18px!important}
+ html.app .student-warn{margin:12px 0!important;padding:12px 14px!important;border:0!important;border-radius:14px!important;background:var(--a-warnbg)!important}html.app .student-card .student-warn{color:var(--a-warn)!important}
+ html.app .student-toast{left:var(--a-edge)!important;right:var(--a-edge)!important;bottom:calc(var(--a-tabs) + 12px)!important;width:auto!important;max-width:none!important;transform:none!important;border-radius:18px!important;background:var(--a-btn)!important;color:var(--a-btnink)!important;font-size:15px!important;line-height:20px!important;text-align:center!important}
+ /* the student's windows come up from the bottom */
+ html.app dialog.student-dialog{position:fixed!important;inset:auto 0 0!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;max-height:92dvh!important;margin:0!important;padding:14px var(--a-edge) calc(18px + var(--a-safe-b))!important;border:0!important;border-radius:28px 28px 0 0!important;background:var(--a-card)!important;color:var(--a-ink)!important;overflow-y:auto!important}
+ html.app .student-dialog>header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-height:44px!important;margin:0 0 12px!important;padding:0!important;border:0!important;background:none!important;position:static!important}
+ html.app .student-dialog>header h2{margin:0!important;font-size:22px!important;line-height:28px!important;font-weight:600!important;letter-spacing:-.02em!important;color:var(--a-ink)!important}
+ html.app .student-close{display:grid!important;place-items:center!important;flex:none!important;width:44px!important;height:44px!important;padding:0!important;border:0!important;outline:none!important;border-radius:22px!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app .student-close svg{width:20px!important;height:20px!important;stroke-width:2.6!important}
+ html.app .student-dialog form{display:grid!important;gap:14px!important;margin:0!important}html.app .student-dialog .student-form-row{display:grid!important;grid-template-columns:1fr!important;gap:14px!important}
+ html.app .student-dialog label{display:grid!important;gap:6px!important;margin:0!important;font-size:15px!important;line-height:20px!important;font-weight:500!important;color:var(--a-ink)!important}
+ html.app .student-dialog :is(input,select,textarea){box-sizing:border-box!important;width:100%!important;min-height:48px!important;margin:0!important;padding:12px 14px!important;border:0!important;border-radius:14px!important;background-color:var(--a-soft)!important;color:var(--a-ink)!important;font-size:16px!important;line-height:22px!important;box-shadow:none!important}
+ html.app .student-dialog textarea{min-height:110px!important}
+ html.app .student-form-error{margin:0!important;font-size:15px!important;line-height:20px!important;color:var(--a-warn)!important}html.app .student-form-error:empty{display:none!important}
+ html.app .student-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:50px!important;padding:0 20px!important;border:0!important;border-radius:25px!important;background:var(--a-soft)!important;color:var(--a-ink)!important;font-size:16px!important;line-height:21px!important;font-weight:600!important;box-shadow:none!important;text-decoration:none!important}
+ html.app .student-button.student-primary{background:var(--a-hero)!important;color:#fff!important}
+ html.app .student-dialog form>.student-button,html.app .student-dialog-actions>.student-button{width:100%!important}
+ html.app .student-dialog-actions{display:grid!important;gap:8px!important;margin:16px 0 0!important}
+ html.app .student-dialog-meta{margin:-6px 0 12px!important;font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .student-dialog-copy{margin:0 0 14px!important;font-size:16px!important;line-height:22px!important;color:var(--a-ink)!important}
+ html.app #student-media>:is(iframe,video,img){width:100%!important;border:0!important;border-radius:16px!important;background:var(--a-soft)!important}
+ html.app .student-pay-due{display:grid!important;gap:2px!important;margin:0 0 14px!important;padding:16px!important;border:0!important;border-radius:18px!important;background:var(--a-soft)!important}
+ html.app .student-pay-due small{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}html.app .student-pay-due small.is-late{color:var(--a-warn)!important}
+ html.app .student-pay-due b{font-family:"Rise Tugrik Large",Onest,sans-serif!important;font-size:30px!important;line-height:38px!important;font-weight:600!important;letter-spacing:-.025em!important;color:var(--a-ink)!important}
+ html.app .student-pay-person{padding:14px 0 0!important;border:0!important;border-top:1px solid var(--a-line)!important;background:none!important}
+ html.app .student-pay-person strong{font-size:16px!important;line-height:21px!important;font-weight:600!important;color:var(--a-ink)!important}html.app .student-pay-person small{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .student-dialog .student-list{padding:0!important}
+ html.app .student-dialog .student-row{padding:14px 0!important;border:0!important;border-top:1px solid var(--a-line)!important}html.app .student-dialog .student-row:first-child{border-top:0!important;padding-top:4px!important}
+ html.app .student-dialog .student-row strong{font-size:16px!important;line-height:22px!important;font-weight:500!important;color:var(--a-ink)!important}html.app .student-dialog .student-row small{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .student-empty{padding:24px 0!important;border:0!important;background:none!important;color:var(--a-mute)!important}html.app .student-empty strong{color:var(--a-ink)!important}html.app .student-empty p{color:var(--a-mute)!important}
+ html.app .student-empty-icon{background:var(--a-tint)!important;color:var(--a-acc)!important}
+ html.app .app-row-end .app-in .app-i{color:var(--a-good)!important}
+ html.app .student-dialog>.student-dialog-actions{grid-template-columns:1fr!important}html.app .student-dialog>.student-dialog-actions .student-button{width:100%!important}
+
+ /* ───── sign-in ───── */
+ html.app.app-sign-in body{min-height:100dvh!important;background:var(--a-bg)!important}
+ html.app .staff-header{box-sizing:border-box!important;width:100%!important;height:calc(60px + var(--a-safe-t))!important;margin:0!important;padding:calc(8px + var(--a-safe-t)) var(--a-edge) 8px!important;border:0!important;background:none!important}
+ html.app .staff-header .rise-brand-logo{height:32px!important;width:auto!important}html.app.app-dark .staff-header .rise-brand-logo{filter:brightness(0) invert(1)!important}
+ html.app .staff-public:not([hidden]){min-height:44px!important;padding:0 16px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:15px!important;line-height:20px!important;font-weight:600!important}
+ html.app .login-main{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:560px!important;min-height:0!important;margin:0 auto!important;padding:4px var(--a-edge) calc(24px + var(--a-safe-b))!important;border:0!important;border-radius:0!important;background:none!important;overflow:visible!important}
+ html.app .login-main .login-brand{display:block!important;height:auto!important;min-height:0!important;margin:0 0 14px!important;padding:20px 16px!important;border:0!important;border-radius:22px!important;background:var(--a-hero)!important;box-shadow:var(--a-sh)!important}
+ html.app .login-brand .character-scene{display:none!important}
+ html.app .login-brand-copy{display:block!important;margin:0!important;padding:0!important;text-align:left!important}
+ html.app .login-brand-copy strong:not([hidden]){display:block!important;margin:0 0 4px!important;font-size:22px!important;line-height:28px!important;font-weight:600!important;letter-spacing:-.02em!important;color:#fff!important}
+ html.app .login-brand-copy span:not([hidden]){display:block!important;font-size:14px!important;line-height:19px!important;color:#e6e3ff!important}
+ html.app .login-card{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;padding:16px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app .login-switch:not([hidden]){display:flex!important;gap:4px!important;margin:0 0 18px!important;padding:4px!important;border:0!important;border-radius:26px!important;background:var(--a-soft)!important}
+ html.app .login-switch button{flex:1!important;height:44px!important;min-height:44px!important;border:0!important;border-radius:22px!important;background:none!important;color:var(--a-mute)!important;font-size:15px!important;font-weight:600!important;box-shadow:none!important}
+ html.app .login-switch button[aria-selected=true]{background:var(--a-btn)!important;color:var(--a-btnink)!important}html.app .login-switch button svg{stroke:currentColor!important}
+ html.app .login-card h1{margin:0!important;font-size:22px!important;line-height:28px!important;font-weight:600!important;letter-spacing:-.02em!important;color:var(--a-ink)!important;text-align:left!important}
+ html.app .login-card .login-lead{margin:4px 0 0!important;font-size:15px!important;line-height:20px!important;color:var(--a-mute)!important;text-align:left!important}
+ html.app .login-card .login-form .login-lead{margin:12px 0 0!important}html.app .login-card .login-lead strong{color:var(--a-ink)!important}
+ html.app .login-card .login-form label:not(.login-keep){margin:16px 0 6px!important;font-size:15px!important;line-height:20px!important;font-weight:500!important;color:var(--a-ink)!important}
+ html.app .login-card .login-form input:not([type=checkbox]){box-sizing:border-box!important;width:100%!important;height:50px!important;padding:0 14px!important;border:0!important;border-radius:14px!important;background:var(--a-soft)!important;color:var(--a-ink)!important;font-size:16px!important;box-shadow:none!important}
+ html.app .login-card .login-form input:not([type=checkbox]):focus{outline:2px solid var(--a-acc)!important;outline-offset:0!important}
+ html.app .login-card .login-form input::placeholder{color:var(--a-mute)!important;opacity:1!important}
+ html.app .login-card .password-field input{padding-right:52px!important}
+ html.app .login-card .password-field button{top:3px!important;right:3px!important;width:44px!important;height:44px!important;border:0!important;background:none!important;color:var(--a-mute)!important}
+ html.app .login-card .login-form .login-keep{margin:10px 0 0!important;font-size:15px!important;line-height:20px!important;color:var(--a-ink)!important}html.app .login-keep input{accent-color:var(--a-hero)!important}
+ html.app .login-main .login-submit:not([hidden]){height:50px!important;min-height:50px!important;margin:16px 0 0!important;border:0!important;border-radius:25px!important;background:var(--a-hero)!important;color:#fff!important;font-size:16px!important;line-height:21px!important;font-weight:600!important}
+ html.app .login-main .login-submit.is-outline:not([hidden]){background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app .login-back{min-height:44px!important;margin:6px auto 0!important;color:var(--a-acc)!important;font-size:15px!important;line-height:20px!important;font-weight:600!important;text-decoration:none!important}
+ html.app .login-card :is(.login-help,.login-note,.login-note span,.two-step-steps,.two-step-wait){font-size:14px!important;line-height:19px!important;color:var(--a-mute)!important}
+ html.app .login-card .login-note{margin:14px 0 0!important;padding:14px 0 0!important;border:0!important;border-top:1px solid var(--a-line)!important}
+ html.app .login-error{border:0!important;border-radius:14px!important;background:var(--a-warnbg)!important;color:var(--a-warn)!important;font-size:15px!important;line-height:20px!important}html.app .login-error.is-ok{background:var(--a-goodbg)!important;color:var(--a-good)!important}
+ html.app .two-step-steps :is(strong,li::marker){color:var(--a-ink)!important}html.app .two-step-steps a{color:var(--a-acc)!important}html.app .two-step-qr{border:0!important}html.app #two-step-secret{font-size:14px!important;color:var(--a-ink)!important}
+
+ /* ───── the accounts page (work.html) draws with its own names ───── */
+ html.app:has(>body #work-chat-host){--bg:var(--a-bg)!important;--card:var(--a-card)!important;--ink:var(--a-ink)!important;--ink2:var(--a-ink)!important;--muted:var(--a-mute)!important;--soft:var(--a-mute)!important;--line:var(--a-line)!important;--line2:var(--a-line)!important;--fill:var(--a-soft)!important;--hover:var(--a-soft)!important;--accent:var(--a-hero)!important;--ok:var(--a-good)!important;--ok-bg:var(--a-goodbg)!important;--warn:var(--a-warn)!important;--warn-bg:var(--a-warnbg)!important;--bad:var(--a-warn)!important;--bad-bg:var(--a-warnbg)!important;--info:var(--a-acc)!important;--info-bg:var(--a-tint)!important;--navy:var(--a-hero)!important;--navy-2:var(--a-chip)!important;--navy-text:#e6e3ff!important;--soft-acc:var(--a-tint)!important;--soft-acc-text:var(--a-acc)!important;--sky:var(--a-acc)!important;--sky-bg:var(--a-tint)!important;--r-card:22px!important}
+ html.app body:has(#work-chat-host) .main{padding:4px var(--a-edge) 32px!important}html.app body[data-route=accounts]:has(#work-chat-host) .main{padding-top:0!important}
+ html.app #view>.phone-top{margin:0 calc(-1*var(--a-edge))!important}html.app #acc-body{padding:4px 0 0!important}html.app #acc-body>.app-hero{margin:0 0 14px!important}html.app #acc-body>.btn{width:100%!important}
+ html.app #view .app-row .av{flex:none!important;width:36px!important;height:36px!important;border-radius:18px!important;font-size:14px!important}
+ html.app .side{border-color:var(--a-line)!important;background:var(--a-card)!important}html.app .side .nav a:not([aria-current=page]){color:var(--a-ink)!important;background:none!important}html.app .side .me{background:none!important;border:0!important}
+ html.app :is(#view,#dlg) .btn{border:0!important;font-weight:600!important}html.app :is(#view,#dlg) .btn.alt{background:var(--a-card)!important;color:var(--a-ink)!important}html.app :is(#view .card,#dlg) .btn.alt{background:var(--a-soft)!important}html.app :is(#view,#dlg) .btn.danger{background:var(--a-warnbg)!important;color:var(--a-warn)!important}
+ html.app #view :is(.task,.t-leads tr,.t-accounts tr){border:0!important;background:var(--a-card)!important}html.app #view .card .task{background:var(--a-soft)!important}
+ html.app #view .card{border:0!important}html.app #view .task .tick::before{background:var(--a-card)!important;border-color:var(--a-mute)!important}
+ html.app #view .seg,html.app #dlg .seg{padding:0!important;gap:8px!important;background:none!important;border-radius:0!important}
+ html.app :is(#view,#dlg) .seg button{height:36px!important;padding:0 14px!important;border:0!important;border-radius:18px!important;background:var(--a-card)!important;color:var(--a-ink)!important;box-shadow:none!important}
+ html.app :is(#view,#dlg) .seg button[aria-pressed=true]{background:var(--a-btn)!important;color:var(--a-btnink)!important}
+ html.app #view .search input{border:0!important;background:var(--a-card)!important}
+ html.app #view .chip.dark{background:var(--a-btn)!important;color:var(--a-btnink)!important}html.app #view .chip.ok{color:var(--a-good)!important}html.app #view .kpi .chip{background:var(--a-chip)!important;color:#fff!important}
+ html.app :is(#view,#dlg) .input{border:0!important}html.app #view :is(h1,h2,strong){color:var(--a-ink)!important}html.app #view .kpi strong,html.app #view .app-hero strong,html.app #view .app-hero h2{color:#fff!important}
+ html.app dialog#dlg{border:0!important;border-radius:28px 28px 0 0!important;background:var(--a-card)!important;color:var(--a-ink)!important}html.app #dlg .dlg-foot{border:0!important;background:var(--a-card)!important}
+ html.app #dlg :is(h2,strong,.field>span){color:var(--a-ink)!important}html.app #dlg .x{border:0!important;border-radius:22px!important;background:var(--a-soft)!important;color:var(--a-ink)!important}
+ html.app #dlg .dlg{background:var(--a-card)!important;color:var(--a-ink)!important}html.app :is(input[type=checkbox],input[type=radio]){accent-color:var(--a-hero)!important}
+ /* directors see branches and managers here, never a student list */
+ html.app body #hub-students.director-manager-view :is(.students-roster,.students-toolbar,.students-panels){display:none!important}
+ /* ranking: the podium is sized by its content */
+ html.app #hub-ranking.team-champions .team-podium{container-type:inline-size!important;height:auto!important}
+ html.app #hub-ranking .team-champion .team-podium-step{height:calc(var(--step-height) - 20px)!important;max-height:none!important}
+ html.app #hub-ranking .team-podium:not(:has(.team-champion)){display:none!important}
+ html.app .director-original-rank-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;margin:0!important}
+ html.app #hub-ranking .director-original-rank-controls>.team-rank-tabs{justify-content:flex-start!important;margin:0 calc(var(--a-edge)*-1)!important}
+ html.app #hub-ranking .team-leaderboard-layout{margin-top:14px!important}
+ html.app #hub-ranking .team-champion{--step-height:118px!important}
+ html.app #hub-ranking .team-champion.place-1{--step-height:166px!important}
+ html.app #hub-ranking .team-champion.place-3{--step-height:92px!important}
+ html.app #hub-ranking .team-top-three:not(:has(.place-2))>.place-1{--step-height:110px!important}
+ html.app #hub-ranking .team-podium-step{padding-top:14px!important;font-size:34px!important;line-height:40px!important}
+ html.app #hub-ranking .team-podium-portrait>.team-avatar{border-color:#fff!important}
+ html.app #hub-ranking .team-list-section{max-height:none!important}
+ html.app #hub-ranking .team-list-section:has(.team-rank-none){display:none!important}
+ html.app #hub-ranking .team-rank-list{gap:0!important;overflow:visible!important;max-height:none!important;padding:6px 0!important;border-radius:22px!important;background:var(--a-card)!important}
+ html.app #hub-ranking .team-rank-row{border-radius:0!important;background:none!important}
+ html.app #hub-ranking .team-member-name{display:flex!important;align-items:center!important;gap:12px!important;min-height:63px!important;padding:8px 16px!important}
+ html.app #hub-ranking .team-member-name>.team-avatar{width:36px!important;height:36px!important}
+ html.app #hub-ranking .team-list-place{order:-1!important;width:16px!important;height:auto!important;min-width:0!important;background:none!important;color:var(--a-mute)!important;font-size:14px!important;font-weight:500!important}
+ html.app #hub-ranking .team-member-copy{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:0 10px!important;align-items:center!important}
+ html.app #hub-ranking .team-member-copy>strong{grid-area:1/1!important;color:var(--a-ink)!important;font-size:16px!important;line-height:21px!important;font-weight:500!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+ html.app #hub-ranking .team-member-copy>.team-role{grid-area:2/1!important;color:var(--a-mute)!important;font-size:14px!important;line-height:18px!important}
+ html.app #hub-ranking .team-list-stats{display:contents!important}
+ html.app #hub-ranking .team-list-income{grid-area:1/2!important;text-align:right!important;color:var(--a-ink)!important;font-size:16px!important;line-height:21px!important;font-weight:600!important;border:0!important;padding:0!important}
+ html.app #hub-ranking .team-list-task{grid-area:2/2!important;text-align:right!important;color:var(--a-mute)!important;font-size:14px!important;line-height:18px!important;border:0!important;padding:0!important}
+ html.app .director-manager-income-list{gap:0!important;padding:6px 0!important;border-radius:22px!important;background:var(--a-card)!important}
+ html.app .director-manager-income-row{border-radius:0!important;background:none!important;min-height:63px!important;padding:8px 16px!important}
+ html.app .director-manager-income-row>.demo-manager-avatar{width:36px!important;height:36px!important}
+ html.app .director-manager-income-row>div{gap:0!important}
+ html.app .director-manager-income-row strong{font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}
+ html.app .director-manager-income-row>.director-manager-amount strong{font-weight:600!important}
+ html.app .director-manager-income-row span:not(.demo-manager-avatar){font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .director-manager-income-list>.director-empty{padding:14px 16px!important;margin:0!important}
+ html.app .goal-period-copy>:is(.goal-period-value,em){justify-self:end!important;text-align:right!important}
+ html.app body .goals-design .goal-periods>button:not([aria-pressed=true]) .goal-ring{background:conic-gradient(var(--a-acc) var(--progress),var(--a-line) 0)!important}
+
+ /* figures and charts of the customer page */
+ html.app .crm-card :is(.crm-hbar,.crm-hbar2,.crm-funnel-row,.crm-hbar2-name,.crm-funnel-label,.crm-hbar b,.crm-hbar2 b,.crm-funnel-row b,.crm-findings li,.crm-findings b,.crm-copy strong){color:var(--a-ink)!important}
+ html.app .crm-card :is(.crm-card-head>span,.crm-legend,.crm-legend span,.crm-heat small,.crm-heat-key,.crm-heat-key span,.crm-hbar small,.crm-hbar2 small,.crm-funnel-row small,.crm-cols small,.crm-copy>span,.crm-none,.crm-note){color:var(--a-mute)!important}
+ html.app .crm-legend i.line{background-clip:padding-box!important}
+ html.app .crm-chart .g{stroke:var(--a-line)!important}
+ html.app .crm-chart .ch{stroke:var(--a-mute)!important}
+ html.app .crm-chart text{fill:var(--a-mute)!important}
+ html.app :is(.crm-heat-cell.zero,.crm-track,.crm-funnel-track){background:var(--a-soft)!important}
+ html.app .crm-hbar2{grid-template-columns:116px minmax(0,1fr) 40px!important}
+ html.app .crm-funnel-row{grid-template-columns:92px minmax(0,1fr) 30px 46px!important}
+ html.app .crm-web-note{font-size:14px!important;line-height:19px!important;color:var(--a-mute)!important}
+ html.app .crm-post .crm-copy>span{color:var(--a-mute)!important}
+ html.app .crm-post a{font-size:14px!important;font-weight:600!important;text-decoration:none!important;color:var(--a-acc)!important;padding:10px 0!important}
+
+ /* ads and content calendar */
+ html.app .mk-ad dl{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px 12px!important}
+ html.app .mk-ad :is(strong,dd,.mk-spent b){color:var(--a-ink)!important}
+ html.app .mk-ad :is(small,dt,.mk-spent){color:var(--a-mute)!important}
+ html.app .mk-ad strong{font-size:16px!important;line-height:21px!important;font-weight:500!important}
+ html.app .mk-ad small{font-size:14px!important;line-height:18px!important}
+ html.app .mk-spent>i{background:var(--a-soft)!important}
+ html.app .mk-spent>i>i{background:var(--a-acc)!important}
+ html.app .mk-spent.is-over>span{color:var(--a-warn)!important}
+ html.app .mk-spent.is-over>i>i{background:var(--a-warn)!important}
+ html.app :is(.mk-nav button,.mk-day>header button){border:0!important;background:var(--a-card)!important;color:var(--a-ink)!important}
+ html.app .mk-nav{background:none!important;padding:0!important}
+ html.app .mk-week .mk-nav{flex:1 1 100%!important;justify-content:space-between!important}
+ html.app .mk-nav button{background:var(--a-card)!important}
+
+ /* payments waiting for approval */
+ html.app .crm-approve-row{gap:12px!important;padding:14px 16px 16px!important}
+ html.app .crm-approve-row .crm-copy{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:2px 10px!important;width:100%!important;min-width:0!important}
+ html.app .crm-approve-row .crm-copy>:is(strong,.crm-approve-sum){font-size:16px!important;line-height:21px!important;color:var(--a-ink)!important}
+ html.app .crm-approve-row .crm-copy>strong{font-weight:500!important}
+ html.app .crm-approve-row .crm-copy>.crm-approve-sum{font-weight:600!important;text-align:right!important}
+ html.app .crm-approve-row .crm-copy>span{grid-column:1/-1!important;font-size:14px!important;line-height:19px!important;color:var(--a-mute)!important}
+ html.app .crm-approve-row .crm-copy>.crm-pay-reason{color:var(--a-warn)!important}
+ html.app .crm-approve-acts{width:100%!important;gap:8px!important}
+ html.app .crm-approve-acts button{flex:1 1 0!important;align-self:stretch!important;margin:0!important;height:44px!important;min-height:44px!important;transform:none!important;box-shadow:none!important}
+
+ /* goal page below the chart: rows, not a wide table */
+ html.app .bonus-head>span{color:var(--a-ink)!important;font-size:16px!important;line-height:21px!important;font-weight:500!important}
+ html.app .bonus-head>span small,html.app .goal-bonus>small{color:var(--a-mute)!important;font-size:14px!important;line-height:18px!important}
+ html.app .bonus-people>*{background:var(--a-soft)!important;color:var(--a-ink)!important;border-radius:14px!important}
+ html.app .bonus-people :is(b,strong,span,em){color:var(--a-ink)!important}
+ html.app .bonus-people u{background:linear-gradient(var(--a-acc),var(--a-acc)) 0/var(--p) 100% no-repeat var(--a-line)!important}
+ html.app .goal-details>header{padding:0 0 0 4px!important;min-height:44px!important;margin:14px 0 8px!important}
+ html.app .goal-details .goal-all{flex:none!important;height:36px!important;min-height:36px!important;padding:0 14px!important;border:0!important;border-radius:18px!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:15px!important;font-weight:500!important}
+ html.app .goal-records{min-height:0!important;overflow:hidden!important;padding:6px 0!important}
+ html.app .goal-records .goal-table-head{display:none!important}
+ html.app .goal-records .goal-table-row{position:relative!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-content:center!important;gap:0 4px!important;width:auto!important;min-width:0!important;height:auto!important;min-height:63px!important;padding:11px 16px 11px 64px!important;border:0!important}
+ html.app .goal-records .goal-table-row>*{margin:0!important;padding:0!important;min-width:0!important;font-size:14px!important;line-height:18px!important;font-weight:400!important;color:var(--a-mute)!important;text-align:left!important;white-space:nowrap!important}
+ html.app .goal-records .goal-table-row>span:first-child{grid-area:1/1/2/3!important;display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important}
+ html.app .goal-records .goal-table-row>span:first-child>i{position:absolute!important;left:16px!important;top:50%!important;width:36px!important;height:36px!important;margin:-18px 0 0!important}
+ html.app .goal-records .goal-table-row>strong{grid-area:1/3!important;font-size:16px!important;line-height:21px!important;font-weight:600!important;color:var(--a-ink)!important;text-align:right!important;justify-self:end!important}
+ html.app .goal-records .goal-table-row>span:nth-child(2){grid-area:2/1!important}
+ html.app .goal-records .goal-table-row>span:nth-child(3){grid-area:2/3!important;text-align:right!important;justify-self:end!important}
+ html.app .goal-records .goal-table-row>span:nth-child(5){grid-area:2/2!important}
+ html.app .goal-records .goal-table-row>span:nth-child(5)::before{content:"· "}
+ html.app .goal-records:not(.goal-payment-records,.goal-manager-records,.goal-done-records) .goal-table-row>span:nth-child(3)::before{content:"нийт "}
+ html.app .goal-records.goal-manager-records .goal-table-row>span:nth-child(3){grid-area:2/2!important;justify-self:start!important}
+ html.app .goal-records.goal-manager-records .goal-table-row>span:nth-child(3)::before{content:"· "}
+ html.app .goal-records .goal-row-open{display:none!important}
+ html.app .goal-records:is(.goal-payment-records,.goal-done-records) .goal-table-row{padding-left:16px!important}
+ html.app .goal-records.goal-payment-records .goal-table-row>.goal-payment-description{display:contents!important}
+ html.app .goal-records.goal-payment-records .goal-payment-description>strong{grid-area:1/1/2/3!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:16px!important;line-height:21px!important;font-weight:500!important;color:var(--a-ink)!important;white-space:nowrap!important}
+ html.app .goal-records.goal-payment-records .goal-payment-description>small{grid-area:2/1!important;font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important;white-space:nowrap!important}
+ html.app .goal-records:is(.goal-payment-records,.goal-done-records) .goal-table-row>span:first-child{grid-area:2/2!important;font-size:14px!important;line-height:18px!important;font-weight:400!important;color:var(--a-mute)!important}
+ html.app .goal-records.goal-payment-records .goal-table-row>span:first-child::before{content:"· "}
+ html.app .goal-records.goal-done-records .goal-table-row>span:first-child{grid-area:2/1/3/4!important}
+ html.app .goal-records.goal-done-records .goal-table-row>strong{grid-area:1/1/2/4!important;justify-self:start!important;text-align:left!important;font-weight:500!important;white-space:normal!important}
+ html.app .goal-task-record{display:flex!important;justify-content:space-between!important;align-items:center!important;min-height:48px!important;padding:0 16px!important;border:0!important;width:auto!important;min-width:0!important}
+ html.app .goal-task-record :is(span,strong){font-size:16px!important;line-height:21px!important;color:var(--a-ink)!important;font-weight:500!important}
+ html.app .goal-payment-total{padding:12px 16px 8px!important;width:auto!important;min-width:0!important;border-color:var(--a-line)!important;background:none!important}
+ html.app .goal-payment-total span{color:var(--a-mute)!important}html.app .goal-payment-total strong{color:var(--a-ink)!important}
+
+ /* planner footer */
+ html.app .planner-footer>span{color:var(--a-mute)!important}
+ html.app .planner-attention{padding:0!important;background:none!important;border-radius:0!important}
+ html.app .planner-attention>button{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;height:48px!important;min-height:48px!important;padding:0 16px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;color:var(--a-ink)!important;font-size:16px!important;font-weight:500!important}
+ html.app .planner-attention>button b{margin-left:auto!important;color:var(--a-ink)!important}
+
+ /* small labels that kept their light colours */
+ html.app :is(.class-payments,.class-payments li,.class-payments span){color:var(--a-mute)!important}
+ html.app :is(.class-payments strong,.class-payments b){color:var(--a-ink)!important}
+ html.app .director-leave-card header>div>span{color:var(--a-mute)!important}
+
+ /* one manager's month, opened from the goal page; the three period cards above already hold day, week and month */
+ html.app .goal-manager-sheet{display:grid!important;gap:14px!important;margin:0 0 14px!important;padding:16px!important;border:0!important;border-radius:22px!important;background:var(--a-card)!important;box-shadow:none!important}
+ html.app .gms-tiles{display:none!important}
+ html.app .goal-manager-sheet>header{display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;gap:14px 12px!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important;background:none!important}
+ html.app .gms-who{gap:0!important}
+ html.app .gms-who strong{font-size:17px!important;line-height:22px!important;color:var(--a-ink)!important}
+ html.app .gms-who span{font-size:14px!important;line-height:18px!important;color:var(--a-mute)!important}
+ html.app .gms-who em{color:var(--a-warn)!important}
+ html.app .gms-actions{grid-column:1/-1!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+ html.app .gms-actions button{height:44px!important;min-height:44px!important;border:0!important;border-radius:22px!important;background:var(--a-soft)!important;color:var(--a-ink)!important;font-size:15px!important;font-weight:600!important}
+ html.app .gms-actions .gms-primary{grid-column:1/-1!important;background:var(--a-hero)!important;color:#fff!important}
+ html.app .gms-facts{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px 12px!important;padding:14px 0 0!important;border-top:1px solid var(--a-line)!important}
+ html.app .gms-facts>div{gap:0!important;padding:0!important;border:0!important;background:none!important}
+ html.app .gms-facts :is(small,span){font-size:14px!important;line-height:18px!important;font-weight:400!important;color:var(--a-mute)!important}
+ html.app .gms-facts strong{font-size:17px!important;line-height:24px!important;color:var(--a-ink)!important}
+ html.app .role-goal-empty{min-height:0!important;padding:26px 16px!important}
+ html.app .role-goal-empty strong{color:var(--a-ink)!important}html.app .role-goal-empty span{color:var(--a-mute)!important}
+ html.app :is(.student-deadline-summary,.student-certificate-status-box) :is(span,small){color:var(--a-mute)!important}
+ html.app .crm-post a{min-width:44px!important;text-align:right!important}
+ html.app body .goals-design .goal-details{background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
+ html.app .crm-approve-row .crm-approve-acts>button{height:44px!important;min-height:44px!important;padding:0 14px!important;margin:0!important;line-height:20px!important;align-items:center!important}
+ html.app .class-payments li{border-color:var(--a-line)!important}
+ html.app .planner-attention>button svg{stroke:var(--a-mute)!important;color:var(--a-mute)!important}
+ html.app .goal-bars small{height:18px!important;overflow:visible!important}
+ html.app .goal-connector.month~.goal-chart-panel .goal-chart{margin-bottom:18px!important}
+ html.app .crm-card .crm-post{padding:10px 0!important;border-radius:0!important;background:none!important;border-top:1px solid var(--a-line)!important}
+ html.app .crm-card .crm-post:first-of-type{border-top:0!important}
+ html.app .login-card .two-step-qr .two-step-wait{color:#62626f!important}
+ html.app .role-member-actions>header{border-color:var(--a-line)!important}
+ html.app .role-member-actions>header strong{color:var(--a-ink)!important;font-size:16px!important;line-height:21px!important}
+ html.app .role-member-actions>header span{color:var(--a-mute)!important;font-size:14px!important;line-height:18px!important}
+ html.app .crm-card .crm-hbar2 small{grid-column:1/-1!important;white-space:normal!important;overflow:visible!important;font-size:14px!important;line-height:18px!important}
+ html.app .crm-card .crm-hbar2{padding:4px 0!important}
+ html.app .crm-card .crm-post .crm-copy>span{white-space:normal!important;overflow:visible!important}
+ html.app .notification-center-list>.notif-entry{padding:0!important}
+ html.app .notification-center-list:has(>.notif-entry){padding:4px 0!important}
+ html.app .notif-entry-icon{flex:0 0 36px!important}
+ html.app .notif-entry-copy>:is(.notif-sender,.notif-summary){white-space:normal!important;overflow:visible!important}
+ html.app .class-home .app-row[data-group] .app-row-copy>span{white-space:normal!important}
+ @media (max-width:385px){html.app .goal-period-copy small,html.app .goal-period-copy em{font-size:13px!important}html.app .goal-periods>button{grid-template-columns:40px minmax(0,1fr)!important;gap:10px!important;padding:12px 14px!important}html.app .goal-ring{width:40px!important;height:40px!important}html.app .goal-ring b{width:33px!important;height:33px!important}html.app .goal-records .goal-table-row>*{font-size:13px!important}}
+ html.app .student-shell a[href^="tel:"]:not([class]),html.app .two-step-steps a{display:inline-block!important;padding:8px 0!important;margin:-8px 0!important}
+ html.app #hub-team.team-workspace{gap:0!important;padding-top:4px!important}
+ html.app #hub-team .role-team-heading{margin:0 0 8px!important}
+ html.app #hub-team .role-member-directory{gap:8px!important}
+}

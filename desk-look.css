@@ -8,7 +8,7 @@
 /* icons keep their form if the window is made narrow afterwards */
 svg.dk-i{width:var(--s);height:var(--s);fill:currentColor!important;stroke:none!important}
 svg.dk-i *{stroke:none!important}
-html:not(.desk) :is(.dk-nav,.dk-bell,.dk-who,.dk-out,.dk-lesson,.dk-ask,#dk-home){display:none!important}
+html:not(.desk) :is(.dk-nav,.dk-bell,.dk-who,.dk-out,.dk-lesson,.dk-ask,.dk-inc,.dk-boom,#dk-home){display:none!important}
 /* a window made narrow while it is open: what was added for the wide look steps back */
 html:not(.desk) :is(.dk-say,.dk-mgr>h1,.dk-mgr>.dk-find,.dk-branches,.role-directory-search>svg.dk-i){display:none!important}
 html:not(.desk) .dk-mate{display:contents}
@@ -37,7 +37,7 @@ html.desk :is(.os-shell,.teacher-shell){zoom:1!important;transform:none!importan
 html.desk .teacher-shell,html.desk .os-shell .workspace{display:flex!important;gap:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;position:relative!important;inset:auto!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;zoom:1!important;overflow:visible!important;transform:none!important}
 html.desk :is(.main-column,.teacher-main){order:2!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:none!important;height:100%!important;margin:0!important;padding:0!important;position:relative!important;inset:auto!important;overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;transform:none!important;display:block!important}
 html.desk :is(.task-viewport,.teacher-right){order:3!important;flex:none!important;width:352px!important;min-width:0!important;max-width:none!important;height:100%!important;margin:0!important;padding:16px 16px 16px 0!important;position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;gap:14px!important;overflow:visible!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;transform:none!important;contain:none!important}
-html.desk :is(.task-viewport,.teacher-right)>:not(.side-chat,.recent-income,.teacher-day){display:none!important}
+html.desk :is(.task-viewport,.teacher-right)>:not(.side-chat,.dk-inc,.teacher-day){display:none!important}
 html.desk :is(.framed-rail,.teacher-rail){order:1!important;flex:none!important;width:196px!important;height:100%!important;padding:18px 12px 14px!important;display:flex!important;flex-direction:column!important;position:relative!important;inset:auto!important;z-index:20!important;background:none!important;box-shadow:none!important;border:0!important;overflow:visible!important}
 html.desk :is(.os-header,.rise-notch,.phone-top,.phone-stories,.phone-bar,.nav-tooltip,.teacher-notch){display:none!important}
 
@@ -1134,7 +1134,7 @@ html.desk .director-leave-card :is(textarea,input){width:100%!important;height:4
 html.desk .director-empty{padding:60px 30px!important;text-align:center!important;color:var(--d-mute)!important}
 
 /* ───────── Зорилго */
-html.desk #hub-goals-design.dk>:not(.dk-two,.dk-head){display:none!important}
+html.desk #hub-goals-design.dk>:not(.dk-two,.dk-head,.dk-hero){display:none!important}
 html.desk .dk-goal{padding-bottom:20px!important}
 html.desk .dk-goal .goal-chart{flex:1!important;min-height:0!important;display:flex!important;margin-top:14px!important}
 html.desk .dk-goal .goal-axis{display:none!important}
@@ -1569,4 +1569,198 @@ html.desk .dk-form .teacher-close{color:var(--d-ink)!important}
 html.desk .dk-form .teacher-close svg:not(.dk-i){stroke:var(--d-ink)!important}
 html.desk .dk-tpage .dk-side .dk-more .dk-rw{height:auto!important;min-height:58px!important;padding:6px 0!important}
 html.desk .dk-tpage .dk-side .dk-more .dk-rt>span{white-space:normal!important}
+
+/* ───────── what makes people want to sell more: recent income, faces with rings, the podium, the ladder of stars */
+html.desk .dk-cr .dk-i{color:#ffc93c!important}
+html.desk .dk-fr{position:relative!important;display:grid!important;place-items:center!important;width:var(--z)!important;height:var(--z)!important;flex:none!important;color:var(--d-acc)!important}
+html.desk .dk-fr>svg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;fill:none!important;stroke:none!important}
+html.desk .dk-fr>svg circle{fill:none!important;stroke:#e6e3fc!important;stroke-width:7!important}
+html.desk .dk-fr>svg .p{stroke:currentColor!important;stroke-linecap:round!important}
+html.desk .dk-fr>.dk-av{display:grid!important;place-items:center!important;width:calc(var(--z)*.8)!important;height:calc(var(--z)*.8)!important;font-size:calc(var(--z)*.3)!important;font-weight:600!important;color:var(--d-deep)!important}
+html.desk .dk-fr>.dk-bg{position:absolute!important;right:-5px!important;bottom:-5px!important;width:calc(var(--z)*.42)!important;height:calc(var(--z)*.42)!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:#fff!important}
+html.desk .dk-bg svg{width:82%!important;height:82%!important}
+html.desk .dk-cr{position:absolute!important;left:50%!important;top:calc(var(--z,60px)*-.27)!important;transform:translateX(-50%)!important;display:block!important;line-height:0!important}
+html.desk .recent-income{display:none!important}
+html.desk .dk-inc{position:relative!important;flex:none!important;height:188px!important;box-sizing:border-box!important;padding:18px 22px 18px!important;border-radius:30px!important;background:#fff!important;color:var(--d-ink)!important;font-size:16px!important;line-height:22px!important;display:flex!important;flex-direction:column!important;transition:background .35s,color .35s!important}
+html.desk .dk-inc.dk-new h2{font-size:18px!important}
+html.desk .dk-inc h2{margin:0!important;font-size:16px!important;line-height:24px!important;font-weight:600!important}
+html.desk .dk-inc .dk-r>span{color:var(--d-mute)!important;font-size:15px!important}
+html.desk .dk-inc .dk-r>:first-child{overflow:visible!important}
+html.desk .dk-inc .dk-r{gap:6px!important}
+html.desk .dk-inc .dk-mu{margin:14px 0!important;color:var(--d-mute)!important}
+html.desk .dk-iw{display:flex!important;align-items:center!important;gap:14px!important;margin:9px 0 10px!important}
+html.desk .dk-iw>span:last-child{min-width:0!important}
+html.desk .dk-iw b{display:block!important;font-size:30px!important;line-height:36px!important;font-weight:600!important;letter-spacing:-.035em!important;white-space:nowrap!important;color:var(--d-acc)!important}
+html.desk .dk-iw em{display:block!important;font-style:normal!important;color:var(--d-mute)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html.desk .dk-spark{flex:1!important;min-height:0!important;display:flex!important;align-items:flex-end!important;gap:6px!important}
+html.desk .dk-spark i{flex:1!important;min-height:4px!important;border-radius:6px!important;background:#d3cefb!important}
+html.desk .dk-spark i.on{background:var(--d-acc)!important}
+html.desk .dk-iall{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;padding:0!important;border-radius:30px!important;background:none!important;cursor:pointer!important}
+html.desk .dk-inc:hover{background:#fcfcfe!important}
+html.desk .dk-inc.dk-new{background:var(--d-acc)!important;color:#fff!important;z-index:30!important}
+html.desk .dk-inc.dk-new :is(.dk-iw b,.dk-iw em,.dk-r>span){color:#fff!important}
+html.desk .dk-inc.dk-new .dk-r>span{display:none!important}
+html.desk .dk-inc.dk-new .dk-spark i{background:#8d82f5!important}
+html.desk .dk-inc.dk-new .dk-spark i.on{background:#fff!important}
+html.desk .dk-inc.dk-new .dk-fr>svg circle{stroke:#ffc93c!important}
+html.desk .dk-inc.dk-new .dk-fr{animation:dk-pop .7s cubic-bezier(.3,1.7,.5,1)!important}
+html.desk[data-dk-role=work] .dk-inc,html.desk body.side-chat-wide .dk-inc{display:none!important}
+@media(max-height:640px){
+ html.desk .dk-inc{height:136px!important}
+ html.desk .dk-spark{display:none!important}
+}
+@media(max-width:1360px){
+ html.desk .dk-inc .dk-r>span{display:none!important}
+ html.desk .dk-inc{padding:18px 20px!important}
+ html.desk .dk-iw b{font-size:26px!important}
+}
+html.desk .dk-boom{position:absolute!important;left:50%!important;top:40%!important;width:0!important;height:0!important;pointer-events:none!important;z-index:40!important}
+html.desk .dk-boom i{position:absolute!important;left:-5px!important;top:-7px!important;width:10px!important;height:14px!important;border-radius:3px!important;animation:dk-boom 1.9s cubic-bezier(.15,.7,.4,1) var(--d) both!important}
+html.desk .dk-boom i:nth-child(3n){width:9px!important;height:9px!important;border-radius:50%!important}
+@keyframes dk-boom{0%{opacity:1;transform:translate(0,0) scale(.3)}45%{opacity:1;transform:translate(var(--x),var(--y)) rotate(calc(var(--r)*.6))}100%{opacity:0;transform:translate(calc(var(--x)*1.15),calc(var(--y) + 230px)) rotate(var(--r))}}
+@keyframes dk-pop{0%{transform:scale(.55)}100%{transform:none}}
+@keyframes dk-rise{0%{transform:translateY(100%)}100%{transform:none}}
+@keyframes dk-show{0%{opacity:0;transform:translateY(26px)}100%{opacity:1;transform:none}}
+
+/* home */
+html.desk .dk-cheer{flex:none!important;height:96px!important;display:flex!important}
+html.desk .dk-cheer[hidden]{display:none!important}
+html.desk .dk-cheer>button{flex:1!important;min-width:0!important;display:flex!important;align-items:center!important;gap:14px!important;padding:0 14px 0 20px!important;border-radius:30px!important;text-align:left!important}
+html.desk .dk-cheer>button+button{border-left:1px solid var(--d-line)!important;border-radius:0 30px 30px 0!important}
+html.desk .dk-cheer .dk-rt>b{font-size:19px!important;line-height:25px!important;letter-spacing:-.02em!important}
+html.desk .dk-cheer .dk-cr{top:-17px!important}
+html.desk .dk-sr{width:58px!important;height:58px!important;flex:none!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:var(--d-tint)!important}
+html.desk .dk-sr svg{width:42px!important;height:42px!important}
+html.desk #dk-home .dk-job .dk-rw:has(.dk-fr){height:62px!important}
+html.desk #dk-home:has(.dk-cheer:not([hidden])) .dk-mon{padding-top:18px!important}
+html.desk #dk-home:has(.dk-cheer:not([hidden])) .dk-n1{font-size:34px!important;line-height:40px!important}
+@media(max-height:760px){
+ html.desk #dk-home:has(.dk-cheer:not([hidden])) .dk-job{height:238px!important}
+ html.desk #dk-home:has(.dk-cheer:not([hidden])) .dk-job>section{padding-top:16px!important}
+}
+@media(max-width:1360px){
+ html.desk .dk-cheer>button{padding:0 8px 0 14px!important;gap:10px!important}
+ html.desk .dk-cheer .dk-rt>b{font-size:17px!important}
+}
+
+/* Багийн амжилт */
+html.desk .dk-stage{position:relative!important;flex:1.45!important;min-width:0!important;border-radius:30px!important;background:var(--d-acc)!important;color:#fff!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:24px 28px 0!important}
+html.desk .dk-stage>.dk-r{align-items:baseline!important}
+html.desk .dk-stage h2{font-size:20px!important;line-height:28px!important;font-weight:600!important;letter-spacing:-.02em!important}
+html.desk .dk-stage>.dk-r>span{color:#dcd8fd!important}
+html.desk .dk-stage>.dk-r b{color:#fff!important}
+html.desk .dk-podium{flex:1!important;min-height:0!important;display:flex!important;align-items:flex-end!important;gap:10px!important}
+html.desk .dk-pod{flex:1!important;min-width:0!important;height:100%!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:center!important;text-align:center!important}
+html.desk .dk-pod>*{flex:none!important}
+html.desk .dk-pw{position:relative!important;display:block!important;--z:104px!important;margin-bottom:10px!important}
+html.desk .dk-pw>.dk-av{display:grid!important;place-items:center!important;width:104px!important;height:104px!important;font-size:38px!important;font-weight:600!important;color:var(--d-deep)!important;outline:5px solid #c9cddd!important;outline-offset:0!important}
+html.desk .dk-pod.g3 .dk-pw>.dk-av{outline-color:#e0a578!important}
+html.desk .dk-pod.g1 .dk-pw>.dk-av{width:150px!important;height:150px!important;outline:6px solid #ffc93c!important}
+html.desk .dk-pod:not(.g1) .dk-pw>.dk-av{width:112px!important;height:112px!important}
+html.desk .dk-pw>.dk-cr{top:-46px!important;z-index:2!important}
+html.desk .dk-pw>.dk-bg{position:absolute!important;right:-6px!important;bottom:-6px!important;width:44px!important;height:44px!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:#fff!important}
+html.desk .dk-pn{max-width:100%!important;font-size:19px!important;line-height:26px!important;font-weight:600!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html.desk .dk-pa{font-size:21px!important;line-height:28px!important;font-weight:600!important;letter-spacing:-.03em!important;white-space:nowrap!important}
+html.desk .dk-pod.g1 .dk-pn{font-size:22px!important;line-height:30px!important}
+html.desk .dk-pod.g1 .dk-pa{font-size:29px!important;line-height:36px!important}
+html.desk .dk-pr{color:#dcd8fd!important;margin-bottom:14px!important;white-space:nowrap!important}
+html.desk .dk-step{width:100%!important;border-radius:22px 22px 0 0!important;display:flex!important;justify-content:center!important;padding-top:14px!important;font-size:44px!important;line-height:52px!important;font-weight:600!important;height:31%!important;background:#7669f3!important}
+html.desk .dk-pod.g1 .dk-step{height:42%!important;background:#fff!important;color:var(--d-acc)!important;font-size:62px!important;line-height:70px!important}
+html.desk .dk-pod.g3 .dk-step{height:23%!important;background:#6a5cf1!important}
+html.desk .dk-pod:hover .dk-pn{text-decoration:underline!important;text-underline-offset:4px!important}
+html.desk .dk-stage.go .dk-step{animation:dk-rise .8s cubic-bezier(.2,1,.3,1) both!important}
+html.desk .dk-stage.go .g3 .dk-step{animation-delay:.05s!important}
+html.desk .dk-stage.go .g2 .dk-step{animation-delay:.15s!important}
+html.desk .dk-stage.go .g1 .dk-step{animation-delay:.28s!important}
+html.desk .dk-stage.go .dk-pod>:not(.dk-step){animation:dk-show .6s cubic-bezier(.2,1,.3,1) .3s both!important}
+html.desk .dk-stage.go .g1>:not(.dk-step){animation-delay:.5s!important}
+html.desk .dk-trio{display:flex!important;padding-left:20px!important}
+html.desk .dk-trio .dk-av{display:grid!important;place-items:center!important;width:78px!important;height:78px!important;margin-left:-20px!important;font-size:26px!important;font-weight:600!important;color:var(--d-deep)!important;outline:4px solid var(--d-acc)!important}
+html.desk .dk-pod.g1 .dk-trio .dk-av{width:96px!important;height:96px!important;margin-left:-30px!important}
+html.desk .dk-pod.g1 .dk-trio{padding-left:30px!important}
+html.desk .dk-pod:not(.g1) .dk-trio .dk-av{margin-left:-26px!important}
+html.desk .dk-pod:not(.g1) .dk-trio{padding-left:26px!important}
+html.desk .dk-rside{flex:1!important;min-width:0!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:14px!important}
+html.desk .dk-duel{flex:none!important;padding:20px 26px 20px!important;display:flex!important;flex-direction:column!important}
+html.desk .dk-duel .dk-k{color:var(--d-mute)!important;font-size:16px!important;line-height:22px!important}
+html.desk .dk-duel .dk-nm{font-size:27px!important;line-height:36px!important;margin:0!important}
+html.desk .dk-vs{display:flex!important;align-items:center!important;gap:12px!important;margin:10px 0 9px!important}
+html.desk .dk-vs .dk-pb{flex:1!important;height:12px!important;border-radius:6px!important}
+html.desk .dk-vs .dk-av{display:grid!important;place-items:center!important;width:46px!important;height:46px!important;font-weight:600!important;color:var(--d-deep)!important}
+html.desk .dk-rside .dk-rank{padding:12px 8px!important}
+html.desk .dk-rside .dk-rank .dk-hd{padding:6px 16px 4px!important}
+html.desk .dk-rside .dk-rk{height:70px!important;gap:12px!important;padding:0 16px 0 8px!important}
+html.desk .dk-rside .dk-rk .dk-no{width:28px!important}
+html.desk .dk-rside .dk-rk .dk-rt{flex:1!important;width:auto!important}
+html.desk .dk-rside .dk-rk .dk-am{min-width:0!important}
+html.desk .dk-rside .dk-rk .dk-fr>.dk-av{width:40px!important;height:40px!important}
+html.desk .dk-rk .dk-ga{flex:none!important;text-align:right!important;white-space:nowrap!important}
+html.desk .dk-ga b{display:block!important;font-size:17px!important;font-weight:600!important}
+html.desk .dk-ga span{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:3px!important;font-size:15px!important;line-height:20px!important;color:var(--d-acc)!important}
+html.desk .dk-rk.me{background:var(--d-tint)!important}
+@media(max-width:1360px){
+ html.desk .dk-stage{padding:22px 18px 0!important;flex:1.3!important}
+ html.desk .dk-podium{gap:6px!important}
+ html.desk .dk-pod.g1 .dk-pw>.dk-av{width:112px!important;height:112px!important}
+ html.desk .dk-pod:not(.g1) .dk-pw>.dk-av{width:84px!important;height:84px!important}
+ html.desk .dk-pod.g1 .dk-pa{font-size:24px!important;line-height:32px!important}
+ html.desk .dk-pa{font-size:18px!important}
+ html.desk .dk-pn{font-size:17px!important}
+ html.desk .dk-pod.g1 .dk-pn{font-size:19px!important}
+ html.desk .dk-duel{padding:18px 20px!important}
+ html.desk .dk-duel .dk-nm{font-size:23px!important;line-height:32px!important}
+ html.desk .dk-trio .dk-av{width:62px!important;height:62px!important}
+ html.desk .dk-pod.g1 .dk-trio .dk-av{width:78px!important;height:78px!important}
+}
+
+/* Зорилго: the stars */
+html.desk .dk-hero{flex:none!important;display:flex!important;align-items:center!important;gap:28px!important;min-height:204px!important;padding:22px 30px 20px!important;border-radius:30px!important;background:var(--d-acc)!important;color:#fff!important}
+html.desk .dk-hl{flex:none!important;width:320px!important;min-width:0!important;display:flex!important;flex-direction:column!important}
+html.desk .dk-hero .dk-nm{font-size:42px!important;line-height:52px!important;margin:2px 0!important}
+html.desk .dk-hero .dk-sb{white-space:normal!important}
+html.desk .dk-ladder{position:relative!important;flex:1!important;min-width:0!important;display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr))!important;text-align:center!important}
+html.desk .dk-ladder>u{position:absolute!important;left:0!important;right:calc(50%/var(--n))!important;top:31px!important;height:12px!important;border-radius:6px!important;background:var(--d-deep)!important;text-decoration:none!important}
+html.desk .dk-ladder>u i{display:block!important;height:100%!important;border-radius:6px!important;background:#fff!important}
+html.desk .dk-ladder>div{position:relative!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important}
+html.desk .dk-ladder>div>span{display:grid!important;place-items:center!important;width:74px!important;height:74px!important;border-radius:50%!important;background:var(--d-deep)!important;outline:4px solid var(--d-acc)!important}
+html.desk .dk-ladder svg{width:46px!important;height:46px!important}
+html.desk .dk-ladder>.on>span,html.desk .dk-ladder>.next>span{background:#fff!important}
+html.desk .dk-ladder>.next>span{outline-color:#ffc93c!important}
+html.desk .dk-ladder>.on>span svg{width:56px!important;height:56px!important}
+html.desk .dk-ladder b{margin-top:10px!important;font-size:18px!important;line-height:24px!important;font-weight:600!important;white-space:nowrap!important;letter-spacing:-.02em!important}
+html.desk .dk-ladder small{color:#dcd8fd!important;font-size:15px!important;line-height:20px!important;white-space:nowrap!important}
+html.desk .dk-soon{flex:1!important;min-width:0!important}
+html.desk .dk-soon .dk-k{display:block!important;text-align:center!important;margin-bottom:8px!important}
+html.desk .dk-crew{flex:1!important;min-width:0!important;display:flex!important;gap:3px!important;overflow:auto!important;scrollbar-width:none!important;padding:26px 6px 0!important;margin-top:-8px!important}
+html.desk .dk-crew>button{flex:none!important;width:90px!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important}
+html.desk .dk-crew>button>b{max-width:100%!important;margin-top:9px!important;font-size:15px!important;font-weight:600!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html.desk .dk-crew>button>span:last-child{color:#dcd8fd!important}
+html.desk .dk-hero .dk-fr{color:#fff!important}
+html.desk .dk-hero .dk-fr>svg circle{stroke:var(--d-deep)!important}
+html.desk .dk-hero .dk-fr>svg .p{stroke:#fff!important}
+html.desk .dk-hero:has(.dk-crew) .dk-hl{width:216px!important}
+@media(max-width:1360px){
+ html.desk .dk-hero{gap:18px!important;padding:20px 22px!important}
+ html.desk .dk-hl{width:240px!important}
+ html.desk .dk-hero .dk-nm{font-size:32px!important;line-height:42px!important}
+ html.desk .dk-ladder small{font-size:15px!important;letter-spacing:-.03em!important}
+ html.desk .dk-ladder b{font-size:16px!important}
+ html.desk .dk-hero:has(.dk-crew) .dk-hl{width:190px!important}
+}
+
+/* Манай баг */
+html.desk .role-member-card:has(.dk-fr){grid-template-columns:66px minmax(0,1fr)!important;padding-left:18px!important}
+html.desk .role-member-card>.dk-fr{grid-row:1/3!important}
+html.desk .dk-got{font-size:18px!important;line-height:24px!important;font-weight:600!important;letter-spacing:-.02em!important;color:var(--d-acc)!important}
+html.desk .role-member-directory{padding-top:4px!important;grid-auto-rows:112px!important}
+html.desk .dk-mate .dk-cr{top:-19px!important}
+@media(prefers-reduced-motion:reduce){
+ html.desk .dk-stage.go *,html.desk .dk-inc.dk-new .dk-fr{animation:none!important}
+}
+html.desk .dk-whom .dk-cr{top:-8px!important}
+html.desk .dk-whom .dk-cr .dk-i{width:16px!important;height:16px!important}
+html.desk .dk-whom:has(.dk-cr){overflow:visible!important}
+@media(max-width:1360px){
+ html.desk .dk-goal .goal-bars>button:not([aria-pressed=true]):not(:hover) .goal-bar-value{display:none!important}
+}
 }

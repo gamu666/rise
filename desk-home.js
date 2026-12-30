@@ -48,7 +48,7 @@
     const old = document.querySelector('.ai-home'); if (!old) return;
     const teacher = root.dataset.dkRole === 'teacher', level = Number(sessionStorage.getItem('rise-demo-level')) || 0, director = level >= 3;
     const el = document.createElement('section'); el.id = 'dk-home'; el.className = 'dk'; el.setAttribute('aria-label', 'Нүүр');
-    el.innerHTML = `<form class="dk-top"><label class="dk-ai"><span class="dk-face" aria-hidden="true"><i></i><i></i></span><input type="text" maxlength="100" autocomplete="off" placeholder="Хийх ажлаа бичээрэй" aria-label="Хийх ажлаа бичээрэй"><button type="submit" aria-label="Ажил болгож нэмэх">${ic('arrow-up', 20)}</button></label><span class="dk-acts"></span></form><div class="dk-two"><div class="dk-lft"><section class="dk-now"></section><section class="dk-card dk-next"></section></div><div class="dk-col"><section class="dk-card dk-mon"></section><div class="dk-card dk-job"><section></section><section></section></div></div></div>`;
+    el.innerHTML = `<form class="dk-top"><label class="dk-ai"><span class="dk-face" aria-hidden="true"><i></i><i></i></span><input type="text" maxlength="100" autocomplete="off" placeholder="Хийх ажлаа бичээрэй" aria-label="Хийх ажлаа бичээрэй"><button type="submit" aria-label="Ажил болгож нэмэх">${ic('arrow-up', 20)}</button></label><span class="dk-acts"></span></form><div class="dk-two"><div class="dk-lft"><section class="dk-now"></section><section class="dk-card dk-next"></section></div><div class="dk-col"><section class="dk-card dk-cheer" hidden></section><section class="dk-card dk-mon"></section><div class="dk-card dk-job"><section></section><section></section></div></div></div>`;
     const place = () => { const home = document.querySelector('.ai-home'); if (home && el.previousElementSibling !== home) home.after(el); return !!home; };
     const $ = s => el.querySelector(s), hub = k => document.querySelector(`.figma-menu [data-hub=${k}],.figma-menu #${k},.teacher-nav [data-view=${k}],.teacher-nav #${k}`)?.click();
     const C = () => window.RISE_CRM_DESK, P = () => window.RISE_PLAN, T = () => window.RISE_TEACHER;
@@ -68,6 +68,9 @@
     const month = () => ubDay().slice(0, 7);
     function scope() {
       const all = window.RISE_TEAM_ROSTER || [], me = C()?.me()?.id;
+      const men = all.filter(m => m.rank === 1);
+      /* a senior manager who sells nothing this month sees the managers of the branch instead of an empty line */
+      if (level === 2 && men.length && !window.DK.monthBy().get(me)) return { ids: null, branch: true, goal: men.reduce((n, m) => n + (Number(m.targets?.revenue?.[2]) || 8e6), 0) };
       if (!director) return { ids: new Set([me]), goal: Number((window.RISE_MY_TARGETS?.revenue || [])[2]) || 8e6 };
       const team = all.filter(m => m.rank >= 1 && (level === 4 || m.rank < level)).map(m => [m.id, m.targets]); if (level < 4 && (window.RISE_MY_TARGETS || (window.RISE_GOAL_SELF_STUDENTS?.() || []).length)) team.push([me, window.RISE_MY_TARGETS]);
       return { ids: null, goal: team.reduce((n, [, t]) => n + (Number(t?.revenue?.[2]) || 8e6), 0) };
@@ -75,14 +78,14 @@
     function income() {
       const s = scope(), k = month(), days = Array(Number(ubDay().slice(8))).fill(0), list = (window.RISE_INCOME || []).filter(p => p.at && (!s.ids || s.ids.has(p.owner)) && ubDay(new Date(p.at)).slice(0, 7) === k);
       list.forEach(p => { days[Number(ubDay(new Date(p.at)).slice(8)) - 1] += Number(p.amount) || 0; });
-      return { days, goal: s.goal, sum: days.reduce((a, b) => a + b, 0), last: list.sort((a, b) => b.at.localeCompare(a.at))[0], list };
+      return { days, branch: s.branch, goal: s.goal, sum: days.reduce((a, b) => a + b, 0), last: list.sort((a, b) => b.at.localeCompare(a.at))[0], list };
     }
     const own = () => window.RISE_GOAL_SELF_STUDENTS?.() || (typeof students !== 'undefined' ? students : []);
     const lastName = p => p?.name || own().find(s => (s.payments || []).some(x => x.recordedAt === p.at))?.name || (window.RISE_TEAM_ROSTER || []).flatMap(m => m.students || []).find(s => (s.payments || []).some(x => x.recordedAt === p.at))?.name || '';
     let inc = null;
     function monthHtml() {
       inc = income(); const far = inc.sum / inc.goal < .5, left = inc.goal - inc.sum;
-      return `<div class="dk-r"><span>${level === 4 ? 'Энэ сарын орлого, бүх салбар' : level === 3 ? 'Энэ сарын орлого, салбар' : 'Энэ сарын орлого'}</span><span>${left > 0 ? money(left) + ' дутуу' : 'Зорилго биелсэн'}</span></div><button type="button" class="dk-n1" data-go="goal" aria-label="Зорилго нээх">${money(inc.sum)}</button>${far ? `<div class="dk-far"><div class="dk-pb"><i style="width:${Math.min(100, inc.sum / inc.goal * 100)}%"></i></div><p>Зорилго ${money(inc.goal)}</p></div>` : ''}<div class="dk-pl"></div>${inc.last ? `<button type="button" class="dk-tip" data-act="income"><span>Сүүлд ${esc(lastName(inc.last))}</span><b>+${money(inc.last.amount)}</b></button>` : ''}`;
+      return `<div class="dk-r"><span>${level === 4 ? 'Энэ сарын орлого, бүх салбар' : level === 3 || inc.branch ? 'Энэ сарын орлого, салбар' : 'Энэ сарын орлого'}</span><span>${left > 0 ? money(left) + ' дутуу' : 'Зорилго биелсэн'}</span></div><button type="button" class="dk-n1" data-go="goal" aria-label="Зорилго нээх">${money(inc.sum)}</button>${far ? `<div class="dk-far"><div class="dk-pb"><i style="width:${Math.min(100, inc.sum / inc.goal * 100)}%"></i></div><p>Зорилго ${money(inc.goal)}</p></div>` : ''}<div class="dk-pl"></div>`;
     }
     function chart() {
       const box = $('.dk-pl'), tip = $('.dk-tip'); if (!box || !inc) return; const at = plot(box, inc.days, inc.goal); if (!tip) return;
@@ -118,11 +121,25 @@
       return hd('Дутуу төлбөр', l.length ? `Бүгд ${l.length}` : '', 'data-go="students"') + (l.slice(0, 3).map(s => row(esc(s.name), esc(course(s.course)), `<b class="dk-am">${money(s.total - s.paid)}</b>`, `data-student="${esc(s.id)}"`)).join('') || none('Бүх төлбөр бүрэн.'));
     }
     function branches() {
-      const by = new Map(), names = (window.RISE_TEAM_ROSTER || []);
+      const by = new Map(), who = new Map(), names = (window.RISE_TEAM_ROSTER || []);
       if (level === 4) { [...new Set(names.map(m => m.branch))].filter(Boolean).sort().forEach(b => by.set(b, 0)); inc.list.forEach(p => { const k = C().branch(p.branch) || 'Салбаргүй'; by.set(k, (by.get(k) || 0) + Number(p.amount)); }); }
-      else inc.list.forEach(p => { const k = C().person(p.owner) || 'Хариуцагчгүй'; by.set(k, (by.get(k) || 0) + Number(p.amount)); });
+      else inc.list.forEach(p => { const k = C().person(p.owner) || 'Хариуцагчгүй'; who.set(k, p.owner); by.set(k, (by.get(k) || 0) + Number(p.amount)); });
       const l = [...by].sort((a, b) => b[1] - a[1]), top = Math.max(1, ...l.map(x => x[1]));
-      return hd(level === 4 ? 'Салбарууд' : 'Менежерүүд', l.length ? `Бүгд ${l.length}` : '', 'data-go="ranking"') + (l.slice(0, 3).map(([n, v]) => `<div class="dk-bar"><span class="dk-r"><b>${esc(n)}</b><b>${money(v)}</b></span><div class="dk-pb"><i style="width:${v / top * 100}%"></i></div></div>`).join('') || none('Энэ сард орлого алга.'));
+      return hd(level === 4 ? 'Салбарууд' : 'Менежерүүд', l.length ? `Бүгд ${l.length}` : '', 'data-go="ranking"') + (l.slice(0, 3).map(([n, v]) => level === 4 ? '' + `<div class="dk-bar"><span class="dk-r"><b>${esc(n)}</b><b>${money(v)}</b></span><div class="dk-pb"><i style="width:${v / top * 100}%"></i></div></div>` : `<div class="dk-rw">${window.DK.ringOf({ id: who.get(n), name: n, size: 46 }, v)}<button type="button" class="dk-rt" data-go="ranking"><b>${esc(n)}</b><span>${money(v)}</span></button></div>`).join('') || none('Энэ сард орлого алга.'));
+    }
+    /* what pulls people on: one's place and the next star; for leaders the ones in front */
+    function cheer() {
+      const by = window.DK.monthBy(), DK = window.DK, half = (face, k, t, sub, go) => `<button type="button" data-go="${go}">${face}<span class="dk-rt"><span>${k}</span><b>${t}</b><span>${sub}</span></span></button>`;
+      if (level >= 2) {
+        const men = (window.RISE_TEAM_ROSTER || []).filter(m => m.rank === 1).map(m => ({ ...m, got: by.get(m.id) || 0 })).sort((a, b) => b.got - a.got); if (!men.length || !men[0].got) return '';
+        const near = men.filter(m => DK.toStar(m.got).next && m.got).sort((a, b) => DK.toStar(a.got).left - DK.toStar(b.got).left)[0], one = DK.steps()[0].one;
+        return half(DK.ring({ id: men[0].id, name: men[0].name, pct: 100, size: 60, crown: true }), 'Сарын тэргүүлэгч', esc(men[0].name), money(men[0].got), 'ranking')
+          + (near ? half(DK.ringOf({ id: near.id, name: near.name, size: 60 }, near.got), `${esc(one ? 'Урамшуулал' : DK.toStar(near.got).next.name)} дөхсөн`, esc(near.name), `${money(DK.toStar(near.got).left)} дутуу`, 'goal') : '');
+      }
+      const p = DK.place(), got = by.get(C()?.me()?.id) || 0, t = DK.toStar(got), one = DK.steps()[0].one; let h = '';
+      if (p && (level === 1 || p.me.revenue)) h += half(DK.ring({ id: p.me.id, name: p.me.name, self: true, pct: 100, size: 60, crown: p.place === 1 && p.me.revenue > 0 }), 'Багтаа', `${p.place}-р байр`, p.place === 1 ? (p.down ? `Зөрүү ${money(p.me.revenue - p.down.revenue)}` : '') : `↑ ${money(p.up.revenue - p.me.revenue)}`, 'ranking');
+      if (level === 1) h += half(`<span class="dk-sr${t.has || !t.next ? ' on' : ''}">${DK.star((t.next || t.has).key)}</span>`, t.next ? (one ? 'Урамшуулал хүртэл' : `${t.next.name} хүртэл`) : one ? 'Энэ сарын урамшуулал' : `${t.has.name} авлаа`, money(t.next ? t.left : t.has.amount), t.next ? `Шагнал ${money(t.next.amount)}` : 'Баяр хүргэе!', 'goal');
+      return h;
     }
     let att = null, attAt = 0;
     async function loadAtt() {
@@ -165,10 +182,10 @@
       const lead = director || (level === 2 && asks.length) ? asks[0] : null;
       sets.push([$('.dk-now'), lead ? nowAsk(lead) : calls?.length ? nowCall(calls[0]) : calls ? quiet('Залгах хүн алга', 'Өнөөдрийн дуудлага дууссан', 'Харилцагч нээх', 'crm') : quiet('Ачаалж байна', 'Түр хүлээнэ үү')]);
       sets.push([$('.dk-next'), lead && asks.length > 1 ? hd('Дараа нь шийдэх', '') + `<div class="dk-ls">${askRows(1)}</div>` : nextCalls((calls || []).slice(lead ? 0 : 1))]);
-      sets.push([$('.dk-mon'), monthHtml()]);
-      sets.push([a, director ? branches() : myTasks()], [b, director ? attendance() : dues()]);
+      sets.push([$('.dk-mon'), monthHtml()]); sets.push([$('.dk-cheer'), cheer()]);
+      sets.push([a, director ? branches() : myTasks()], [b, director ? attendance() : level === 2 && inc.branch ? branches() : dues()]);
       const key = sets.map(s => s[1]).join('|'); if (key === shown) { chart(); return; } shown = key;
-      sets.forEach(([n, h]) => { n.innerHTML = h; }); chart(); window.RISE_FACES?.(el);
+      sets.forEach(([n, h]) => { n.innerHTML = h; }); $('.dk-cheer').hidden = !$('.dk-cheer').firstChild; chart(); window.RISE_FACES?.(el);
     }
 
     async function decide(i, ok) {
@@ -189,7 +206,7 @@
     });
     $('form').addEventListener('submit', e => { e.preventDefault(); const i = $('form input'), t = i.value.trim(); if (t && window.RISE_PLAN_NEW?.(t)) i.value = ''; else i.focus(); });
     let queued = 0; const later = () => { if (!queued) queued = setTimeout(() => { queued = 0; draw(); }, 60); };
-    ['rise-data-change', 'rise-calls-change', 'rise-planner-change', 'rise-teacher-render', 'rise-leave-change', 'rise-desk-change', 'rise-goal-rendered'].forEach(n => addEventListener(n, later));
+    ['rise-data-change', 'rise-calls-change', 'rise-planner-change', 'rise-teacher-render', 'rise-leave-change', 'rise-desk-change', 'rise-goal-rendered', 'rise-cheer', 'rise-stars'].forEach(n => addEventListener(n, later));
     addEventListener('rise-desk-page', e => { if (e.detail === 'home') { later(); loadAtt(); } });
     addEventListener('resize', () => requestAnimationFrame(chart)); document.fonts?.ready.then(later);
     draw(); setTimeout(() => { draw(); loadAtt(); }, 600); setInterval(later, 60000);

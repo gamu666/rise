@@ -201,16 +201,32 @@
     const tabs = $('.team-rank-tabs', el), rows = el.rankRows; if (!tabs || !rows || $('.dk-head', el)) return; el.classList.add('dk');
     const bar = make('dk-top dk-head'), old = make('dk-old'); bar.append(make('', 'Багийн амжилт', 'h1')); old.append(...el.childNodes);
     [...$$('.team-rank-tabs', old)].reverse().forEach(t => { t.className = 'dk-seg'; $$('button', t).forEach(b => { if (b.textContent === 'Энэ 7 хоног') b.textContent = '7 хоног'; }); bar.append(t); });
-    const open = i => ($(`.team-champion.place-${i + 1} .team-profile-button,.team-rank-row.place-${i + 1} button`, old))?.click(), top = Math.max(1, rows[0]?.revenue || 0), pic = r => r.branchRow ? `<span class="dk-av dk-bl">${ic('buildings', 20)}</span>` : r.self ? `<span class="dk-av"><img src="${esc($('#profile-toggle img')?.src || '')}" alt=""></span>` : face(r.id, r.name);
-    const line = (r, i, on, t = top) => `<button type="button" class="dk-rk${on ? ' on' : ''}" data-n="${i}"><span class="dk-no">${i + 1}</span>${pic(r)}<span class="dk-rt"><b>${esc(r.name)}</b><span>${esc([r.role, r.self ? 'та' : '', r.branch && level === 4 && !r.branchRow ? r.branch : ''].filter(Boolean).join(', '))}</span></span><span class="dk-pb"><i style="width:${r.revenue / t * 100}%"></i></span><span class="dk-tkn dk-mu">${r.target ? `${r.tasks} / ${r.target} ажил` : ''}</span><b class="dk-am">${money(r.revenue)}</b></button>`;
-    if (rows[0]?.branchRow) {
-      const p = el.dataset.period, today = D.ubDay(), from = p === 'day' ? today : p === 'month' ? today.slice(0, 8) + '01' : new Date(Date.parse(today) - (new Date(today).getUTCDay() + 6) % 7 * 864e5).toISOString().slice(0, 10), sum = {};
-      (window.RISE_INCOME || []).forEach(x => { if (x.at && D.ubDay(new Date(x.at)) >= from) sum[x.owner] = (sum[x.owner] || 0) + Number(x.amount || 0); });
-      const best = (window.RISE_TEAM_ROSTER || []).filter(m => m.rank === 1).map(m => ({ id: m.id, name: m.name, role: m.branch, revenue: sum[m.id] || 0 })).sort((a, b) => b.revenue - a.revenue).slice(0, 8), high = Math.max(1, best[0]?.revenue || 0);
-      el.append(bar, make('dk-brs', rows.map((r, i) => `<button type="button" class="${i ? 'dk-card' : 'dk-now'}" data-n="${i}"><span class="dk-k">${i + 1}-р байр</span><span class="dk-nm">${esc(r.name)}</span><span class="dk-sb">${esc(r.role || '')}</span><b class="dk-amt">${money(r.revenue)}</b><span class="dk-pb"><i style="width:${r.revenue / top * 100}%"></i></span></button>`).join('')), make('dk-card dk-rank slim', `<div class="dk-hd"><h2>Шилдэг менежерүүд</h2></div>` + best.map((r, i) => line(r, i, 0, high).replace('data-n', 'data-m="' + esc(r.id) + '" data-x')).join('')), old);
-    } else el.append(bar, make('dk-card dk-rank', rows.map((r, i) => line(r, i, !i && r.revenue)).join('') || '<p class="dk-empty">Мэдээлэл алга.</p>'), old);
+    const open = i => ($(`.team-champion.place-${i + 1} .team-profile-button,.team-rank-row.place-${i + 1} button`, old))?.click(), p = el.dataset.period, branch = !!rows[0]?.branchRow, today = D.ubDay();
+    const from = p === 'day' ? today : p === 'month' ? today.slice(0, 8) + '01' : new Date(Date.parse(today) - (new Date(today).getUTCDay() + 6) % 7 * 864e5).toISOString().slice(0, 10), sum = {};
+    (window.RISE_INCOME || []).forEach(x => { if (x.at && D.ubDay(new Date(x.at)) >= from) sum[x.owner] = (sum[x.owner] || 0) + Number(x.amount || 0); });
+    const best = (window.RISE_TEAM_ROSTER || []).filter(m => m.rank === 1).map(m => ({ id: m.id, name: m.name, branch: m.branch, revenue: sum[m.id] || 0 })).sort((a, b) => b.revenue - a.revenue), MED = ['g1', 'g2', 'g3'];
+    const star = r => p === 'month' && !r.branchRow && D.toStar(r.revenue).has && !D.steps()[0].one ? `<span class="dk-bg">${D.star(D.toStar(r.revenue).has.key)}</span>` : '';
+    const faces = r => { const l = best.filter(m => m.branch === r.branch).slice(0, 3); return `<span class="dk-trio">${l.map(m => D.pic(m.id, m.name)).join('') || `<span class="dk-av dk-bl">${ic('buildings', 30)}</span>`}</span>`; };
+    /* the first three stand on the podium: big faces, the crown for the first, the height of a step is its place */
+    const pod = (r, i) => `<button type="button" class="dk-pod ${MED[i]}" data-n="${i}"><span style="--k:1" class="dk-pw">${i || !r.revenue ? '' : `<span class="dk-cr">${ic('crown-simple-fill', 46)}</span>`}${branch ? faces(r) : D.pic(r.id, r.name, r.self)}${star(r)}</span><b style="--k:1" class="dk-pn">${esc(r.name)}</b><b style="--k:1" class="dk-pa" data-run="${r.revenue}">${money(r.revenue)}</b><span style="--k:1" class="dk-pr">${esc(branch ? r.role || '' : r.target ? `${r.tasks} / ${r.target} ажил` : level === 4 && r.branch ? r.branch : r.role === 'Менежер' ? '' : r.role)}</span><span style="--k:1" class="dk-step">${i + 1}</span></button>`;
+    const three = rows.slice(0, 3), all = rows.reduce((n, r) => n + r.revenue, 0), title = p === 'day' ? 'Өнөөдрийн тэргүүлэгчид' : p === 'week' ? 'Энэ 7 хоногийн тэргүүлэгчид' : `${Number(today.slice(5, 7))} сарын тэргүүлэгчид`;
+    const stage = make('dk-stage' + (el.dkArmed === false ? '' : ' go'), `<div class="dk-r"><h2>${title}</h2><span>Нийт <b data-run="${all}">${money(all)}</b></span></div><div class="dk-podium">${[1, 0, 2].map(i => three[i] ? pod(three[i], i) : '').join('')}</div>`);
+    const line = (r, i, up, extra) => `<button type="button" class="dk-rk${r.self ? ' me' : ''}" ${extra}><span class="dk-no">${i + 1}</span>${p === 'month' ? D.ringOf({ id: r.id, name: r.name, self: r.self, size: 50 }, r.revenue) : D.pic(r.id, r.name, r.self)}<span class="dk-rt"><b>${esc(r.name)}</b><span>${esc(r.branch && level === 4 ? r.branch : r.role || '')}</span></span><span class="dk-ga"><b>${money(r.revenue)}</b>${up && r.revenue && r.revenue !== up.revenue ? `<span title="Дараагийн байранд гарахад дутуу">${ic('arrow-up', 15)}${money(up.revenue - r.revenue)}</span>` : ''}</span></button>`;
+    const side = make('dk-rside'), at = rows.findIndex(r => r.self), me = rows[at];
+    if (me && (level === 1 || me.revenue)) {
+      const up = rows[at - 1], down = rows[at + 1], first = !at && me.revenue > 0;
+      side.append(make('dk-card dk-duel', `<span class="dk-k">Таны байр</span><b class="dk-nm">${first ? 'Та тэргүүлж байна' : `${at + 1}-р байр`}</b>${first && down || up ? `<div class="dk-vs">${D.pic(me.id, me.name, true)}<span class="dk-pb"><i style="width:${first ? 100 : up.revenue ? me.revenue / up.revenue * 100 : 0}%"></i></span>${first ? D.pic(down.id, down.name) : D.pic(up.id, up.name)}</div><span class="dk-mu">${first ? `${esc(down.name)} танаас ${money(me.revenue - down.revenue)} хойно явна` : `${esc(up.name)}-г гүйцэхэд ${money(up.revenue - me.revenue)} дутуу`}</span>` : ''}`));
+    }
+    const rest = branch ? best.slice(0, 12) : rows.slice(3);
+    side.append(make('dk-card dk-rank', (branch ? `<div class="dk-hd"><h2>Шилдэг менежерүүд</h2></div>` : '') + (rest.map((r, i) => branch ? line(r, i, i ? rest[i - 1] : null, `data-m="${esc(r.id)}"`) : line(r, i + 3, rows[i + 2], `data-n="${i + 3}"`)).join('') || '<p class="dk-empty">Бусад нь энд гарна.</p>')));
+    const two = make('dk-two'); two.append(stage, side); el.append(bar, two, old); window.RISE_FACES?.(el);
+    if (stage.classList.contains('go') && rows[0]?.revenue) { D.run(stage); setTimeout(() => stage.isConnected && D.burst($('.dk-pod.g1 .dk-pw', stage), 36), 700); } clearTimeout(el.dkT); el.dkT = setTimeout(() => { el.dkArmed = false; }, 1500);
     el.onclick = e => { const b = e.target.closest('[data-n]'), m = e.target.closest('[data-m]'); if (b) open(Number(b.dataset.n)); else if (m) window.RISE_ROLE_SHOW_GOAL?.(m.dataset.m); };
   });
+
+  /* the podium rises again each time the page is opened or another period is chosen */
+  const arm = () => { const e = $('#hub-ranking'); if (e) e.dkArmed = true; };
+  addEventListener('rise-desk-page', e => { if (e.detail !== 'ranking') arm(); }); document.addEventListener('click', e => { if (e.target.closest?.('.team-rank-tabs')) arm(); }, true);
 
   /* ───────── Цаг бүртгэл */
   const bars = (list, on, show) => { const top = Math.max(1, ...list.map(x => x[1])); return `<div class="dk-bars">${list.map((x, i) => `<div class="${i === on ? 'on' : ''}"><span>${x[1] ? show(x[1]) : ''}</span><i style="height:${x[1] / top * 72}%"></i><span>${x[0]}</span></div>`).join('')}</div>`; };
@@ -257,7 +273,7 @@
   /* ───────── Зорилго */
   page('#hub-goals-design', el => {
     const per = $('.goal-periods', el), panel = $('.goal-chart-panel', el), side = $('.dk-gside', el);
-    if (side && !per) { const late = $(':scope>.goal-details>.goal-bonus', el); if (late) { $$('.goal-bonus', side).forEach(x => x.remove()); bonus(late, side); } return; }
+if (side && !per) { const late = $(':scope>.goal-details>.goal-bonus', el); if (late) { $$('.dk-hero', el).forEach(x => x.remove()); bonus(late, el); } return; }
     if (!per || !panel) return; el.classList.add('dk');
     const owner = $('.role-owner-picker', el), bar = make('dk-top dk-head'), on = $('[aria-pressed=true]', per), key = on.dataset.period, now = [...per.children], seg = make('dk-seg');
     bar.append(make('', 'Зорилго', 'h1')); if (owner) bar.append(owner);
@@ -272,17 +288,25 @@
     const det = $('.goal-details', el), rec = make('dk-card dk-rec'), sheet = $('.goal-manager-sheet', det), h = $('header:not(.goal-manager-sheet header)', det), all = $('.goal-all', det), t = $('h2', h); t.textContent = t.textContent.split(' — ').filter(x => !/^[\d,]+₮$/.test(x)).join(', ').replace(' дэлгэрэнгүй', '').replace(/ орлогын$/, ' орлого').replace(/ ажлын$/, ' ажил').replace(/ сурагчдын$/, ' сурагч'); h.className = 'dk-hd'; if (all) all.textContent = /өдөр|харах/i.test(all.textContent) ? 'Бүгд' : all.textContent;
     rec.append(h, $('.goal-records', det)); s.append(rec); const two = make('dk-two'); two.append(box, s); el.append(bar, two); per.remove(); panel.remove(); $('.goal-connector', el)?.remove(); $('.goal-surface', el)?.remove();
     if (sheet) { const a = $('.gms-actions', sheet), f = $('.gms-facts', sheet), w = $('.gms-who', sheet), card = make('dk-card dk-sheet'), top = make('dk-rw'); top.append($('.gms-avatar', sheet), w); $('.gms-avatar', top).classList.add('dk-av'); w.className = 'dk-rt'; $$('button', a).forEach(b => { b.className = b.className.includes('back') ? 'dk-back' : 'dk-pc' + (b.className.includes('primary') ? '' : ' dk-soft'); if (b.className === 'dk-back') { b.innerHTML = ic('arrow-left', 22); b.setAttribute('aria-label', 'Буцах'); bar.prepend(b); } }); a.className = 'dk-duo'; f.className = 'dk-fx'; card.append(top, a, f); s.prepend(card); sheet.remove(); }
-    const b = $('.goal-bonus', det); if (b) bonus(b, s);
+    const b = $('.goal-bonus', det); if (b) bonus(b, el); else if (level === 2) { const by = D.monthBy(), L = (window.RISE_TEAM_ROSTER || []).filter(m => m.rank === 1).map(m => ({ ...m, got: by.get(m.id) || 0 })); if (L.length) bonus(make(''), el, L); }
   });
-  function bonus(b, side) {
-    const people = $('.bonus-people', b), txt = $('.bonus-head strong', b)?.textContent.replace(/^\D*?(?=\d)/, '').trim() || '', rule = $('.bonus-head span small', b)?.textContent || '';
-    if (people) {
-      const rows = $$(':scope>span', people).map(x => [$('i', x).textContent, $('b', x).textContent.replace(/[^\d%]/g, ''), x.title]);
-      b.className = 'goal-bonus dk-card dk-rec'; b.innerHTML = `<div class="dk-hd"><h2>Урамшуулалд хүрсэн</h2><span class="dk-mu">${esc(txt.replace(/ менежер хүрсэн/, ''))}</span></div><p class="dk-mu">${esc(rule)}</p><div class="dk-bp">${rows.map(r => `<div title="${esc(r[2])}"><b>${esc(r[0])}</b><span class="dk-pb"><i style="width:${Math.min(100, parseInt(r[1]) || 0)}%"></i></span><em>${esc(r[1])}</em></div>`).join('')}</div>`;
-      const list = $('.dk-rec:not(.goal-bonus)', side); list.before(b); return;
+  /* the hero of the page: how far the next star is and what it pays; for leaders everybody's face with the way they have come */
+  const monthSum = list => { const k = D.ubDay().slice(0, 7); return (list || []).reduce((n, s) => n + (s.payments || []).reduce((m, p) => m + (p.recordedAt && D.ubDay(new Date(p.recordedAt)).slice(0, 7) === k ? Number(p.amount) || 0 : 0), 0), 0); };
+  function bonus(b, el, team) {
+    const ctx = window.RISE_GOAL_OWNER_CONTEXT?.(), text = b.textContent, m = /([\d,]+)₮ хүрвэл ([\d,]+)₮/.exec(text), num = t => Number(String(t).replace(/\D/g, '')), one = !window.RISE_STARS?.ladder().length;
+    if (one) { if (m) D.rule = { threshold: num(m[1]), amount: num(m[2]) }; else { const t = /\/ ([\d,]+)₮/.exec(text), a = /([\d,]+)₮/.exec($('.bonus-head strong', b)?.textContent || ''); if (t && a) D.rule = { threshold: num(t[1]), amount: num(a[1]) }; } }
+    b.className = team ? 'dk-hero' : 'goal-bonus dk-hero'; /* manager-bonus.js clears .goal-bonus when it has nothing to say */ b.removeAttribute('style');
+    if (team || (ctx?.managerRows && !ctx.selectedManager)) {
+      const L = (team || ctx.managerRows.filter(x => x.rank === 1).map(x => ({ ...x, got: monthSum(x.students) }))).sort((x, y) => y.got - x.got), won = L.filter(x => D.toStar(x.got).has).length;
+      b.innerHTML = `<div class="dk-hl"><span class="dk-k">${one ? 'Урамшуулалд хүрсэн' : 'Од авсан менежер'}</span><b class="dk-nm">${won} / ${L.length}</b><span class="dk-sb">${one ? `${money(D.rule.threshold)} хүрвэл ${money(D.rule.amount)}` : 'Цагираг дүүрэхэд дараагийн од'}</span></div><div class="dk-crew">${L.map((x, i) => { const t = D.toStar(x.got); return `<button type="button" data-goal="${esc(x.id)}" title="${esc(x.name)}, ${money(x.got)}">${D.ringOf({ id: x.id, name: x.name, size: 70, crown: !i && x.got > 0 }, x.got)}<b>${esc(x.name)}</b><span>${t.next ? Math.floor(x.got / t.next.threshold * 100) + '%' : one ? 'Хүрсэн' : 'Дээд од'}</span></button>`; }).join('')}</div>`;
+      $('.dk-crew', b).onwheel = e => { const c = e.currentTarget; if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && c.scrollWidth > c.clientWidth) { c.scrollLeft += e.deltaY; e.preventDefault(); } };
+      b.onclick = e => { const x = e.target.closest('[data-goal]'); if (x) window.RISE_ROLE_SHOW_GOAL?.(x.dataset.goal); };
+    } else {
+      const w = ctx?.selectedManager || ctx?.teamMember, got = monthSum(w ? w.students || ctx.students : window.RISE_GOAL_SELF_STUDENTS?.() || (typeof students !== 'undefined' ? students : [])), t = D.toStar(got), who = w ? w.name : 'Та';
+      const y = D.ubDay().slice(0, 7).split('-').map(Number), nextM = `${y[1] === 12 ? y[0] + 1 : y[0]}-${String(y[1] === 12 ? 1 : y[1] + 1).padStart(2, '0')}`, soon = one ? window.RISE_STARS?.ladder(nextM) || [] : [];
+      b.innerHTML = `<div class="dk-hl"><span class="dk-k">${t.next ? (one ? 'Урамшуулал хүртэл' : `${t.next.name} хүртэл`) : one ? 'Энэ сарын урамшуулал' : `${t.has.name} авлаа`}</span><b class="dk-nm" data-run="${t.next ? t.left : t.has.amount}">${money(t.next ? t.left : t.has.amount)}</b><span class="dk-sb">${t.next ? `Хүрвэл ${money(t.next.amount)} урамшуулал` : `${esc(who)} авлаа, баяр хүргэе!`}</span></div>${soon.length ? `<div class="dk-soon"><span class="dk-k">${Number(nextM.slice(5))} сараас сар бүр од авна</span>${D.ladder(0, soon)}</div>` : D.ladder(got)}`;
     }
-    const money2 = /[\d,]+₮/.exec($('.bonus-head strong', b)?.textContent || '')?.[0], done = /авлаа|хүрсэн/.test($('.bonus-head strong', b)?.textContent || ''), note = $(':scope>small', b)?.textContent || '', pc = $('.bonus-track', b)?.getAttribute('aria-valuenow');
-    b.className = 'goal-bonus dk-now'; b.innerHTML = `<span class="dk-k">Энэ сарын урамшуулал</span><span class="dk-nm">${esc(money2 || $('.bonus-head strong', b)?.textContent || '')}</span><span class="dk-sb dk-wrap">${done ? 'Босго давсан, та авлаа' : esc(($('.bonus-head strong', b)?.textContent || '') )}</span>${pc != null && !done ? `<span class="dk-pb"><i style="width:${pc}%"></i></span>` : ''}`; b.title = note; side.prepend(b);
+    $('.dk-two', el).before(b); window.RISE_FACES?.(b);
   }
 
   /* ───────── Мэдэгдэл */
@@ -297,7 +321,7 @@
     list.className = 'director-manager-income-list dk-card dk-tb'; list.prepend(make('dk-tr dk-th mgr', '<span>Менежер</span><span>Салбар</span><span>Сурагч</span><span>Энэ сарын орлого</span><span></span><span>Нийт</span>'));
     rows.forEach(r => {
       const face = $('[data-staff-face]', r), [now, all] = [$('.director-manager-amount strong', r).textContent, $('.director-manager-amount span', r).textContent.replace('Нийт ', '')], name = $('div>strong', r).textContent, about = $('div>span', r).textContent.split(' · ');
-      const who = make('dk-whom', '', 'span'); who.append(face, make('', esc(name), 'b')); r.dataset.find = name.toLowerCase(); r.classList.add('dk-tr', 'mgr'); r.title = about[0];
+      const who = make('dk-whom', '', 'span'); who.innerHTML = D.ringOf({ id: face.dataset.staffFace, name, size: 44, crown: r === rows[0] && num(now) > 0 }, num(now)); who.append(make('', esc(name), 'b')); r.dataset.find = name.toLowerCase(); r.classList.add('dk-tr', 'mgr'); r.title = about[0];
       r.replaceChildren(who, make('', esc(about[1]), 'span'), make('', String(num(about[2])), 'span'), make('dk-pb', `<i style="width:${num(now) / top * 100}%"></i>`, 'span'), make('', esc(now), 'b'), make('dk-mu', esc(all), 'span'));
     }); find(el);
   });
@@ -324,9 +348,12 @@
       if (!$('input', bar).value) branches[0].click();
     }
     const at = $('p', head)?.textContent.split(' · ')[0]; $$('.dk-branches button', bar).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.name === at))); $('input', bar).placeholder = 'Хайх';
+    let month = null;
     $$('.role-member-card:not(.dk-in)', dir).forEach(c => {
       if (c.matches('.director-branch-card')) return; c.classList.add('dk-in'); const wrap = make('dk-mate'), id = $('[data-staff-face]', c)?.dataset.staffFace, copy = $('.role-member-copy', c), small = $('small', copy);
       if (small) { const role = $('span', copy); if (/^Менежер$/.test(role.textContent) && level === 4) role.remove(); else if (level < 4) small.remove(); }
+      const man = id && (window.RISE_TEAM_ROSTER || []).find(m => m.id === id && m.rank === 1);
+      if (man) { const got = (month ||= D.monthBy()).get(id) || 0, high = Math.max(...month.values()), av = $('.demo-manager-avatar,[data-staff-face]', c), holder = make('', D.ringOf({ id, name: man.name, size: 66, crown: got > 0 && got === high }, got), 'span'), r = holder.firstElementChild; av.replaceWith(r); $('span', copy)?.remove(); $('strong', copy).after(make('dk-got', money(got), 'b')); }
       $('.director-branch-arrow,.role-member-more', c)?.remove(); c.before(wrap); wrap.append(c);
       if (id && window.RISE_CHAT_WITH) { const b = make('dk-say', ic('chat-circle', 22), 'button'); b.type = 'button'; b.setAttribute('aria-label', $('strong', copy).textContent + ' руу зурвас бичих'); b.title = 'Зурвас бичих'; b.onclick = () => window.RISE_CHAT_WITH(id, b); wrap.append(b); }
     });

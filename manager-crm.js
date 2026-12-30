@@ -121,6 +121,20 @@
 
   async function newLead(name = '') { show(); await ready; if (S.me && !S.problem) openLead(null, { name }); }
   window.RISE_NEW_LEAD = newLead;
+  // what the home page of the desk look shows and does (desk-home.js)
+  window.RISE_CRM_DESK = {
+    calls: () => S.me && !S.problem ? callList().filter(x => x[0].kind !== 'stale').map(([c, l]) => ({ id: l.id, name: l.name, phone: l.phone, course: l.course, kind: c.kind, days: c.days, text: c.text })) : null,
+    lead: id => { const l = S.leads.find(x => x.id === id); if (l) { show(); showLead(l); } },
+    view: v => { S.view = v; S.page = 0; show(); },
+    approver: () => !!S.me && approver(), approvals: () => (S.approvals || []).filter(x => x.state === 'pending'),
+    decide: async (x, ok, why = null) => {
+      const { error } = await RISE.sb.rpc('approve_payment', { p_kind: x.kind, p_id: x.id, p_ok: ok, p_reason: why });
+      if (error) throw Error(problemText(error));
+      const lead = x.kind === 'lead' && S.leads.find(l => l.id === x.id); if (lead) { lead.pay_approval = ok ? 'approved' : 'rejected'; lead.pay_reject_reason = ok ? null : why; }
+      window.RISE_REFRESH_REAL?.(); await countApprovals();
+    },
+    person: id => nameOf(id), branch: id => branchName(id), me: () => S.me
+  };
   // the home card «Шинэ бүртгэл үүсгэх» opens this form in the home AI area (manager-home-action.js)
   window.RISE_NEW_LEAD_HOME = async card => { await ready; if (!S.me || S.problem || !window.RISE_HOME_DOCK?.(dialog, card)) return false; openLead(null, {}); dialog.querySelector('input, select, textarea')?.focus({ preventScroll: true }); return true; };
 
@@ -991,6 +1005,7 @@
     if (error || !Array.isArray(data)) return;
     S.approvals = data; S.waiting = data.filter(x => x.state === 'pending').length;
     page.querySelectorAll('[data-view=approve]').forEach(b => { b.textContent = 'Төлбөр батлах' + (S.waiting ? ' · ' + S.waiting : ''); });
+    window.dispatchEvent(new Event('rise-calls-change'));
   }
   function approveShell() { return '<div class="library-results crm-approve" aria-live="polite"><div class="library-empty crm-empty"><h2>Ачаалж байна…</h2></div></div>'; }
   async function loadApprovals() {

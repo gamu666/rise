@@ -167,6 +167,8 @@
    submit(form,()=>store().addSessions(f.courseId.value,days,s),days.length+' өдрийн хуваарь хадгалагдлаа.');
   };
  }
+ // forms the home page of the desk look opens (desk-home.js)
+ window.RISE_TEACHER_DESK={attendance:id=>attendanceForm(id),submissions:id=>showSubmissions(id)};
  // The whole group on one screen: everybody starts as present, the teacher marks who is missing.
  function attendanceForm(courseId){
   if(blocked()||!showDialog('Ирц бүртгэх'))return;

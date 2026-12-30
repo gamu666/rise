@@ -103,6 +103,7 @@
       img.onload = () => { el.querySelector('img')?.remove(); el.append(img); el.classList.add('pic'); }; img.src = src;
     });
   }
+  window.RISE_FACES = root => { if (S.people.size) faces(root); };
   const avatar = (c, small) => c.kind === 'direct'
     ? face(c.other_id, small ? ' s' : '')
     : `<span class="side-chat-av ch${small ? ' s' : ''}" aria-hidden="true"${c.kind === 'group' && S.gphoto.get(c.id) ? ` data-gphoto="${esc(S.gphoto.get(c.id))}"` : ''} data-kind="${c.kind}">${svg(c.kind === 'branch' ? 'branch' : c.kind === 'group' ? 'group' : 'channel')}</span>`;

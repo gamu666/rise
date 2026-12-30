@@ -1298,7 +1298,7 @@ html.desk .role-member-copy>*{display:block!important;white-space:nowrap!importa
 html.desk .role-member-copy strong{font-size:17px!important;font-weight:600!important}
 html.desk .role-member-copy :is(span,small){color:var(--d-mute)!important;font-size:15px!important;line-height:20px!important}
 html.desk .star-strip{display:flex!important;gap:11px!important;margin-top:3px!important}
-html.desk .star-strip>span{display:flex!important;align-items:center!important;gap:3px!important;opacity:.36!important;filter:grayscale(1)!important}
+html.desk .star-strip>span{display:flex!important;align-items:center!important;gap:3px!important;opacity:.15!important;filter:brightness(0)!important}
 html.desk .star-strip>span.on{opacity:1!important;filter:none!important}
 html.desk .star-strip svg:not(.dk-i),html.desk .star-strip img{width:18px!important;height:18px!important}
 html.desk .star-strip b{font-size:15px!important;line-height:20px!important;font-weight:500!important}

@@ -69,7 +69,7 @@
     function scope() {
       const all = window.RISE_TEAM_ROSTER || [], me = C()?.me()?.id;
       if (!director) return { ids: new Set([me]), goal: Number((window.RISE_MY_TARGETS?.revenue || [])[2]) || 8e6 };
-      const team = all.filter(m => m.rank >= 1 && (level === 4 || m.rank < level)).map(m => [m.id, m.targets]); if (level < 4) team.push([me, window.RISE_MY_TARGETS]);
+      const team = all.filter(m => m.rank >= 1 && (level === 4 || m.rank < level)).map(m => [m.id, m.targets]); if (level < 4 && (window.RISE_MY_TARGETS || (window.RISE_GOAL_SELF_STUDENTS?.() || []).length)) team.push([me, window.RISE_MY_TARGETS]);
       return { ids: null, goal: team.reduce((n, [, t]) => n + (Number(t?.revenue?.[2]) || 8e6), 0) };
     }
     function income() {

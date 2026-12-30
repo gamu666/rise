@@ -133,6 +133,11 @@
       const lead = x.kind === 'lead' && S.leads.find(l => l.id === x.id); if (lead) { lead.pay_approval = ok ? 'approved' : 'rejected'; lead.pay_reject_reason = ok ? null : why; }
       window.RISE_REFRESH_REAL?.(); await countApprovals();
     },
+    row: id => {
+      const l = S.leads.find(x => x.id === id); if (!l) return null; const c = callOf(l), open = OPEN.includes(l.status);
+      return { name: l.name, phone: l.phone, course: l.course, status: STATUS[l.status] || '', st: l.status, wait: waitsPay(l), owner: l.owner_id ? short(nameOf(l.owner_id)) : 'Хариуцагчгүй', source: SOURCES[l.source] || l.source || '',
+        call: c ? c.kind === 'fresh' ? 'Залгаагүй' : c.kind === 'late' ? c.days + ' хоног өмнө' : c.kind === 'stale' ? c.days + ' хоног чимээгүй' : c.text : open && l.call_on ? window.DK.dayName(l.call_on) : l.status === 'enrolled' ? (waitsPay(l) ? 'Батлалт хүлээж буй' : owes(l) ? 'Үлдэгдэл ' + money(owes(l)) : 'Төлсөн') : when(l.created_at), kind: c?.kind || '', leader: leader() };
+    },
     person: id => nameOf(id), branch: id => branchName(id), me: () => S.me
   };
   // the home card «Шинэ бүртгэл үүсгэх» opens this form in the home AI area (manager-home-action.js)

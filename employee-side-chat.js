@@ -465,6 +465,7 @@
   }
   WIDE_MIN.addEventListener?.('change', () => setWide(wideWanted));
   window.RISE_CHAT_WIDE = want => { if (desk() && wide !== want) setWide(want); };
+  window.RISE_CHAT_WITH = (id, button) => chatWith(id, button);
 
   // ───────────── photos and files of a conversation (2026-12-18): the picture button in the conversation's header
   // lists everything sent there, newest first; a tap opens it like in the messages.

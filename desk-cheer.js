@@ -56,7 +56,7 @@
     const card = document.createElement('section'); card.className = 'dk-inc'; card.setAttribute('aria-label', 'Сүүлийн орлого'); old.after(card);
     const rows = () => window.RISE_RECENT_INCOME?.() || [], owner = id => team().find(m => (m.students || []).some(s => s.id === id));
     const KEY = () => 'rise-income-seen:' + meId(); let shown = '', timer = 0;
-    const when = at => { const d = ubDay(new Date(at)); return d === ubDay() ? hm(at) : D.dayName(d); };
+    const when = at => { const d = ubDay(new Date(at)); return d === ubDay() ? hm(at) : D.dayName(d).toLowerCase(); };
     function draw() {
       if (!on()) return; const L = rows(), last = L[0], today = ubDay();
       const days = Array.from({ length: 14 }, (_, i) => ubDay(new Date(Date.now() - (13 - i) * 864e5))), sum = Object.fromEntries(days.map(d => [d, 0])); L.forEach(r => { const d = ubDay(new Date(r.recordedAt)); if (d in sum) sum[d] += Number(r.amount); });

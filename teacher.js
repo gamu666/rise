@@ -168,7 +168,10 @@
   };
  }
  // forms the home page of the desk look opens (desk-home.js)
- window.RISE_TEACHER_DESK={attendance:id=>attendanceForm(id),submissions:id=>showSubmissions(id)};
+ window.RISE_TEACHER_DESK={attendance:id=>attendanceForm(id),submissions:id=>showSubmissions(id),student:(courseId,studentId)=>studentDetails(courseId,studentId),preview:id=>previewLesson(id),
+  // several pupils at once: [{courseId,studentId,present}]; the page is not drawn again, it already shows the marks
+  mark:async list=>{for(const id of new Set(list.map(m=>m.courseId)))await store().saveAttendance(id,today(),list.filter(m=>m.courseId===id));await refresh(true);},
+  grade:async(assignmentId,studentId,score,feedback)=>{await store().grade(assignmentId,studentId,score,feedback);await refresh();}};
  // The whole group on one screen: everybody starts as present, the teacher marks who is missing.
  function attendanceForm(courseId){
   if(blocked()||!showDialog('Ирц бүртгэх'))return;

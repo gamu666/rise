@@ -60,8 +60,8 @@
       ? [['book-open', 'Хичээл', () => card(/хичээл/i)?.click()], ['clipboard-text', 'Даалгавар', () => card(/даалгавар/i)?.click()], ['calendar-blank', 'Хуваарь', () => card(/хуваарь/i)?.click()], ['airplane-tilt', 'Чөлөө', leave]]
       : [['user-plus', 'Бүртгэл', () => window.RISE_NEW_LEAD?.()],
         ...(level >= 2 ? [] : [['money', 'Төлбөр', () => hub('students')]]),
-        ...(director ? [['phone', 'Залгах', () => window.RISE_OPEN_CALLS?.()]] : [['calendar-check', 'Ажил', () => P()?.add()]]),
-        ...(level >= 2 ? [['clipboard-text', 'Даалгах', () => card(/даалгах/i)?.click()], ['sliders-horizontal', 'Удирдлага', () => card(/удирдлага/i)?.click()]] : [['airplane-tilt', 'Чөлөө', leave]])];
+        ...(level >= 2 ? [['phone', 'Залгах', () => window.RISE_OPEN_CALLS?.()]] : [['calendar-check', 'Ажил', () => P()?.add()]]),
+        ...(level >= 2 ? [['clipboard-text', 'Даалгах', () => card(/даалгах/i)?.click()], level === 2 ? ['identification-card', 'Ажилтан', () => card(/ажилтан нэмэх/i)?.click()] : ['sliders-horizontal', 'Удирдлага', () => card(/удирдлага/i)?.click()]] : [['airplane-tilt', 'Чөлөө', leave]])];
     $('.dk-acts').innerHTML = ACTS.map((a, i) => `<button type="button" class="dk-sc" data-act="${i}">${ic(a[0])}${a[1]}</button>`).join('');
 
     /* ───── the figures */
@@ -92,7 +92,7 @@
 
     /* ───── lists */
     const kind = { late: c => `${c.days} хоног хэтэрсэн`, today: () => 'өнөөдөр', fresh: c => c.days > 0 ? `${c.days} хоног хүлээж байна` : 'шинэ' };
-    const course = c => window.RISE_COURSES?.short?.(c) || c || '';
+    const course = c => (window.RISE_COURSES?.short?.(c) || c || '').replace(/ оператор$/i, '');
     const nowCall = l => `<span class="dk-k">Одоо залгах</span><button type="button" class="dk-nm" data-lead="${esc(l.id)}">${esc(l.name)}</button><span class="dk-sb">${esc([course(l.course), kind[l.kind](l)].filter(Boolean).join(', '))}</span>${callBtn(l.phone, 'dk-call', 24)}`;
     const nextCalls = list => hd('Дараа нь залгах', list.length ? `Бүгд ${list.length}` : '', 'data-act="calls"') + `<div class="dk-ls">${list.slice(0, 12).map(l => row(esc(l.name), `${l.kind === 'late' ? '<i class="dk-dot"></i>' : ''}${esc(course(l.course) || kind[l.kind](l))}`, callBtn(l.phone), `data-lead="${esc(l.id)}"`)).join('') || none('Өнөөдөр залгах хүн дууссан.')}</div>`;
     const quiet = (t, s, label = '', act = '') => `<span class="dk-k">Өнөөдөр</span><div class="dk-nm">${t}</div><span class="dk-sb">${s}</span>${label ? `<button type="button" class="dk-call" data-go="${act}">${label}</button>` : ''}`;
@@ -152,7 +152,7 @@
       $('.dk-mon').innerHTML = hd('Шалгах даалгавар', check.length ? `Бүгд ${check.length}` : 'Нээх', 'data-go="assignments"') + `<div class="dk-ls">${check.slice(0, 12).map(([p, a]) => row(esc(p.name), esc(a.title), `<button type="button" class="dk-pc" data-check="${esc(a.id)}">Шалгах</button>`, `data-check="${esc(a.id)}"`)).join('') || none('Шалгах даалгавар алга.')}</div>`;
       $('.dk-mon').classList.add('dk-pad');
       const [x, y] = el.querySelectorAll('.dk-job>section');
-      x.innerHTML = hd('Ангийн явц', cs.length ? `Бүгд ${cs.length}` : '', 'data-go="courses"') + (cs.slice(0, 2).map(c => { const mine = all.filter(s => s.courseId === c.id), n = mine.filter(s => s.date < t).length; return `<div class="dk-bar"><span class="dk-r"><b>${esc(c.group)}</b><span>${n} / ${mine.length} хичээл</span></span><div class="dk-pb"><i style="width:${mine.length ? n / mine.length * 100 : 0}%"></i></div></div>`; }).join('') || none('Анги алга.'));
+      x.innerHTML = hd('Ангийн явц', cs.length ? `Бүгд ${cs.length}` : '', 'data-go="courses"') + (cs.slice(0, 2).map(c => { const mine = all.filter(s => s.courseId === c.id), n = mine.filter(s => s.date < t).length; return `<div class="dk-bar"><span class="dk-r"><b>${esc(c.group)}</b><span>${n} / ${mine.length}</span></span><div class="dk-pb"><i style="width:${mine.length ? n / mine.length * 100 : 0}%"></i></div></div>`; }).join('') || none('Анги алга.'));
       y.innerHTML = asks.length ? hd('Чөлөө хүссэн', `${asks.length}`, 'data-act="leave"') + askRows(0) : myTasks();
     }
 

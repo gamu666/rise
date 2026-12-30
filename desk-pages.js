@@ -7,7 +7,7 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const page = (sel, fn) => pages.push([sel, fn]);
   const make = (cls, html = '', tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
-  const course = c => window.RISE_COURSES?.short?.(c) || c || '';
+  const course = c => (window.RISE_COURSES?.short?.(c) || c || '').replace(/ оператор$/i, '');
   /* a row of buttons shown as one small menu: choosing an entry presses the button */
   const pickOf = (buttons, label) => {
     const s = make('dk-pick', '', 'select'); s.setAttribute('aria-label', label);
@@ -123,16 +123,18 @@
     prev.innerHTML = ic('caret-left', 18); fwd.innerHTML = ic('caret-right', 18); add.innerHTML = ic('plus', 20) + 'Ажил нэмэх'; add.className = 'dk-main'; now.textContent = 'Өнөөдөр'; now.className = 'dk-sc'; now.hidden = week.includes(today) && day === today;
     $('svg', date)?.remove(); date.prepend(make('dk-daytx', $('.planner-range strong', el).textContent.replace('—', '–'), 'span')); range.append(prev, date, fwd);
     bar.append($('h1', el), now, range, add);
-    const strip = make('dk-card dk-days', week.map((d, i) => `<button type="button" data-d="${d}" class="${d === today ? 'now' : ''}" aria-pressed="${d === day}" aria-label="${LONG[i]}, ${D.md(d)}"><span>${DAYS[i]}</span><b>${Number(d.slice(8))}</b><i>${'<u></u>'.repeat(Math.min(4, shown.filter(t => t.due === d && t.state !== 'done').length))}</i></button>`).join(''));
+    const strip = make('dk-card dk-days', week.map((d, i) => `<button type="button" data-d="${d}" class="${d === today ? 'now' : ''}" aria-pressed="${d === day}" aria-label="${LONG[i]}, ${D.md(d)}"><span>${DAYS[i]}</span><b>${Number(d.slice(8))}</b><i>${'<u></u>'.repeat(Math.min(4, shown.filter(t => t.due === d && t.state !== 'done').length + (window.RISE_TEACHER?.data().schedule || []).filter(x => x.date === d).length))}</i></button>`).join(''));
     const line = (t, sub) => `<div class="dk-rw"><button type="button" class="dk-ck" data-done="${esc(t.id)}" aria-label="${esc(t.title)}, дуусгах"></button><button type="button" class="dk-rt" data-open="${esc(t.id)}"><b>${esc(t.title)}</b><span>${sub}</span></button></div>`;
+    const TD = window.RISE_TEACHER, KIND = { theory: 'Онол', practice: 'Дадлага', exam: 'Шалгалт' }, lessons = d => (TD?.data().schedule || []).filter(x => x.date === d).sort((a, b) => a.time.localeCompare(b.time)), group = id => TD?.courses.find(c => c.id === id);
     const from = t => P.mine(t) ? 'Миний' : esc(String(t.sender || '').split(' · ')[0]);
-    const list = shown.filter(t => t.due === day).sort(byTime), i = week.indexOf(day), box = make('dk-card dk-day', `<div class="dk-hd"><h2>${LONG[i]}, ${D.md(day)}</h2></div><div class="dk-dl">${list.map(t => `<div class="dk-tk${t.state === 'done' ? ' done' : P.late(t) ? ' late' : ''}"><time>${esc(t.dueTime || '')}</time><button type="button" class="dk-ck${t.state === 'done' ? ' on' : ''}" ${t.state === 'done' ? `data-open="${esc(t.id)}" aria-label="${esc(t.title)}, дууссан"` : `data-done="${esc(t.id)}" aria-label="${esc(t.title)}, дуусгах"`}>${t.state === 'done' ? ic('check', 16) : ''}</button><button type="button" class="dk-rt" data-open="${esc(t.id)}"><b>${esc(t.title)}</b></button><span class="dk-by">${from(t)}</span><span class="dk-of" data-of="${esc(t.id)}"></span></div>`).join('')}<button type="button" class="dk-tk dk-plus" data-add>${ic('plus', 20)}Ажил нэмэх</button>${list.length ? '' : D.none('Энэ өдөр ажил алга.')}</div>`);
+    const list = shown.filter(t => t.due === day).sort(byTime), i = week.indexOf(day), box = make('dk-card dk-day', `<div class="dk-hd"><h2>${LONG[i]}, ${D.md(day)}</h2></div><div class="dk-dl">${kind === 'sent' ? '' : lessons(day).map(x => `<div class="dk-tk les"><time>${esc(x.time)}</time><span class="dk-lico">${ic('book-open', 22)}</span><button type="button" class="dk-rt" data-lesson="${esc(x.courseId)}"><b>${esc([group(x.courseId)?.group, x.title].filter(Boolean).join(', '))}</b><span>${esc([KIND[x.kind], x.location, x.end && x.end + ' хүртэл'].filter(Boolean).join(', '))}</span></button><button type="button" class="dk-pc dk-soft" data-roll="${esc(x.courseId)}">Ирц</button></div>`).join('')}${list.map(t => `<div class="dk-tk${t.state === 'done' ? ' done' : P.late(t) ? ' late' : ''}"><time>${esc(t.dueTime || '')}</time><button type="button" class="dk-ck${t.state === 'done' ? ' on' : ''}" ${t.state === 'done' ? `data-open="${esc(t.id)}" aria-label="${esc(t.title)}, дууссан"` : `data-done="${esc(t.id)}" aria-label="${esc(t.title)}, дуусгах"`}>${t.state === 'done' ? ic('check', 16) : ''}</button><button type="button" class="dk-rt" data-open="${esc(t.id)}"><b>${esc(t.title)}</b></button><span class="dk-by">${from(t)}</span><span class="dk-of" data-of="${esc(t.id)}"></span></div>`).join('')}<button type="button" class="dk-tk dk-plus" data-add>${ic('plus', 20)}Ажил нэмэх</button>${list.length || lessons(day).length ? '' : D.none('Энэ өдөр ажил алга.')}</div>`);
     const seg = $('.planner-filters', el); seg.className = 'dk-seg planner-filters'; [...seg.children].forEach((b, n) => { b.textContent = ['Бүгд', 'Миний', 'Надад ирсэн'][n]; }); $('.dk-hd', box).append(seg);
     $$('[data-of]', box).forEach(x => { const a = $(`.planner-week [data-planner-task="${CSS.escape(x.dataset.of)}"] .planner-avatar`, el); if (a) x.append(...a.cloneNode(true).childNodes); });
     const side = make('dk-side', `${late.length ? `<div class="dk-card dk-pad"><div class="dk-hd"><h2 class="dk-red">Хугацаа хэтэрсэн</h2></div>${late.slice(0, 4).map(t => line(t, esc(D.dayName(t.due) + (t.dueTime ? ' ' + t.dueTime : '') + (P.mine(t) ? '' : ', ' + from(t))))).join('')}</div>` : ''}<div class="dk-card dk-pad dk-grow"><div class="dk-hd"><h2>Дараагийн өдрүүд</h2></div>${next.length ? next.slice(0, 12).map(t => line(t, esc(D.dayName(t.due) + (t.dueTime ? ' ' + t.dueTime : '')))).join('') : D.none('Төлөвлөсөн ажил алга.')}</div>`, 'aside');
     for (const [k, n, t] of [['late', late.length - 4, 'Бүх хэтэрсэн ажил'], ['undated', undated.length, 'Өдөр заагаагүй ажил']]) { const b = $(`[data-plan-attention=${k}]`, el); if (b && n > 0) { b.innerHTML = `${t} ${k === 'late' ? late.length : n}`; b.className = 'dk-pc dk-soft'; side.firstElementChild[k === 'late' ? 'append' : 'after'](b); } }
     const two = make('dk-two'); two.append(box, side); const old = make('dk-old'); old.hidden = true; old.append(...el.childNodes); el.append(bar, strip, two, old);
     el.addEventListener('click', e => {
+      const l = e.target.closest('[data-lesson]'), roll = e.target.closest('[data-roll]'); if (l) return window.RISE_TEACHER.navigate('courses', l.dataset.lesson); if (roll) return window.RISE_TEACHER_DESK.attendance(roll.dataset.roll);
       const d = e.target.closest('[data-d]'), g = e.target.closest('[data-done]'), o = e.target.closest('[data-open]');
       if (d) { day = d.dataset.d; $('[data-plan-filter][aria-pressed=true]', el).click(); }
       else if (g) { g.classList.add('on'); window.RISE_PLAN_DONE(g.dataset.done); } else if (o) P.open(o.dataset.open);
@@ -215,7 +217,7 @@
   const mins = t => { const m = /(?:(\d+)\s*ц)?\s*(?:(\d+)\s*мин)?/.exec(t || ''); return (Number(m?.[1]) || 0) * 60 + (Number(m?.[2]) || 0); }, long = t => String(t).replace(/(\d+) ц(?= |$)/, '$1 цаг');
   page('.att-page', el => {
     const head = $('.att-head', el), body = $('.att-body', el); if (!head || head.dataset.dk) return; el.classList.add('dk');
-    const bar = make('att-head dk-top dk-head'), tabs = $('.att-pills', head); bar.dataset.dk = 1; bar.append($('h1', head)); if (tabs) { tabs.className = 'dk-seg'; } head.replaceWith(bar);
+    const bar = make('att-head dk-top dk-head'), tabs = $('.att-pills', head); bar.dataset.dk = 1; bar.append($('h1', head)); if (tabs) { tabs.className = 'dk-seg'; const nm = { team: 'Ирц', approvals: 'Ирсэн хүсэлт' }; $$('button', tabs).forEach(b => { if (nm[b.dataset.tab] && b.children.length === 0) b.textContent = nm[b.dataset.tab]; }); } head.replaceWith(bar);
     const row = $(':scope>.att-row:has([data-team-period])', body) , seg = $('[data-period],[data-team-period]', body)?.closest('.att-pills'); if (seg) { seg.className = 'dk-seg'; [...seg.children].forEach(b => { if (b.textContent === 'Энэ сар') b.textContent = 'Сар'; }); }
     const today = $('.att-today', body);
     if (today) {
@@ -263,6 +265,7 @@
     now.forEach((b, i) => { b.innerHTML = ['Өнөөдөр', '7 хоног', 'Сар'][i]; seg.append(b); }); seg.setAttribute('aria-label', 'Зорилгын хугацаа'); bar.append(seg);
     const box = make('dk-card dk-mon dk-goal', `<div class="dk-r"><span>${{ today: 'Өнөөдрийн', week: 'Энэ 7 хоногийн', month: 'Энэ сарын' }[key]} ${esc(what)}</span><span>${esc(left)}</span></div><p class="dk-n1">${esc(total)}</p>`), chart = $('.goal-chart', panel), met = $('.goal-metrics', panel);
     met.className = 'dk-met'; $$('button', met).forEach(b => { const l = $('.goal-metric-label', b), v = $('small', l)?.textContent || ''; b.innerHTML = `<b>${esc(v)}</b><span>${esc(l.firstChild.textContent.trim())}</span>`; }); box.append(chart, met);
+    $$('.goal-bar-value', chart).forEach(v => { v.textContent = v.textContent.replace('₮', '').trim(); });
     $$('.goal-bars>button>span', chart).forEach(b => { b.style.height = b.style.height === '6px' ? '7px' : Math.max(3, parseFloat(b.style.height) / 200 * 82) + '%'; });
     const R = [[62, '#5646ee', '#e8e6fd'], [46, '#8f84f4', '#eeecfe'], [30, '#c3bdfa', '#f3f2fe']], arc = (r, c, bg, p) => { const L = 2 * Math.PI * r; return `<circle cx="75" cy="75" r="${r}" stroke="${bg}"/><circle cx="75" cy="75" r="${r}" stroke="${c}" stroke-linecap="round" stroke-dasharray="${Math.max(0.01, Math.min(1, p / 100)) * L} ${L}" transform="rotate(-90 75 75)"${p ? '' : ' opacity="0"'}/>`; };
     const s = make('dk-gside', `<div class="dk-card dk-ring dk-keep"><svg viewBox="0 0 150 150" width="150" height="150" aria-hidden="true">${pct.map((p, i) => arc(...R[i], parseInt(p[1]) || 0)).join('')}</svg><div>${pct.map((p, i) => `<p><i style="background:${R[i][1]}"></i>${esc(p[0])}<b>${esc(p[1])}</b></p>`).join('')}</div></div>`, 'aside');
@@ -306,7 +309,10 @@
     let bar = $(':scope>.dk-head', el);
     if (!bar) {
       bar = make('dk-top dk-head'); const find = $('.role-directory-search', el), rules = $('.star-rules-open', head); find.className = 'role-directory-search dk-find'; find.insertAdjacentHTML('afterbegin', ic('magnifying-glass', 20));
-      bar.append($('h1', head), find); if (rules) { rules.className = 'star-rules-open dk-sc'; icon(rules, 'star', 20); bar.append(rules); } el.prepend(bar); $('input', find).placeholder = 'Хайх';
+      bar.append($('h1', head), find); if (rules) { rules.className = 'star-rules-open dk-sc'; icon(rules, 'star', 20); bar.append(rules); }
+      const add = $$('.home-quick-actions .home-registration-card').find(b => /ажилтан нэмэх/i.test($('strong', b)?.textContent || ''));
+      if (add) { const b = make('dk-main dk-add', ic('plus', 20) + 'Ажилтан нэмэх', 'button'); b.type = 'button'; b.onclick = () => add.click(); bar.append(b); }
+      el.prepend(bar); $('input', find).placeholder = 'Хайх';
     }
     const back = $('.director-back', el), branches = $$('.director-branch-card', dir);
     if (branches.length) {
@@ -333,6 +339,111 @@
     acts.className = 'leadership-actions dk-seg'; $$('button', acts).forEach(b => { b.className = 'leadership-action'; b.textContent = NAME[b.dataset.feature] || $('strong', b)?.textContent || b.textContent; });
     $('.leadership-heading', el)?.remove(); bar.append(acts); el.prepend(bar);
     if (!$('[aria-pressed=true]', acts)) $('[data-feature=leave]', acts)?.click();
+  });
+
+  /* ───────── the teacher's pages (teacher.js draws them again in full after every change) */
+  const T = () => window.RISE_TEACHER, TD = () => window.RISE_TEACHER_DESK, one = id => T().courses.find(c => c.id === id);
+  const wrap = (el, ...parts) => { const box = make('dk dk-tpage'), old = make('dk-old'); old.hidden = true; old.append(...el.childNodes); box.append(...parts); el.append(box, old); };
+  const top = (title, ...parts) => { const b = make('dk-top dk-head', `<h1>${title}</h1>`); b.append(...parts.filter(Boolean)); return b; };
+  const lens = (input, label) => { const l = make('dk-find', ic('magnifying-glass', 20), 'label'); input.placeholder = 'Хайх'; input.className = ''; l.append(input); return l; };
+  const groups = (list, now, pick, count) => { const s = make('dk-seg'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Анги'); list.forEach(([id, name, n]) => { const b = make('', esc(name) + (count && n != null ? `<em>${n}</em>` : ''), 'button'); b.type = 'button'; b.setAttribute('aria-pressed', String(id === now)); b.onclick = () => pick(id); s.append(b); }); return s; };
+  const dates = c => [c.starts, c.ends].filter(Boolean).map(d => d.slice(5).replace('-', '.')).join(' – ');
+  const past = c => { const all = T().data().schedule.filter(x => x.courseId === c.id), t = T().today(); return [all.filter(x => x.date < t).length, all.length]; };
+  const when = iso => { const d = D.ubDay(new Date(iso)); return D.dayName(d) + ' ' + D.hm(iso); };
+  page('#teacher-content:has(>.teacher-empty-card)', el => wrap(el, top(esc(document.querySelector('.teacher-nav [aria-current=page] .nav-label,.teacher-nav [aria-current=page]>span:last-of-type')?.textContent || '')), (() => { const c = make('dk-card dk-hollow'); c.append(...$('.teacher-empty', el).childNodes); return c; })()));
+
+  page('#teacher-content:has(>.teacher-filter-bar #teacher-course-search,>*>#teacher-course-search):not(:has(.dk-tpage))', el => keep(el, () => {
+    const input = $('#teacher-course-search', el), grid = make('dk-courses'), S = T().data();
+    const draw = () => {
+      const list = T().courses.filter(c => (c.name + ' ' + c.group).toLowerCase().includes(input.value.trim().toLowerCase())); grid.classList.toggle('many', T().courses.length > 2);
+      grid.innerHTML = list.map(c => { const mats = S.lessons.filter(l => l.courseId === c.id), [n, m] = past(c), tops = T().courses.length > 2 ? 2 : 4; return `<section class="dk-card dk-crs"><h2>${esc(c.group)}</h2><p class="dk-mu">${esc(course(c.name))}, ${c.students.length} сурагч</p><div class="dk-r"><b>${m ? `${n} / ${m} хичээл` : 'Хуваарь оруулаагүй'}</b><span class="dk-mu">${esc(c.visits ? c.visits + ' оролт' : dates(c))}</span></div><div class="dk-pb"><i style="width:${m ? n / m * 100 : 0}%"></i></div><div class="dk-hd"><h2>Материал</h2><span class="dk-mu">${mats.length || ''}</span></div><div class="dk-ls">${mats.slice(0, tops).map(mat).join('') || D.none('Видео, файл нэмээгүй байна.')}</div><button type="button" class="dk-pc dk-wide" data-in="${esc(c.id)}">Сургалт руу орох</button></section>`; }).join('') || '<p class="dk-empty">Сургалт олдсонгүй.</p>';
+    };
+    const add = make('dk-main', ic('plus', 20) + 'Хичээл нэмэх', 'button'); add.type = 'button'; add.onclick = () => T().lessonForm();
+    const own = input.oninput; input.oninput = e => { own?.call(input, e); draw(); }; draw();
+    grid.onclick = e => { const i = e.target.closest('[data-in]'), p = e.target.closest('[data-mat]'); if (i) T().navigate('courses', i.dataset.in); else if (p) TD().preview(p.dataset.mat); };
+    wrap(el, top('Сургалтууд', lens(input), add), grid);
+  }));
+  const mat = l => `<div class="dk-rw"><span class="dk-ico">${ic(l.type === 'video' ? 'play-circle' : /pdf/i.test(l.mime || l.fileName) ? 'file-pdf' : 'file', 22)}</span><button type="button" class="dk-rt" data-mat="${esc(l.id)}"><b>${esc(l.title)}</b><span>${l.type === 'video' ? 'Видео' : 'Файл'}${l.section ? ', ' + esc(l.section) : ''}${l.status === 'ready' ? '' : ', ноорог'}</span></button></div>`;
+
+  page('#teacher-content:has(>.teacher-detail-hero)', el => {
+    const c = one($('[data-lesson-filter]', el) && T().chosen?.()) || T().courses.find(x => $('.teacher-detail-hero p', el).textContent.startsWith(x.group)); if (!c) return;
+    const [n, m] = past(c), back = $('.teacher-back', el), seg = $('.teacher-segment', el), add = $('[data-teacher-action=lesson]', el), more = $('[data-teacher-action=all-days]', el), S = T().data(), t = T().today(), next = S.schedule.filter(x => x.courseId === c.id && (x.date > t || x.date === t && (x.end || '99') > D.hm(new Date()))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+    back.className = 'dk-back'; back.innerHTML = ic('arrow-left', 22); back.setAttribute('aria-label', 'Бүх сургалт'); seg.className = 'dk-seg'; add.className = 'dk-main'; add.innerHTML = ic('plus', 20) + 'Хичээл нэмэх';
+    const bar = top(esc(c.group), seg, add); bar.prepend(back); const list = make('dk-card dk-tb dk-lessons');
+    $$('.teacher-lesson', el).forEach(a => { const id = $('[data-edit-lesson]', a).dataset.editLesson, l = S.lessons.find(x => x.id === id), r = make('dk-lrow', mat(l)); const acts = $('.teacher-lesson-actions', a); acts.className = 'dk-acts3'; $('[data-preview-lesson]', acts).remove(); $$('button', acts).forEach(b => { b.className = 'dk-pc dk-soft'; }); $('.dk-rw', r).append(acts); list.append(r); });
+    if (!list.children.length) list.innerHTML = '<div class="dk-hollow"><strong>Хичээл нэмээгүй байна</strong><p>Видео холбоос эсвэл файлаа нэмээд ноорогоор хадгалж, бэлэн болмогц нийтэлнэ.</p></div>';
+    list.addEventListener('click', e => { const p = e.target.closest('[data-mat]'); if (p) TD().preview(p.dataset.mat); });
+    const side = make('dk-side', `<div class="dk-now"><span class="dk-k">${next ? `Дараагийнх ${esc(D.dayName(next.date).toLowerCase())} ${esc(next.time)}` : 'Хуваарь хоосон'}</span><span class="dk-nm">${m ? `${n} / ${m}` : c.students.length + ' сурагч'}</span><span class="dk-sb dk-wrap">${m ? `хичээл орсон, ${c.students.length} сурагч` : ''}${c.teachers?.length ? `<br>Хамт заах багш: ${esc(c.teachers.join(', '))}` : ''}</span><button type="button" class="dk-call" data-roll>${ic('check-circle', 22)}Ирц бүртгэх</button></div>`, 'aside');
+    $('[data-roll]', side).onclick = () => TD().attendance(c.id);
+    const plan = make('dk-card dk-more dk-plan', '<div class="dk-hd"><h2>Хуваарь</h2></div>'), plus = $('[data-teacher-action=schedule]', el); plus.className = 'dk-pc'; plus.innerHTML = ic('plus', 18) + 'Цаг'; plus.setAttribute('aria-label', 'Хичээлийн цаг нэмэх'); $('.dk-hd', plan).append(plus);
+    $$('[data-delete-session]', el).forEach(b => { const x = S.schedule.find(y => y.id === b.dataset.deleteSession); if (!x) return; const r = make('dk-rw', `<span class="dk-rt"><b>${esc(D.dayName(x.date))}, ${esc(x.time)}${x.end ? '–' + esc(x.end) : ''}</b><span>${esc([{ theory: 'Онол', practice: 'Дадлага', exam: 'Шалгалт' }[x.kind], x.title, x.location].filter(Boolean).join(', '))}</span></span>`); b.className = 'dk-x'; b.innerHTML = ic('x', 16); b.setAttribute('aria-label', 'Хуваариас хасах'); r.append(b); plan.append(r); });
+    if (!$('.dk-rw', plan)) plan.insertAdjacentHTML('beforeend', D.none('Хичээлийн өдөр, цагийг оруулахад сурагчдын хуваарьт гарна.')); if (more) { more.className = 'dk-pc dk-soft dk-wide'; plan.append(more); }
+    side.append(plan); const two = make('dk-two'); two.append(list, side); wrap(el, bar, two);
+  });
+
+  /* Сурагчид: today's attendance is marked in the list itself; the marks are sent together a moment later */
+  const marks = new Map(); let sending = 0;
+  page('#teacher-content:has(>.teacher-filter-bar #teacher-student-search)', el => keep(el, () => {
+    const input = $('#teacher-student-search', el), sel = $('#teacher-student-course', el), day = $('[data-teacher-action=attendance]', el), S = T().data(), t = T().today(), all = T().courses, now = sel.value;
+    const mark = (c, p) => { const k = c + ':' + p; return marks.has(k) ? marks.get(k) : S.attendance.find(a => a.courseId === c && a.studentId === p && a.date === t)?.present; };
+    const pick = id => { sel.value = id; sel.dispatchEvent(new Event('change')); };
+    const bar = top('Сурагчид', lens(input), all.length > 1 ? groups([['all', 'Бүгд', all.reduce((n, c) => n + c.students.length, 0)], ...all.map(c => [c.id, c.group, c.students.length])], now, pick, true) : null);
+    const list = $$('[data-student]', el).map(b => { const [c, p] = b.dataset.student.split(':'); return [one(c), one(c)?.students.find(x => x.id === p), b.closest('tr').children[2].textContent]; }).filter(x => x[1]), wide = now === 'all' && all.length > 1;
+    const box = make('dk-card dk-tb' + (wide ? ' wide' : ''), `<div class="dk-tr dk-th pup"><span>Сурагч</span><span>Утас</span>${wide ? '<span>Анги</span>' : ''}<span>Үзсэн</span><span>Өнөөдрийн ирц</span></div>${list.map(([c, p, seen]) => `<div class="dk-tr pup" data-k="${esc(c.id)}:${esc(p.id)}"><button type="button" class="dk-whom"><span class="demo-manager-avatar">${esc((p.name.replace(/^[^\s.]{1,3}\.\s*(?=\S)/, '')[0] || '?').toUpperCase())}</span><b>${esc(p.name)}</b></button><span>${esc(tel(p.phone) || '–')}</span>${wide ? `<span>${esc(c.group)}</span>` : ''}<span>${c.visits ? S.attendance.filter(a => a.courseId === c.id && a.studentId === p.id && a.present).length + ' / ' + c.visits : esc(seen)}</span><span class="dk-here"><button type="button" data-v="1">Ирсэн</button><button type="button" data-v="0">Ирээгүй</button></span></div>`).join('')}${list.length ? '' : `<p class="dk-empty">${all.some(c => c.students.length) ? 'Сурагч олдсонгүй.' : 'Менежер сурагч бүртгэхэд энд харагдана.'}</p>`}`);
+    const side = make('dk-side', `<div class="dk-now"><span class="dk-k">Өнөөдрийн ирц</span><span class="dk-nm" data-n></span><span class="dk-sb" data-s></span><button type="button" class="dk-call" data-all>${ic('check-circle', 22)}Бүгд ирсэн</button></div>`, 'aside');
+    day.className = 'dk-pc dk-soft dk-wide'; day.textContent = 'Өөр өдрийн ирц'; const asks = S.leaves.filter(l => l.status === 'pending'), more = make('dk-card dk-more', `<div class="dk-hd"><h2>Чөлөө хүссэн</h2></div>${asks.map(l => { const p = one(l.courseId)?.students.find(x => x.id === l.studentId); return p ? `<div class="dk-rw"><span class="dk-rt"><b>${esc(p.name)}</b><span>${esc(D.dayName(l.start))}${l.end && l.end !== l.start ? ' – ' + esc(D.dayName(l.end)) : ''}, ${esc(l.reason || '')}</span></span><span class="dk-yn"><button type="button" data-yes="${esc(l.id)}" aria-label="Зөвшөөрөх">${ic('check', 20)}</button><button type="button" data-no="${esc(l.id)}" aria-label="Татгалзах">${ic('x', 18)}</button></span></div>` : ''; }).join('') || D.none('Чөлөөний хүсэлт алга.')}`); more.append(day); side.append(more);
+    const paint = () => { let came = 0, gone = 0; $$('.dk-tr[data-k]', box).forEach(r => { const v = mark(...r.dataset.k.split(':')); if (v === true) came++; else if (v === false) gone++; $$('[data-v]', r).forEach(b => b.setAttribute('aria-pressed', String(v !== undefined && (b.dataset.v === '1') === v))); }); $('[data-n]', side).textContent = `${came + gone} / ${list.length}`; $('[data-s]', side).textContent = came + gone ? `${came} ирсэн, ${gone} ирээгүй` : 'Бүртгээгүй байна'; $('[data-all]', side).hidden = came + gone >= list.length; };
+    const send = () => { clearTimeout(sending); sending = setTimeout(async () => { const go = [...marks]; if (!go.length) return; try { await TD().mark(go.map(([k, present]) => { const [courseId, studentId] = k.split(':'); return { courseId, studentId, present }; })); go.forEach(([k, v]) => { if (marks.get(k) === v) marks.delete(k); }); D.say('Ирц хадгалагдлаа.'); } catch (e) { go.forEach(([k]) => marks.delete(k)); D.say(e.message || 'Хадгалж чадсангүй. Дахин оролдоно уу.'); } if (paint.box.isConnected) { S.attendance = T().data().attendance; paint(); } }, 900); };
+    paint.box = box;
+    box.onclick = e => { const v = e.target.closest('[data-v]'), r = e.target.closest('.dk-tr[data-k]'); if (!r) return; if (v) { if (v.getAttribute('aria-pressed') === 'true') return; marks.set(r.dataset.k, v.dataset.v === '1'); paint(); send(); } else TD().student(...r.dataset.k.split(':')); };
+    side.onclick = async e => { const y = e.target.closest('[data-yes]'), n = e.target.closest('[data-no]'); if (e.target.closest('[data-all]')) { list.forEach(([c, p]) => { if (mark(c.id, p.id) === undefined) marks.set(c.id + ':' + p.id, true); }); paint(); send(); }
+      else if (y) { y.disabled = true; try { await T().decideLeave(y.dataset.yes, 'approved', null); D.say('Зөвшөөрлөө.'); await T().refresh(); } catch (x) { D.say(x.message); y.disabled = false; } }
+      else if (n) D.ask({ title: 'Татгалзах', text: n.closest('.dk-rw').querySelector('b').textContent, label: 'Шалтгаан', go: 'Татгалзах', run: async why => { await T().decideLeave(n.dataset.no, 'rejected', why); D.say('Татгалзлаа.'); await T().refresh(); } }); };
+    paint(); const two = make('dk-two'); two.append(box, side); wrap(el, bar, two); if (el.contains(sel)) sel.hidden = true;
+  }));
+
+  /* Даалгавар: on the left what is waiting or every assignment, on the right the pupil's work and the mark */
+  const work = { id: '', who: '' };
+  page('#teacher-content:has(>.teacher-assignment-list)', el => {
+    const S = T().data(), seg = $('.teacher-segment', el), add = $('.teacher-filter-bar [data-teacher-action=assignment]', el), pending = $('[data-assignment-filter=pending]', seg).getAttribute('aria-pressed') === 'true', sub = (a, p) => S.submissions.find(x => x.assignmentId === a && x.studentId === p), title = a => a.title;
+    const wait = S.assignments.flatMap(a => (one(a.courseId)?.students || []).map(p => [a, p, sub(a.id, p.id)]).filter(x => x[2] && !x[2].review)).sort((a, b) => String(a[2].submittedAt).localeCompare(String(b[2].submittedAt)));
+    seg.className = 'dk-seg'; const [every, check] = seg.children; seg.append(every); check.innerHTML = `Шалгах<em>${wait.length}</em>`; every.innerHTML = `Бүх даалгавар<em>${S.assignments.length}</em>`; add.className = 'dk-main'; add.innerHTML = ic('plus', 20) + 'Даалгавар өгөх';
+    const list = make('dk-card dk-grow dk-works'), side = make('dk-card dk-mark'), jobs = S.assignments.filter(a => one(a.courseId)).slice().reverse();
+    const lead = name => `<span class="dk-av dk-let">${esc((name.replace(/^[^\s.]{1,3}\.\s*(?=\S)/, '')[0] || '?').toUpperCase())}</span>`;
+    const drawList = () => {
+      if (pending && !wait.some(([a, p]) => a.id === work.id && p.id === work.who)) { work.id = wait[0]?.[0].id || ''; work.who = wait[0]?.[1].id || ''; }
+      if (!pending && !jobs.some(a => a.id === work.id)) { work.id = jobs[0]?.id || ''; work.who = ''; }
+      list.innerHTML = pending ? wait.map(([a, p, x]) => `<button type="button" class="dk-wk" data-a="${esc(a.id)}" data-p="${esc(p.id)}" aria-pressed="${a.id === work.id && p.id === work.who}">${lead(p.name)}<span class="dk-rt"><b>${esc(p.name)}</b><span>${esc(title(a))}</span></span><span class="dk-mu">${x.submittedAt ? esc(when(x.submittedAt)) : ''}</span></button>`).join('') || '<div class="dk-hollow"><strong>Шалгах даалгавар алга</strong><p>Сурагч даалгавраа илгээхэд энд гарна.</p></div>'
+        : jobs.map(a => { const c = one(a.courseId), n = c.students.filter(p => sub(a.id, p.id)?.review).length, w = c.students.filter(p => { const x = sub(a.id, p.id); return x && !x.review; }).length; return `<button type="button" class="dk-wk" data-a="${esc(a.id)}" aria-pressed="${a.id === work.id}"><span class="dk-ico">${ic('clipboard-text', 24)}</span><span class="dk-rt"><b>${esc(a.title)}</b><span>${esc(c.group)}, ${esc(D.dayName(a.due))} хүртэл</span></span>${w ? `<span class="dk-tagn">${w} шалгах</span>` : ''}<span class="dk-mu">${n} / ${c.students.length}</span></button>`; }).join('') || '<div class="dk-hollow"><strong>Даалгавар өгөөгүй байна</strong><p>Ангиа сонгоод заавар, хугацааг бичихэд сурагчдад хүрнэ.</p></div>';
+    };
+    const drawSide = () => {
+      const a = jobs.find(x => x.id === work.id), c = a && one(a.courseId), p = c?.students.find(x => x.id === work.who); side.hidden = !a; if (!a) return;
+      if (!p) { side.innerHTML = `<h2>${esc(a.title)}</h2><p class="dk-mu">${esc(c.group)}, ${esc(D.dayName(a.due))} хүртэл</p><p class="dk-say2">${esc(a.description)}</p><div class="dk-ls">${c.students.map(q => { const x = sub(a.id, q.id); return `<div class="dk-rw">${lead(q.name)}<button type="button" class="dk-rt" data-who="${esc(q.id)}"><b>${esc(q.name)}</b><span>${x?.review ? 'Үнэлсэн' : x ? 'Илгээсэн, шалгах' : 'Илгээгээгүй'}</span></button>${x?.review ? `<button type="button" class="dk-pc dk-soft" data-who="${esc(q.id)}">${x.review.score}</button>` : `<button type="button" class="dk-pc${x ? '' : ' dk-soft'}" data-who="${esc(q.id)}">Үнэлэх</button>`}</div>`; }).join('') || D.none('Ангид сурагч алга.')}</div>`; return; }
+      const x = sub(a.id, p.id), i = c.students.indexOf(p);
+      side.innerHTML = `<div class="dk-hd">${pending ? '' : `<button type="button" class="dk-x" data-list aria-label="Сурагчид руу буцах">${ic('arrow-left', 20)}</button>`}<div><h2>${esc(p.name)}</h2><p class="dk-mu">${esc(a.title)}</p></div></div><div class="dk-says">${x?.text ? `<p class="dk-say2">${esc(x.text)}</p>` : `<p class="dk-mu">${x ? (x.filePath ? '' : 'Тайлбаргүй илгээсэн.') : 'Сурагч энэ даалгаврыг илгээгээгүй байна.'}</p>`}${x?.filePath ? `<button type="button" class="dk-file" data-file><span class="dk-ico">${ic('file', 22)}</span><b>${esc(x.fileName || 'Илгээсэн файл')}</b></button>` : ''}</div><form><label>Оноо, 100-аас<input name="score" type="number" min="0" max="100" step="1" required inputmode="numeric" value="${esc(x?.review?.score ?? '')}"></label><div class="dk-pts">${[60, 70, 80, 90, 100].map(n => `<button type="button" data-pt="${n}">${n}</button>`).join('')}</div><textarea name="feedback" maxlength="2000" placeholder="Сурагчид тайлбар бичих" aria-label="Сурагчид өгөх тайлбар">${esc(x?.review?.feedback || '')}</textarea><p class="dk-red" role="alert"></p><button type="submit" class="dk-main">Үнэлгээг хадгалах</button></form>`;
+      const f = $('form', side), lit = () => $$('[data-pt]', side).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pt === f.elements.score.value))); f.oninput = lit; lit();
+      f.onsubmit = async e => { e.preventDefault(); const b = $('[type=submit]', f), n = Number(f.elements.score.value); if (!Number.isInteger(n) || n < 0 || n > 100) return; b.disabled = true; const rest = pending ? null : c.students.slice(i + 1).concat(c.students.slice(0, i)).find(q => { const y = sub(a.id, q.id); return y && !y.review; }); try { await store2(a.id, p.id, n, f.elements.feedback.value.trim(), rest?.id || ''); } catch (x2) { $('.dk-red', f).textContent = x2.message; b.disabled = false; } };
+    };
+    const store2 = async (id, who, n, note, next) => { const was = work.who; work.who = next; try { await TD().grade(id, who, n, note); D.say('Үнэлгээ хадгалагдлаа.'); } catch (e) { work.who = was; throw e; } };
+    list.onclick = e => { const b = e.target.closest('.dk-wk'); if (b) { work.id = b.dataset.a; work.who = b.dataset.p || ''; drawList(); drawSide(); } };
+    side.onclick = async e => { const w = e.target.closest('[data-who]'), pt = e.target.closest('[data-pt]'); if (w) { work.who = w.dataset.who; drawSide(); } else if (e.target.closest('[data-list]')) { work.who = ''; drawSide(); } else if (pt) { const f = $('form', side); f.elements.score.value = pt.dataset.pt; f.oninput(); } else if (e.target.closest('[data-file]')) { try { open(await window.RISE_CLASSES.fileUrl(sub(work.id, work.who).filePath), '_blank', 'noopener'); } catch (x) { D.say(x.message); } } };
+    drawList(); drawSide(); const two = make('dk-two'); two.append(list, side); wrap(el, top('Даалгавар', seg, add), two);
+  });
+
+  /* Ангийн зар */
+  page('#teacher-content:has(>.teacher-chat)', el => keep(el, () => {
+    const now = $('.teacher-thread[aria-pressed=true]', el), id = now?.dataset.thread, form = $('.teacher-message-form', el), notes = T().data().notices.filter(n => n.courseId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), c = one(id), area = form.elements.message, send = $('[type=submit]', form);
+    const bar = top('Ангийн зар', T().courses.length > 1 ? groups(T().courses.map(x => [x.id, x.group]), id, k => $$('.teacher-thread', el).find(b => b.dataset.thread === k)?.click()) : null);
+    area.placeholder = 'Хичээлийн өөрчлөлт, авчрах зүйл, сануулгаа бичээрэй'; send.className = 'dk-main'; send.textContent = 'Зар илгээх'; form.className = 'teacher-message-form dk-card dk-write'; send.before(make('dk-mu dk-to', `${esc(c.group)}, ${c.students.length} сурагчид очно`, 'span'));
+    const sent = make('dk-card dk-pad dk-grow', `<div class="dk-hd"><h2>Илгээсэн зар</h2></div>`);
+    notes.forEach(n => { const r = make('dk-note', `<div><p>${esc(n.text)}</p><span class="dk-mu">${esc(when(n.createdAt))}</span></div>`), b = $(`[data-delete-notice="${CSS.escape(n.id)}"]`, el); if (b) { b.className = 'dk-x'; b.innerHTML = ic('trash', 20); b.setAttribute('aria-label', 'Зарыг устгах'); r.append(b); } sent.append(r); }); if (!notes.length) sent.insertAdjacentHTML('beforeend', D.none('Зар илгээгээгүй байна.'));
+    wrap(el, bar, form, sent);
+  }));
+
+  /* the lesson of now or the next one, above the chat */
+  addEventListener('rise-teacher-render', () => {
+    const box = $('.teacher-day'); if (!box || !on()) return; $('.dk-lesson', box)?.remove(); const t = T().today(), now = D.hm(new Date()), all = T().data().schedule.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), x = all.find(s => s.date === t && (s.end || '99') > now) || all.find(s => s.date > t); box.classList.toggle('none', !x); if (!x) return;
+    const b = make('dk-lesson', `<b>${esc(x.time)}</b><span><strong>${esc(one(x.courseId)?.group || '')}</strong><small>${x.date !== t ? esc(D.dayName(x.date)) : x.time <= now ? 'Одоогийн хичээл' : 'Дараагийн хичээл'}</small></span>`, 'button'); b.type = 'button'; b.onclick = () => T().navigate('courses', x.courseId); box.append(b);
   });
 
   /* ───────── Данс, and the figures page (work.html) */
@@ -370,6 +481,7 @@
     /* every window gets the same form look; the chat's own windows and the question window have theirs */
     const plain = d => d.matches('dialog') && !d.matches('.dk-ask,.side-chat-dialog,.chat-manage-dialog,.dk-form') && d.classList.add('dk-form');
     $$('dialog').forEach(plain); new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && plain(n)))).observe(document.body, { childList: true });
+    const td = $('#teacher-dialog'); if (td) new MutationObserver(() => $$('.teacher-file-info p>strong', td).forEach(b => { const t = b.previousSibling; if (t?.nodeType === 3 && / · $/.test(t.data)) t.data = t.data.slice(0, -3); })).observe(td, { childList: true });
     let was = on();
     addEventListener('rise-desk-change', () => { if (was === on()) return; was = on(); $('.figma-menu [aria-selected=true],.teacher-nav [aria-current=page]')?.click(); });
   });

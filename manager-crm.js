@@ -369,7 +369,7 @@
   const inBranch = l => !S.branch || (S.branch === 'null' ? l.branch_id == null : String(l.branch_id) === S.branch);
   const searchText = l => (l.name + ' ' + (l.phone || '') + ' ' + (l.course || '') + ' ' + (l.note || '')).toLowerCase();
   const branchSelect = () => lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${branchOptions(S.branch)}<option value="null" ${S.branch === 'null' ? 'selected' : ''}>Салбаргүй</option></select>` : '';
-  const toolbar = () => `<div class="library-toolbar"><label class="library-search">${searchIcon}<input type="search" data-q placeholder="Нэр, утас, сургалтаар хайх…" aria-label="Харилцагч хайх" value="${esc(S.q)}"></label>${branchSelect()}</div>`;
+  const toolbar = () => `<div class="library-toolbar"><label class="library-search">${searchIcon}<input type="search" data-q placeholder="${document.documentElement.classList.contains('desk') ? 'Хайх' : 'Нэр, утас, сургалтаар хайх…'}" aria-label="Харилцагч хайх" value="${esc(S.q)}"></label>${branchSelect()}</div>`;
   const COLS = [['name', 'Нэр'], ['phone', 'Утас'], ['course', 'Сургалт'], ['source', 'Эх сурвалж'], ['status', 'Төлөв'], ['owner', 'Хариуцагч'], ['created', 'Бүртгэсэн'], ['amount', 'Төлбөр']];
   const sortValue = (l, k) => k === 'owner' ? (l.owner_id ? short(nameOf(l.owner_id)) : '') : k === 'created' ? l.created_at : k === 'amount' ? paidOf(l)
     : k === 'status' ? Object.keys(STATUS).indexOf(l.status) : k === 'source' ? (SOURCES[l.source] || l.source || '') : String(l[k] || '').toLowerCase();

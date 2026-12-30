@@ -29,7 +29,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const ic = window.DK_ICON; if (!ic) return; if (onWork) { if (!root.classList.contains('desk')) return; rail(); }
     const $ = (s, r = document) => r.querySelector(s), nav = $(teacher ? '.teacher-nav' : '.figma-menu'); if (!nav) return;
-    const director = onWork || /director/.test(root.dataset.dkRole);
+    const director = onWork || /general/.test(root.dataset.dkRole);
 
     /* menu: one icon family, the words staff use, and the bell beside the profile picture */
     const ITEMS = teacher
@@ -79,8 +79,10 @@
       const p = { profile: 'home', 'teacher-time-toggle': 'time', 'attendance-toggle': 'time' }[k] || k;
       if (root.dataset.dkPage !== p) { root.dataset.dkPage = p; window.dispatchEvent(new CustomEvent('rise-desk-page', { detail: p })); }
     };
-    const all = () => { dress(); profile(); count(); page(); };
-    all(); setTimeout(all, 0);
+    const undress = () => nav.querySelectorAll('[data-dk-was]').forEach(b => { const l = $('.nav-label', b) || [...b.children].find(e => e.tagName === 'SPAN' && !/dk-nav|unread|badge|count/.test(e.className)); if (l) l.textContent = b.dataset.dkWas; delete b.dataset.dkWas; $('.dk-nav', b)?.remove(); });
+    /* a phone or a narrow window keeps its own menu */
+    const all = () => { if (root.classList.contains('desk')) { dress(); profile(); count(); } else undress(); page(); };
+    all(); setTimeout(all, 0); addEventListener('rise-desk-change', all);
     new MutationObserver(all).observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected', 'aria-current', 'hidden'], characterData: true });
     const main = $(teacher ? '.teacher-main' : '#overview'); if (main) new MutationObserver(() => { count(); page(); }).observe(main, { childList: true });
     nav.addEventListener('click', () => window.RISE_CHAT_WIDE?.(false));

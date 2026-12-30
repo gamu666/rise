@@ -294,7 +294,7 @@
     list.className = 'director-manager-income-list dk-card dk-tb'; list.prepend(make('dk-tr dk-th mgr', '<span>Менежер</span><span>Салбар</span><span>Сурагч</span><span>Энэ сарын орлого</span><span></span><span>Нийт</span>'));
     rows.forEach(r => {
       const face = $('[data-staff-face]', r), [now, all] = [$('.director-manager-amount strong', r).textContent, $('.director-manager-amount span', r).textContent.replace('Нийт ', '')], name = $('div>strong', r).textContent, about = $('div>span', r).textContent.split(' · ');
-      const who = make('dk-who', '', 'span'); who.append(face, make('', esc(name), 'b')); r.dataset.find = (name + ' ' + about[1]).toLowerCase(); r.classList.add('dk-tr', 'mgr'); r.title = about[0];
+      const who = make('dk-whom', '', 'span'); who.append(face, make('', esc(name), 'b')); r.dataset.find = name.toLowerCase(); r.classList.add('dk-tr', 'mgr'); r.title = about[0];
       r.replaceChildren(who, make('', esc(about[1]), 'span'), make('', String(num(about[2])), 'span'), make('dk-pb', `<i style="width:${num(now) / top * 100}%"></i>`, 'span'), make('', esc(now), 'b'), make('dk-mu', esc(all), 'span'));
     }); find(el);
   });
@@ -335,11 +335,37 @@
     if (!$('[aria-pressed=true]', acts)) $('[data-feature=leave]', acts)?.click();
   });
 
+  /* ───────── Данс, and the figures page (work.html) */
+  let accFind = '', accBranch = '';
+  page('.desk-work #view:has(#acc-body)', el => {
+    el.classList.add('dk'); const head = $('.page-head', el), table = $('.t-accounts', el);
+    if (head && !head.dataset.dk) {
+      head.dataset.dk = 1; $('.back-link', el)?.remove(); const add = $('#new-acc', head), bar = make('dk-top dk-head page-head', `<h1>Данс</h1><label class="dk-find">${ic('magnifying-glass', 20)}<input type="search" placeholder="Хайх" aria-label="Ажилтан хайх"></label>`); bar.dataset.dk = 1;
+      const st = make('dk-sc', ic('chart-line-up', 20) + 'Статистик', 'a'); st.href = '#/stats'; add.className = 'dk-main'; add.innerHTML = ic('plus', 20) + 'Данс нээх'; bar.append(st, add); head.replaceWith(bar);
+      const i = $('input', bar); i.value = accFind; i.oninput = () => { accFind = i.value; sift(el); };
+    }
+    if (!table || table.dataset.dk) return; table.dataset.dk = 1;
+    const rows = $$('tbody tr', table), body = $('#acc-body', el), closed = $('#acc-closed', el), box = make('dk-card dk-tb', '<div class="dk-tr dk-th acc"><span>Нэр</span><span>Нэвтрэх нэр</span><span>Албан тушаал</span><span>Салбар</span><span>Төлөв</span><span>2 алхам</span><span>Сүүлд орсон</span></div>'), names = new Set();
+    rows.forEach(r => {
+      const t = [...r.children], who = $('.who', r), branch = $('.small', t[1])?.textContent.trim() || '', chip = c => { const x = $('.chip', c); if (!x) return '<span class="dk-mu">–</span>'; const s = x.textContent.replace(/^2 алхам /, '').trim(); return `<span class="dk-st ${x.classList.contains('ok') ? 's-enrolled' : x.classList.contains('bad') ? 's-no' : 's-contacted'}">${esc(s)}</span>`; };
+      const b = make('dk-tr acc', '', 'button'), w = make('dk-whom', '', 'span'), login = $('small', who).lastChild.textContent, name = $('strong', who).textContent; b.type = 'button'; b.dataset.find = `${name} ${login}`.toLowerCase(); b.dataset.branch = branch; if (branch !== 'Бүх салбар') names.add(branch);
+      const face = $('.av', who); face.className = 'demo-manager-avatar'; w.append(face, make('', esc(name), 'b')); b.append(w, make('', esc(login), 'span'), make('', esc(t[1].firstChild.textContent), 'span'), make('', esc(branch === 'Бүх салбар' ? 'Бүгд' : branch), 'span'), ...[2, 3].map(i => make('', chip(t[i]), 'span')), make('dk-mu', esc(t[4].textContent.trim()), 'span')); b.onclick = () => r.click(); box.append(b);
+    });
+    if (closed) { closed.className = 'dk-pc dk-soft'; const p = make('dk-foot'); p.append(closed); box.append(p); }
+    [...body.children].forEach(c => { c.className = 'dk-old'; c.hidden = true; }); body.append(box);
+    const bar = $('.dk-head', el); $('.dk-pick', bar)?.remove(); const s = make('dk-pick', '<option value="">Бүх салбар</option>' + [...names].sort().map(n => `<option${n === accBranch ? ' selected' : ''}>${esc(n)}</option>`).join(''), 'select'); s.setAttribute('aria-label', 'Салбар'); s.onchange = () => { accBranch = s.value; sift(el); }; $('.dk-find', bar).after(s); sift(el); window.RISE_FACES?.(box);
+  });
+  const sift = el => $$('button.dk-tr.acc', el).forEach(r => { r.hidden = !r.dataset.find.includes(accFind.trim().toLowerCase()) || !!accBranch && r.dataset.branch !== accBranch; });
+  page('.desk-work #view:has(#stats-body)', el => {
+    el.classList.add('dk'); const head = $('.page-head', el); if (!head || head.dataset.dk) return; head.dataset.dk = 1; const back = make('dk-back', ic('arrow-left', 22), 'a'); back.href = '#/accounts'; back.setAttribute('aria-label', 'Данс руу буцах');
+    const bar = $('.toolbar', el), h = $('h1', head); head.className = 'dk-top dk-head page-head'; const [per, br] = $$('.seg', bar); per.className = 'dk-seg'; head.replaceChildren(back, h, ...(br ? [pickOf($$('button', br), 'Салбар')] : []), per); if (br) { br.hidden = true; head.append(br); } bar.remove();
+  });
+
   /* ───────── run */
   const run = () => { if (!on()) return; for (const [sel, fn] of pages) { const el = $(sel); if (el && el.getClientRects().length) try { fn(el); } catch (e) { console.error('desk page', sel, e); } } look?.takeRecords(); };
   let look = null;
   document.addEventListener('DOMContentLoaded', () => {
-    const host = $('.browser-stage') || $('.teacher-main'); if (!host) return;
+    const host = $('.browser-stage') || $('.teacher-main') || on() && $('.desk-work #view'); if (!host) return;
     look = new MutationObserver(run); look.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); run();
     /* every window gets the same form look; the chat's own windows and the question window have theirs */
     const plain = d => d.matches('dialog') && !d.matches('.dk-ask,.side-chat-dialog,.chat-manage-dialog,.dk-form') && d.classList.add('dk-form');

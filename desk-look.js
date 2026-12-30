@@ -2,16 +2,34 @@
    html.desk is set from 1024 px up; narrower windows and phones keep their own styles. */
 (() => {
   const root = document.documentElement, wide = matchMedia('(min-width: 1024px)'), onWork = /\/work(\.html)?$/.test(location.pathname);
-  const sync = () => { root.classList.toggle('desk', wide.matches); window.dispatchEvent(new Event('rise-desk-change')); };
+  /* work.html is a separate, older program: only its two pages that the dashboards lead to (staff accounts, figures) take this look */
+  const here = () => !onWork || /^#\/(accounts|stats)/.test(location.hash);
+  const sync = () => { root.classList.toggle('desk', wide.matches && here()); window.dispatchEvent(new Event('rise-desk-change')); };
   sync(); wide.addEventListener('change', sync);
-  if (onWork) root.classList.add('desk-work');
+  if (onWork) { root.classList.add('desk-work'); let was = here(); addEventListener('hashchange', () => { if (was !== here() && wide.matches) location.reload(); was = here(); }); }
   const teacher = /\/teacher(\.html)?$/.test(location.pathname);
   root.dataset.dkRole = teacher ? 'teacher' : onWork ? 'work' : (location.pathname.match(/\/([a-z-]+?)(\.html)?$/) || [])[1] || '';
 
+  /* the dashboard's menu on the accounts page: each word opens that page of the dashboard */
+  const BOARD = { 2: 'senior-manager', 3: 'branch-director', 4: 'general-director' };
+  function rail() {
+    const nav = document.createElement('nav'), level = (() => { try { return Number(sessionStorage.getItem('rise-demo-level')); } catch { return 0; } })(), board = BOARD[level] || 'general-director';
+    nav.className = 'framed-rail'; nav.setAttribute('aria-label', 'Цэс');
+    const keys = ['profile', 'planner', 'crm', 'students', ...(level > 1 || !level ? ['team'] : []), 'classes', 'goal', 'ranking', 'attendance-toggle', 'files', 'notif'];
+    nav.innerHTML = `<a class="brand" href="${board}" aria-label="THE RISE"><img src="assets/figma/rise.webp" alt="THE RISE"></a><div class="figma-menu">${keys.map(k => `<button type="button" ${k === 'attendance-toggle' ? `id="${k}"` : `data-hub="${k}"`}></button>`).join('')}<button type="button" id="accounts-link" aria-selected="true"></button></div><div class="workspace-account"><button type="button" id="profile-toggle" class="profile" aria-label="Миний мэдээлэл"><span class="avatar profile-avatar"></span></button></div>`;
+    nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.matches('.dk-bell')) return; if (b.id === 'accounts-link') { location.hash = '#/accounts'; return; } if (b.id === 'profile-toggle') { location.hash = '#/profile'; return; } location.href = board + '#go=' + (b.dataset.hub || b.id); });
+    document.querySelector('.app').prepend(nav);
+    const face = () => { const from = document.querySelector('#me-av img'), to = nav.querySelector('.avatar'); if (from && !to.firstChild) to.append(from.cloneNode()); return !!to.firstChild; };
+    const t = setInterval(() => face() && clearInterval(t), 500);
+  }
+  /* an address such as general-director#go=crm opens that page */
+  const go = /^#go=([\w-]+)$/.exec(location.hash)?.[1];
+  if (go && !onWork) { history.replaceState(null, '', location.pathname + location.search); addEventListener('load', () => { let n = 0, seen = 0; const t = setInterval(() => { const b = [...document.querySelectorAll('.figma-menu button,.teacher-nav button')].find(x => (x.dataset.view || x.dataset.hub || x.id) === go); if (b && (b.getAttribute('aria-selected') === 'true' || go === 'notif' && document.querySelector('.notification-overlay'))) seen++; else { seen = 0; b?.click(); } if (seen > 2 || ++n > 40) clearInterval(t); }, 250); }, { once: true }); }
+
   document.addEventListener('DOMContentLoaded', () => {
-    const ic = window.DK_ICON; if (!ic || onWork) return;
+    const ic = window.DK_ICON; if (!ic) return; if (onWork) { if (!root.classList.contains('desk')) return; rail(); }
     const $ = (s, r = document) => r.querySelector(s), nav = $(teacher ? '.teacher-nav' : '.figma-menu'); if (!nav) return;
-    const director = /director/.test(root.dataset.dkRole);
+    const director = onWork || /director/.test(root.dataset.dkRole);
 
     /* menu: one icon family, the words staff use, and the bell beside the profile picture */
     const ITEMS = teacher

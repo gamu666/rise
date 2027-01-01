@@ -120,6 +120,8 @@ html:not(#_#_#_#_#_) body :is(.lk-detail,dialog:not(.phone-sheet):not(.side-chat
 html:not(#_#_#_#_#_) body .lk-detail .lk-empty{margin:auto!important;max-width:240px!important;text-align:center!important;color:var(--lk-mute)!important;font-size:14px!important;line-height:20px!important}
 
 html:not(#_#_#_#_#_) body :is(.lk-short){display:none!important}
+/* the figures as the phone draws them (app-look.js); app-look.css shows them there */
+html:not(.app) .lk-phone{display:none!important}
 /* The form beside the list */
 html:not(#_#_#_#_#_) body dialog:not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]).lk-docked[open]{position:absolute!important;inset:0!important;display:block!important;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;overflow:auto!important;border:1px solid var(--lk-soft)!important;border-radius:22px!important;box-shadow:none!important}
 html:not(#_#_#_#_#_) body dialog:not(.phone-sheet):not(.side-chat-viewer):not(.att-ask):not([id^=rise-]).lk-docked :is(.crm-two,.crm-three){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px 10px!important}

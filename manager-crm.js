@@ -35,7 +35,7 @@
       const [rows, targets] = await Promise.all([loadRows(), RISE_CLASSES.run(RISE.sb.from('staff_targets').select('profile_id,revenue,students'))]);
       const list = rows.filter(r => r.owner === me.id).map(r => r.student), team = me.level >= 2 ? await loadTeam(me, rows, targets) : null, own = targetsOf(targets, me.id);
       if (mine !== turn) return; // a later refresh already has newer rows
-      const income = rows.flatMap(r => r.student.payments.map(p => ({ owner: r.owner, branch: r.branch, amount: p.amount, at: p.recordedAt })));
+      const income = rows.flatMap(r => r.student.payments.map(p => ({ owner: r.owner, branch: r.branch, amount: p.amount, at: p.recordedAt, name: r.student.name, course: r.student.course })));
       const before = read(KEY), beforeTeam = read(TEAM_KEY), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       if (!drawn) drawn = { list: before?.uid === me.id ? before.students : [], team: beforeTeam?.uid === me.id ? beforeTeam.team : [], income: null };
       const changed = !same(drawn.list, list) || !same(drawn.team, team || []), incomeChanged = !same(drawn.income, income) || !same(window.RISE_MY_TARGETS || null, own);
@@ -74,8 +74,9 @@
   const when = iso => { const d = dayOf(iso); return d === today() ? 'Өнөөдөр ' + clock(iso) : fmtDay(d); };
   const stamp = iso => fmtDay(dayOf(iso)) + ' ' + clock(iso);
   const money = n => new Intl.NumberFormat('en-US').format(Math.round(Number(n) || 0)) + '₮';
-  const compactMoney = n => { const v = Math.round(Number(n) || 0); return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + ' сая₮' : v >= 1e4 ? Math.round(v / 1e3) + ' мян₮' : money(v); };
-  const millions = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + ' сая₮' : money(n);
+  // phones show every amount in full (owner, 2026-12-29); a wide page may shorten it
+  const compactMoney = n => { if (window.RISE_APP?.on()) return money(n); const v = Math.round(Number(n) || 0); return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + ' сая₮' : v >= 1e4 ? Math.round(v / 1e3) + ' мян₮' : money(v); };
+  const millions = n => n >= 1e6 && !window.RISE_APP?.on() ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + ' сая₮' : money(n);
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const short = name => String(name || '').replace(/^Салбар\s*\d+\s*·\s*/, '').trim();
   const initials = name => short(name).split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
@@ -93,7 +94,10 @@
   const searchIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>';
   // Chart colours (validated with the dataviz palette checker against the white card): two series, the funnel's
   // ordinal purple steps, and the heat map's sequential purple ramp. Text never takes these colours.
-  const C = { leads: '#5646ee', enrolled: '#d23c86', funnel: ['#b5aff7', '#8f86f3', '#5646ee', '#3527ac'], heat: ['#e1defc', '#c4bffa', '#a49cf6', '#8378f2', '#6456ee', '#4536d6', '#2c1f98'] };
+  const LIGHT = { leads: '#5646ee', enrolled: '#d23c86', funnel: ['#b5aff7', '#8f86f3', '#5646ee', '#3527ac'], heat: ['#e1defc', '#c4bffa', '#a49cf6', '#8378f2', '#6456ee', '#4536d6', '#2c1f98'] };
+  // the phone apps' dark mode: lighter lines, and the ramp runs from dark to light
+  const DARK = { leads: '#a99fff', enrolled: '#ff8dbb', funnel: ['#4b4590', '#564cb8', '#6357dd', '#7468f2'], heat: ['#2f2b52', '#3d3672', '#4d4395', '#5f52bd', '#7466e4', '#9185f6', '#bdb5ff'] };
+  const C = new Proxy(LIGHT, { get: (o, k) => (window.RISE_APP?.dark() ? DARK : o)[k] });
 
   // ───────────── menu button + page (same pattern as Файлууд in manager-figma.js)
   const button = document.createElement('button');
@@ -227,9 +231,16 @@
   window.RISE_CALLS = () => {
     if (!S.me || S.problem) return null;
     const all = callList(), count = kind => all.filter(x => x[0].kind === kind).length;
-    return { late: count('late'), today: count('today'), fresh: count('fresh'), stale: count('stale') };
+    return { late: count('late'), today: count('today'), fresh: count('fresh'), stale: count('stale'),
+      list: all.filter(x => x[0].kind !== 'stale').slice(0, 6).map(([c, l]) => ({ id: l.id, name: l.name, course: l.course, kind: c.kind, text: c.text })) };
   };
   window.RISE_OPEN_CALLS = () => { S.view = 'list'; S.filter = 'call'; S.page = 0; S.q = ''; S.branch = ''; sessionStorage.setItem('rise-crm-filter', 'call'); show(); };
+
+  addEventListener('rise-app-change', () => { if (!page.hidden && S.me) render(); });
+  window.RISE_OPEN_LEAD = id => { show(); showLead(S.leads.find(l => l.id === id)); };
+  window.RISE_OPEN_CRM = view => { S.view = view; S.page = 0; show(); };
+  // Names for the phone home (app-home.js): who and which branch an income row belongs to, payments waiting for a leader.
+  window.RISE_CRM_NAMES = () => S.me && !S.problem ? { person: nameOf, branch: branchName, waiting: S.waiting || 0 } : null;
 
   // People to call now: this person's own and the unassigned ones (due, overdue or new). Same red count as Мэдэгдэл.
   function badge() {
@@ -251,6 +262,7 @@
     const body = S.view === 'insights' ? insightsHtml() : S.view === 'marketing' ? partsHtml() + (S.part === 'ads' ? marketing.adsHtml() : S.part === 'content' ? marketing.contentHtml() : marketingShell()) : S.view === 'approve' ? approveShell() : S.view === 'board' ? boardHtml() : listHtml(S.view === 'table');
     const plain = S.view === 'list', split = plain && isWide();
     if (page.contains(dialog)) document.body.append(dialog); // a form open beside the list keeps what is typed in it
+    page.dataset.show = S.view;
     page.innerHTML = head + leftHtml() + (['list', 'table', 'board'].includes(S.view) ? summaryHtml() : '')
       + (plain ? `<div class="lk-split${split ? ' lk-wide' : ''}"><div class="lk-list">${tabs}${body}</div>${split ? '<aside class="lk-side" aria-label="Сонгосон харилцагч"></aside>' : ''}</div>` : tabs + body);
     if (dialog.open && dialog.classList.contains('lk-docked')) place();
@@ -259,6 +271,7 @@
     page.querySelectorAll('.library-categories,.att-pills').forEach(t => { const b = t.querySelector('[aria-pressed=true]'); if (b && t.scrollWidth > t.clientWidth) t.scrollLeft += b.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - b.offsetWidth) / 2; });
     page.querySelector('[data-act=new]').onclick = () => openLead(null);
     page.querySelector('[data-act=left]')?.addEventListener('click', openLeft);
+    page.querySelector('[data-act=views]')?.addEventListener('click', () => RISE_APP.sheet('Харагдац', views.map(([k, v]) => ({ icon: { list: 'list-bullets', table: 'table', board: 'kanban', insights: 'chart-bar', marketing: 'megaphone', approve: 'receipt' }[k], label: v, on: S.view === k, run: () => { S.view = k; S.page = 0; scrollTo(0, 0); render(); } }))));
     page.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; S.page = 0; render(); });
     if (S.view === 'insights') { wireFilters(); drawInsights(); }
     else if (S.view === 'marketing') { wireParts(); if (S.part === 'ads') marketing.loadAds(); else if (S.part === 'content') marketing.loadContent(); else loadMarketing(); }
@@ -269,7 +282,8 @@
   // The month's figures above the list, the table and the board: the same numbers as Шинжилгээ for 30 хоног.
   function summaryHtml() {
     const D = insightData('d30', S.branch === 'null' ? '' : S.branch), reached = funnelSteps(D.created);
-    return RISE_SUM({ name: 'crm', when: 'Сүүлийн 30 хоног', figs: [['Шинэ харилцагч', D.created.length], ['Хөрвөлт', pct(reached[3], reached[0]) + '%'], ['Орлого', money(D.revenue), millions(D.revenue)]], bars: FUNNEL.map((n, i) => [n, reached[i]]) });
+    return RISE_SUM({ name: 'crm', when: 'Сүүлийн 30 хоног', figs: [['Шинэ харилцагч', D.created.length], ['Хөрвөлт', pct(reached[3], reached[0]) + '%'], ['Орлого', money(D.revenue), millions(D.revenue)]], bars: FUNNEL.map((n, i) => [n, reached[i]]),
+      app: { title: '30 хоног', value: money(D.revenue), left: `${D.created.length} шинэ · хөрвөлт ${pct(reached[3], reached[0])}%`, right: 'Орлого', chips: [...(S.view === 'board' ? [{ icon: 'list-bullets', label: 'Жагсаалт', attrs: 'data-view="list"' }] : [{ icon: 'kanban', label: 'Самбар', attrs: 'data-view="board"' }]), { icon: 'chart-bar', label: 'Шинжилгээ', attrs: 'data-view="insights"' }, { name: 'Бусад харагдац', attrs: 'data-act="views"' }] } });
   }
   const loadingHtml = () => '<div class="library-empty crm-empty"><h2>Ачаалж байна…</h2></div>';
   function problemHtml() {
@@ -408,7 +422,15 @@
       let head = '';
       const headOf = l => { const kind = calls && callOf(l)?.kind; if (!kind || kind === head) return ''; head = kind; return `<h3 class="crm-call-head c-${kind}">${CALL_GROUPS.find(g => g[0] === kind)[1]}<b>${heads[kind]}</b></h3>`; };
       const pill = l => { const c = calls && callOf(l); return c ? `<span class="crm-status c-${c.kind}">${c.kind === 'today' ? STATUS[l.status] : c.text}</span>` : `<span class="crm-status s-${l.status}${waitsPay(l) ? ' wait' : ''}">${STATUS[l.status]}${payText(l)}</span>`; };
-      content = pageRows.map(l => `${headOf(l)}<button type="button" class="crm-row" data-lead="${l.id}">
+      // on a phone: the course's picture, the name, and the state or the paid amount at the right (app-look.js)
+      const since = l => { const n = daysBetween(dayOf(l.created_at), today()); return n <= 0 ? 'Өнөөдөр' : n < 7 ? 'Энэ долоо хоног' : n < 30 ? 'Сүүлийн 30 хоног' : 'Өмнөх'; };
+      const appRow = l => {
+        const c = calls && callOf(l), paid = l.status === 'enrolled' && paidOf(l), end = c ? `<small${c.kind === 'late' ? ' class="app-warn"' : ''}>${esc(c.text)}</small>` : paid ? `<span>+${money(paid)}</span>${owes(l) && !waitsPay(l) ? `<small>үлдэгдэл ${money(owes(l))}</small>` : ''}` : `<small${l.status === 'new' ? ' class="app-acc"' : ''}>${STATUS[l.status]}</small>`;
+        const sub = [RISE_COURSES.short(l.course) || l.course, paid ? (waitsPay(l) ? 'батлалт хүлээж буй' : owes(l) ? '' : 'элссэн') : calls ? l.phone : leader() ? '' : SOURCES[l.source] || l.source, leader() && !paid && !calls ? (l.owner_id ? short(nameOf(l.owner_id)) : 'хариуцагчгүй') : ''];
+        return RISE_APP.row({ lead: RISE_APP.thumb(l.course), title: esc(l.name), sub: esc(sub.filter(Boolean).join(' · ')), end, attrs: `data-lead="${l.id}"`, tint: l.status === 'new' && !calls ? 'now' : '' });
+      };
+      const cards = () => { const sets = new Map(); pageRows.forEach(l => { const k = calls ? CALL_GROUPS.find(g => g[0] === callOf(l)?.kind)?.[1] || 'Залгах' : since(l); sets.set(k, [...(sets.get(k) || []), l]); }); return [...sets].map(([k, list]) => RISE_APP.card(k, list.map(appRow))).join(''); };
+      content = window.RISE_APP?.on() ? cards() || empty : pageRows.map(l => `${headOf(l)}<button type="button" class="crm-row" data-lead="${l.id}">
       <span class="crm-avatar s-${l.status}" aria-hidden="true">${esc(initials(l.name))}</span>
       <span class="crm-copy"><strong>${esc(l.name)}</strong><span>${esc((calls ? [l.phone, l.course] : [l.course, SOURCES[l.source] || l.source, when(l.created_at), OPEN.includes(l.status) && l.call_on ? 'залгах: ' + callShort(l.call_on) : '']).filter(Boolean).join(' · '))}</span></span>
       ${faceHtml(l.owner_id, 'crm-owner') || '<span class="crm-owner free">Хариуцагчгүй</span>'}
@@ -1019,8 +1041,9 @@
     if (!Array.isArray(S.approvals)) { box.innerHTML = '<div class="library-empty crm-empty"><h2>Мэдээллийг ачаалж чадсангүй</h2><p>Интернэт холболтоо шалгаад дахин оролдоно уу.</p></div>'; return; }
     if (!S.approvals.length) { box.innerHTML = '<div class="library-empty crm-empty"><h2>Батлах төлбөр алга</h2><p>Менежерийн бүртгэсэн шинэ төлбөр энд орж ирнэ.</p></div>'; return; }
     const dayText = d => d ? fmtDay(String(d).slice(0, 10)) : '—';
+    const payKind = x => x.kind === 'lead' ? (Number(x.balance) > 0 ? 'Урьдчилгаа төлбөр' : 'Элсэлтийн төлбөр') : x.kind === 'lead_payment' ? 'Үлдэгдэл төлбөр' : 'Ангийн төлбөр';
     box.innerHTML = `<ul class="crm-approve-list">${S.approvals.map(x => `<li class="crm-approve-row${x.state === 'rejected' ? ' rejected' : ''}" data-kind="${esc(x.kind)}" data-id="${esc(x.id)}">
-      <span class="crm-copy"><strong>${esc(x.name)} · ${money(x.amount)}</strong><span>${esc([x.kind === 'lead' ? (Number(x.balance) > 0 ? 'Урьдчилгаа төлбөр' : 'Элсэлтийн төлбөр') : x.kind === 'lead_payment' ? 'Үлдэгдэл төлбөр' : 'Ангийн төлбөр', Number(x.balance) > 0 ? 'үлдэгдэл ' + money(x.balance) : '', x.course, dayText(x.paid_on), METHOD[x.method] || '', short(x.manager || ''), lvl() === 4 ? x.branch : ''].filter(Boolean).join(' · '))}</span>
+      <span class="crm-copy">${window.RISE_APP?.on() ? `<strong>${esc(x.name)}</strong><b class="crm-approve-sum">${money(x.amount)}</b><span>${[[payKind(x), Number(x.balance) > 0 ? 'үлдэгдэл ' + money(x.balance) : ''], [x.course, dayText(x.paid_on), METHOD[x.method] || ''], [short(x.manager || ''), lvl() === 4 ? x.branch : '']].map(a => esc(a.filter(Boolean).join(' · '))).filter(Boolean).join('<br>')}</span>` : `<strong>${esc(x.name)} · ${money(x.amount)}</strong><span>${esc([payKind(x), Number(x.balance) > 0 ? 'үлдэгдэл ' + money(x.balance) : '', x.course, dayText(x.paid_on), METHOD[x.method] || '', short(x.manager || ''), lvl() === 4 ? x.branch : ''].filter(Boolean).join(' · '))}</span>`}
       ${x.state === 'rejected' ? `<span class="crm-pay-reason">Татгалзсан${x.reason ? ': ' + esc(x.reason) : ''}</span>` : ''}</span>
       <span class="crm-approve-acts"><button type="button" class="library-upload" data-ok>Батлах</button><button type="button" class="crm-approve-no" data-no>${x.state === 'rejected' ? 'Шалтгаан засах' : 'Татгалзах'}</button></span>
       <form class="crm-approve-why" hidden><input name="why" maxlength="200" required placeholder="Татгалзах шалтгаан" aria-label="Татгалзах шалтгаан"><button type="submit" class="crm-approve-no">Татгалзах</button></form>

@@ -110,12 +110,14 @@
   if(!all.length)return '<section class="student-card student-resume"><span class="student-thumb" style="background-image:url('+photo(c)+')"></span><div class="student-resume-copy"><span class="student-label">Онлайн хичээл</span><strong>Багш хичээлээ оруулахад энд гарна</strong></div></section>';
   return '<section class="student-card student-resume"><span class="student-thumb is-lg" style="background-image:url('+photo(c)+')"></span><div class="student-resume-copy"><span class="student-label">'+(next?(done?'Үргэлжлүүлэх':'Эхлэх'):'Бүх хичээлээ үзсэн')+'</span><strong>'+esc((next||all[all.length-1]).title)+'</strong><small>'+esc(((next||all[0]).section||'')+' · '+kind(next||all[0]))+'</small>'+meter(percent)+'<small>'+done+' / '+all.length+' хичээл үзсэн</small></div><button class="student-button student-primary" data-lesson="'+esc((next||all[0]).id)+'">'+icon((next||all[0]).type==='video'?'play':'file')+(next?'Үзэх':'Дахин үзэх')+'</button></section>';
  }
+ // The steps of a course, as text; the wide card and the phone page (student-phone.js) both draw them.
+ const STEPS={theory:'Онол',safety:'Аюулгүй ажиллагааны шалгалт',practice:'Машин дээрх дадлага',final:'Төгсөлтийн шалгалт'};
+ const journeyOf=c=>M.journey({day:today(),visits:c.visits?{used:c.used,total:c.visits}:null,sessions:schedule().filter(s=>s.courseId===c.id),safety:examScore(c,'safety'),final:examScore(c,'final'),hours:practiceDone(c),required:c.practice||0,pass:C.PASS_SCORE});
+ const stepCopy=(c,s)=>s.id==='theory'?(c.visits?s.count+' / '+s.total+' оролт':s.total?s.count+' / '+s.total+' хичээл явагдсан':'Хуваарь хараахан гараагүй'):s.id==='practice'?(s.total?s.count+' / '+s.total+' цаг':s.count?s.count+' цаг':'Багштай хамт бодит машин дээр'):s.score===null?C.PASS_SCORE+' оноо ба түүнээс дээш тэнцэнэ':s.score+' оноо · '+(s.done?'Тэнцсэн':'Тэнцээгүй — дахин шалгуулна');
  // Course path: theory -> safety test -> practice on the machine -> final exam -> certificate.
  function journeyCard(c,wide){
-  const d=courseDay(c),j=M.journey({day:today(),visits:c.visits?{used:c.used,total:c.visits}:null,sessions:schedule().filter(s=>s.courseId===c.id),safety:examScore(c,'safety'),final:examScore(c,'final'),hours:practiceDone(c),required:c.practice||0,pass:C.PASS_SCORE});
-  const TITLE={theory:'Онол',safety:'Аюулгүй ажиллагааны шалгалт',practice:'Машин дээрх дадлага',final:'Төгсөлтийн шалгалт'};
-  const copy=s=>s.id==='theory'?(c.visits?s.count+' / '+s.total+' оролт':s.total?s.count+' / '+s.total+' хичээл явагдсан':'Хуваарь хараахан гараагүй'):s.id==='practice'?(s.total?s.count+' / '+s.total+' цаг':s.count?s.count+' цаг':'Багштай хамт бодит машин дээр'):s.score===null?C.PASS_SCORE+' оноо ба түүнээс дээш тэнцэнэ':s.score+' оноо · '+(s.done?'Тэнцсэн':'Тэнцээгүй — дахин шалгуулна');
-  const steps=j.steps.map(s=>'<li class="'+(s.done?'is-done':s.now?'is-now':'')+'"><span class="student-step">'+(s.done?icon('check'):'')+'</span><span><strong>'+TITLE[s.id]+(s.now&&(!d||d.visits||d.day>0)?' <em>Одоо</em>':'')+'</strong><small>'+esc(copy(s))+'</small></span></li>').join('')
+  const d=courseDay(c),j=journeyOf(c);
+  const steps=j.steps.map(s=>'<li class="'+(s.done?'is-done':s.now?'is-now':'')+'"><span class="student-step">'+(s.done?icon('check'):'')+'</span><span><strong>'+STEPS[s.id]+(s.now&&(!d||d.visits||d.day>0)?' <em>Одоо</em>':'')+'</strong><small>'+esc(stepCopy(c,s))+'</small></span></li>').join('')
    +'<li class="'+(certEligible(c)?'is-now':'')+'"><span class="student-step">'+icon('cap')+'</span><span><strong>Сертификат</strong><small>'+(certEligible(c)?'Төгсөлтийн шалгалтад тэнцсэн':'Төгсөлтийн шалгалтад тэнцсэний дараа')+'</small>'+(certEligible(c)?'<button class="student-text-link" data-nav="certificates">Сертификат'+icon('chevron')+'</button>':'')+'</span></li>';
   return '<section class="student-card student-journey'+(wide?' is-wide':'')+'"><header class="student-card-head"><h2>Сургалтын явц</h2><span>'+esc(dayLabel(d))+'</span></header>'+(d?meter(Math.round(d.day/d.total*100),'Сургалтын хугацааны явц'):'')+'<ol>'+steps+'</ol></section>';
  }
@@ -213,17 +215,21 @@
   return graduated().map(c=>'<section class="student-card student-cert"><header class="student-card-head"><h2>'+esc(c.name)+'</h2><span class="student-tag is-ok">Төгсөлтийн шалгалт '+examScore(c,'final')+' оноо</span></header><p class="student-quiet">Сертификатын хураамж <b>'+money(C.priceOf(c.name))+'</b>. '+(certificateOf(c)?'Захиалгын төлөв: <b>'+esc(C.LABEL[certificateOf(c).status]||'Захиалсан')+'</b>.':'Сургалтын төлбөрөө бүрэн төлсний дараа менежертээ хандаж захиална.')+'</p>'+(Math.max(0,enrollment(c).total-enrollment(c).paid)>0?'<p class="student-warn">Сургалтын төлбөрийн үлдэгдэл '+money(enrollment(c).total-enrollment(c).paid)+'.</p>':'')+managerLine()+'</section>').join('');
  }
  function certBanner(){const done=graduated();if(!done.length)return '';return '<section class="student-cert-banner"><span class="student-tile">'+icon('cap')+'</span><div><strong>Баяр хүргэе! Төгсөлтийн шалгалтад тэнцлээ.</strong><small>'+esc(done.map(c=>c.name).join(', '))+'</small></div><button class="student-button student-primary" data-nav="certificates">Сертификат</button></section>';}
+ // Phone width: the same data in the apps' look.
+ let phonePages=null;const phone=()=>window.RISE_APP?.on()&&window.RISE_STUDENT_PHONE?phonePages??=RISE_STUDENT_PHONE({me:()=>me,courses:()=>courses,course:shownCourse,view:()=>view,filter:()=>filter,nav,navigate,lessons,records,attendance,schedule,finance,graduated,practiceDone,enrollment,payments:paymentRows,notices:()=>data.notices,leaves:()=>data.leaves,unread:unreadCount,today,daysUntil,relative,dueWhen,monthDay,longDate,shortDate,dateRange,courseDay,dayLabel,courseName,journey:c=>journeyOf(c).steps.map(s=>({...s,title:STEPS[s.id],copy:stepCopy(c,s)})),openNotices:()=>notices(),openLeave:()=>courses.length&&leave(),openPayment:()=>payment()}):null;
+ const shownCourse=()=>chosen?courses.find(c=>c.id===chosen):courses.length===1?courses[0]:null;
  const views={home,courses:courseView,payments:paymentsView,profile:profileView,certificates:certificateView};
  function render(){
-  if(view==='certificates'&&!graduated().length)view='home';
-  const items=nav(),course=view==='courses'?(chosen?courses.find(c=>c.id===chosen):courses.length===1?courses[0]:null):null;
+  const P=phone();
+  if(view==='certificates'&&!graduated().length||view==='schedule'&&!P)view='home';
+  const items=nav(),course=view==='courses'?shownCourse():null;
   if(view==='courses'&&chosen&&!course)chosen=null;
   $('.student-nav').innerHTML=items.map(([id,label,n])=>'<button data-nav="'+id+'"'+(id===view?' aria-current="page"':'')+'>'+icon(n)+'<span>'+label+'</span></button>').join('');
   backNode.hidden=!(course&&chosen&&courses.length>1);
   titleNode.textContent=course?course.name:view==='home'?'Сайн уу, '+firstName()+'!':items.find(n=>n[0]===view)?.[3]||'Миний сургалт';
   const d=courseDay(courses[0]);
   subNode.textContent=course?course.group+(courseDay(course)?' · '+dayLabel(courseDay(course)):''):view==='home'?longDate(today())+(d&&d.visits?' · '+dayLabel(d):d&&d.day>0?' · Сургалтын '+d.day+'-р өдөр':''):'';subNode.hidden=!subNode.textContent;
-  page.className='is-'+view;page.innerHTML=views[view]();$('#student-notices').classList.toggle('has-new',unread());
+  page.className='is-'+view;page.innerHTML=(P?.[view]||views[view])();P?.bars();$('#student-notices').classList.toggle('has-new',unread());
   const search=$('#student-search');if(search)search.oninput=()=>{query=search.value;$('#student-course-results').innerHTML=courseResults();};
  }
  async function completeLesson(id){
@@ -264,11 +270,12 @@
  // Class announcements and leave decisions. The newest one seen is remembered on this device for the dot on the bell.
  const SEEN='rise-student-seen-v1',newest=()=>[data.notices[0]?.createdAt,...data.leaves.map(r=>r.status!=='pending'&&r.decidedAt||'')].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1)||'';
  function unread(){let seen='';try{seen=localStorage.getItem(SEEN+':'+me.id)||'';}catch{}return !!newest()&&(!seen||Date.parse(newest())>Date.parse(seen));}
+ const unreadCount=()=>{let seen='';try{seen=localStorage.getItem(SEEN+':'+me.id)||'';}catch{}const at=seen?Date.parse(seen):0;return [...data.notices.map(n=>n.createdAt),...data.leaves.filter(r=>r.status!=='pending').map(r=>r.decidedAt||'')].filter(t=>Date.parse(t)>at).length;};
  function notices(){
   const leaves=data.leaves.filter(r=>r.status!=='pending').map(r=>({at:r.decidedAt||r.createdAt,html:'<div class="student-row is-top"><span><strong>Чөлөөний хүсэлт</strong><small>'+esc(dateRange(r.start,r.end))+'</small><small>'+esc(r.note||r.reason)+'</small></span><span class="student-tag'+(r.status==='approved'?' is-ok':' is-danger')+'">'+(r.status==='approved'?'Зөвшөөрсөн':'Татгалзсан')+'</span></div>'}));
   const rows=[...leaves,...data.notices.map(n=>({at:n.createdAt,html:noticeRow(n)}))].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   if(!open('Мэдэгдэл',rows.length?'<div class="student-list">'+rows.map(r=>r.html).join('')+'</div>':empty('bell','Шинэ мэдэгдэл алга','Ангийн зар, чөлөөний шийдвэр энд харагдана.')))return;
-  try{localStorage.setItem(SEEN+':'+me.id,newest());}catch{}$('#student-notices').classList.remove('has-new');
+  try{localStorage.setItem(SEEN+':'+me.id,newest());}catch{}$('#student-notices').classList.remove('has-new');phone()?.bars();
  }
  async function leavePage(){['rise-demo-name','rise-demo-level','rise-demo-new-login'].forEach(k=>sessionStorage.removeItem(k));try{await window.RISE?.signOut();}catch{}location.href='staff#student';}
  const store=()=>window.RISE_CLASSES.student;
@@ -297,6 +304,7 @@
  $('#student-logout').innerHTML=icon('logout');$('#student-logout').onclick=e=>{e.preventDefault();leavePage();};
  // Coming back to the page after a minute shows what the teacher or manager changed meanwhile.
  addEventListener('focus',()=>{if(data&&!dialog.open&&Date.now()-loadedAt>60000)refresh().catch(()=>{});});
+ addEventListener('rise-app-change',()=>{if(data)render();});
  // Large monitors: same rule as the staff pages (manager-responsive.js) — grow the 1920×1080 layout
  // proportionally; on ultrawide screens the extra width opens a third home column instead of empty margins.
  function fitScreen(){const w=innerWidth,h=innerHeight,s=w>1920&&h>1080?Math.min(2,w/1920,h/1080):1,root=document.documentElement;root.style.setProperty('--student-scale',String(s));const wide=w/s>=2200;if(root.classList.contains('is-ultrawide')!==wide){root.classList.toggle('is-ultrawide',wide);if(data&&view==='home')render();}}addEventListener('resize',()=>requestAnimationFrame(fitScreen),{passive:true});

@@ -31,18 +31,21 @@
   // The picture of a course in a list row; a course without a photo gets an icon tile.
   const PHOTOS = [[/экскаватор|^хмм/i, 'excavator'], [/дамп/i, 'dump'], [/ковш/i, 'loader'], [/гагнуур/i, 'welder'], [/маникюр/i, 'manicure'], [/сормуус|гоо сайхан/i, 'lash'], [/нягтлан|нярав/i, 'accounting'], [/хүний нөөц|архив/i, 'office'], [/хабэа/i, 'safety']];
   const TILES = [[/үсчин/i, 'scissors'], [/сантехник/i, 'wrench'], [/цахилгаан/i, 'lightning']];
+  // Staff lists are long and the same photo would repeat on every line, so they show one icon per course.
+  const MARKS = [[/экскаватор|^хмм/i, 'shovel'], [/дамп/i, 'truck'], [/ковш|ачигч/i, 'tractor'], [/кран/i, 'crane-tower'], [/гагнуур/i, 'fire'], [/маникюр|хумс/i, 'hand'], [/сормуус|гоо сайхан/i, 'eye'], [/нягтлан|нярав/i, 'calculator'], [/хүний нөөц|архив/i, 'briefcase'], [/хабэа/i, 'hard-hat'], ...TILES];
   const tile = name => `<span class="app-thumb app-tile">${icon(name, true, 20)}</span>`;
   const photo = name => `<span class="app-thumb" style="background-image:url(assets/app/course-${name}.webp)"></span>`;
   function thumb(course) {
-    const c = String(course || ''), p = PHOTOS.find(x => x[0].test(c)); if (p) return photo(p[1]);
-    return tile((TILES.find(x => x[0].test(c)) || [0, 'graduation-cap'])[1]);
+    const c = String(course || ''), p = student && PHOTOS.find(x => x[0].test(c)); if (p) return photo(p[1]);
+    return tile(((student ? TILES : MARKS).find(x => x[0].test(c)) || [0, 'graduation-cap'])[1]);
   }
 
   // A chip or a row with `attrs` is a button (the page wires the attribute); without it, plain text.
   // `value`, `title`, `sub` and `end` may be ready HTML: callers escape what people typed.
   const chip = c => `<button type="button" class="app-chip${c.label ? '' : ' is-round'}" ${c.attrs || ''}${c.label ? '' : ` aria-label="${esc(c.name || 'Бусад')}"`}>${c.icon ? icon(c.icon, true, 18) : c.label ? '' : icon('dots-three', false, 22)}${c.label ? `<span>${esc(c.label)}</span>` : ''}</button>`;
   const hero = ({ title = '', value = '', left = '', right = '', chips = [], cls = '' }) => `<section class="app-hero ${cls}" aria-label="${esc(title || right)}"><div class="app-hero-main">${title ? `<h2>${esc(title)}</h2>` : '<img src="assets/rise-logo.png" alt="THE RISE">'}<strong class="${String(value).replace(/<[^>]*>/g, '').length > 10 ? 'is-long' : ''}">${value}</strong></div>${left || right ? `<div class="app-hero-sub"><span>${left}</span><span>${right}</span></div>` : ''}${chips.length ? `<div class="app-chips">${chips.map(chip).join('')}</div>` : ''}</section>`;
-  const row = ({ lead = '', title, sub = '', end = '', attrs = '', tint = '' }) => `<${attrs ? 'button type="button"' : 'div'} class="app-row${tint ? ' is-' + tint : ''}" ${attrs}>${lead}<span class="app-row-copy"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span>${end ? `<span class="app-row-end">${end}</span>` : ''}</${attrs ? 'button' : 'div'}>`;
+  const brief = s => student ? s : s.replace(/ оператор(?=$| ·|, | \+)/g, '');
+  const row = ({ lead = '', title, sub = '', end = '', attrs = '', tint = '' }) => `<${attrs ? 'button type="button"' : 'div'} class="app-row${tint ? ' is-' + tint : ''}" ${attrs}>${lead}<span class="app-row-copy"><b>${title}</b>${sub ? `<span>${brief(sub)}</span>` : ''}</span>${end ? `<span class="app-row-end">${end}</span>` : ''}</${attrs ? 'button' : 'div'}>`;
   const card = (title, rows, more = '') => `<section class="app-card"><header><h2>${esc(title)}</h2>${more}</header>${rows.join('')}</section>`;
 
   // A bottom sheet with a list of choices: [{ icon, label, sub, on, run }].

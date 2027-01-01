@@ -5,7 +5,7 @@
   const D = window.DK; if (!D) return;
   const { on, esc, ic, money, tel } = D, root = document.documentElement, pages = [];
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const page = (sel, fn) => pages.push([sel, fn]);
+  const page = (sel, fn, phone) => pages.push([sel, fn, phone]); /* phone: 1 = arranged on a phone too, 2 = on a phone only */
   const make = (cls, html = '', tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
   const course = c => (window.RISE_COURSES?.short?.(c) || c || '').replace(/ оператор$/i, '');
   /* a row of buttons shown as one small menu: choosing an entry presses the button */
@@ -227,7 +227,7 @@
     const two = make('dk-two'); two.append(stage, side); el.append(bar, two, old); window.RISE_FACES?.(el);
     if (stage.classList.contains('go') && rows[0]?.revenue) { D.run(stage); setTimeout(() => stage.isConnected && D.burst($('.dk-pod.g1 .dk-pw', stage), 36), 700); } clearTimeout(el.dkT); el.dkT = setTimeout(() => { el.dkArmed = false; }, 1500);
     el.onclick = e => { const b = e.target.closest('[data-n]'), m = e.target.closest('[data-m]'); if (b) open(Number(b.dataset.n)); else if (m) window.RISE_ROLE_SHOW_GOAL?.(m.dataset.m); };
-  });
+  }, 1);
 
   /* the podium rises again each time the page is opened or another period is chosen */
   const arm = () => { const e = $('#hub-ranking'); if (e) e.dkArmed = true; };
@@ -311,8 +311,18 @@ if (side && !per) { const late = $(':scope>.goal-details>.goal-bonus', el); if (
       const y = D.ubDay().slice(0, 7).split('-').map(Number), nextM = `${y[1] === 12 ? y[0] + 1 : y[0]}-${String(y[1] === 12 ? 1 : y[1] + 1).padStart(2, '0')}`, soon = one ? window.RISE_STARS?.ladder(nextM) || [] : [];
       b.innerHTML = `<div class="dk-hl"><span class="dk-k">${t.next ? (one ? 'Урамшуулал хүртэл' : `${t.next.name} хүртэл`) : one ? 'Энэ сарын урамшуулал' : `${t.has.name} авлаа`}</span><b class="dk-nm" data-run="${t.next ? t.left : t.has.amount}">${money(t.next ? t.left : t.has.amount)}</b><span class="dk-sb">${t.next ? `Хүрвэл ${money(t.next.amount)} урамшуулал` : `${esc(who)} авлаа, баяр хүргэе!`}</span></div>${soon.length ? `<div class="dk-soon"><span class="dk-k">${Number(nextM.slice(5))} сараас сар бүр од авна</span>${D.ladder(0, soon)}</div>` : D.ladder(got)}`;
     }
-    $('.dk-two', el).before(b); window.RISE_FACES?.(b);
+    ($('.dk-two', el) || $('.goal-periods', el)).before(b); window.RISE_FACES?.(b);
   }
+
+  /* on a phone the goal page keeps its own order and gets the same block of stars on top */
+  page('#hub-goals-design', el => {
+    const b = $('.goal-bonus:not(.dk-hero)', el), per = $('.goal-periods', el), was = $$('.dk-hero', el), t = $('.goal-details>header h2', el); if (!per) return;
+    if (t && / дэлгэрэнгүй| — /.test(t.textContent)) t.textContent = t.textContent.split(' — ').filter(x => !/^[\d,]+₮$/.test(x)).join(', ').replace(' дэлгэрэнгүй', '').replace(/ орлогын$/, ' орлого').replace(/ ажлын$/, ' ажил').replace(/ сурагчийн$/, ' сурагч');
+    /* the sums of a whole school do not fit beside each other: the target steps back, what is missing stays */
+    if (!per.dataset.long && $$('small:not(.goal-period-date)', per).some(x => x.textContent.replace(/\D/g, '').length > 8)) per.dataset.long = 1;
+    if (b) { bonus(b, el); was.forEach(x => x.remove()); }
+    else if (level === 2 && !was.length && !window.RISE_GOAL_OWNER_CONTEXT?.()) { const by = D.monthBy(), L = (window.RISE_TEAM_ROSTER || []).filter(m => m.rank === 1).map(m => ({ ...m, got: by.get(m.id) || 0 })); if (L.length) bonus(make(''), el, L); }
+  }, 2);
 
   /* ───────── Мэдэгдэл */
   page('.notification-overlay', el => { if (!el.classList.contains('dk')) { el.classList.add('dk'); const c = $('.notification-center', el), x = $('.notification-center-close', el); x.innerHTML = ic('x', 20); $('.notification-center-header', c).append($('.notification-center-tabs', c), x); } });
@@ -363,6 +373,17 @@ if (side && !per) { const late = $(':scope>.goal-details>.goal-bonus', el); if (
       if (id && window.RISE_CHAT_WITH) { const b = make('dk-say', ic('chat-circle', 22), 'button'); b.type = 'button'; b.setAttribute('aria-label', $('strong', copy).textContent + ' руу зурвас бичих'); b.title = 'Зурвас бичих'; b.onclick = () => window.RISE_CHAT_WITH(id, b); wrap.append(b); }
     });
   });
+
+  /* on a phone the cards of the team keep their form; a manager's face gets the ring, and the name this month's sum */
+  page('#hub-team', el => {
+    let month = null; if (!window.RISE_TEAM_ROSTER?.length) return;
+    $$('.role-member-card:not(.dk-in,.director-branch-card)', el).forEach(c => {
+      c.classList.add('dk-in'); const id = $('[data-staff-face]', c)?.dataset.staffFace, man = id && (window.RISE_TEAM_ROSTER || []).find(m => m.id === id && m.rank === 1); if (!man) return;
+      c.classList.add('dk-man'); $$('.star-strip>span', c).forEach(x => x.classList.toggle('dk-0', $('b', x)?.textContent === '0'));
+      const got = (month ||= D.monthBy()).get(id) || 0, high = Math.max(0, ...month.values()), copy = $('.role-member-copy', c), box = make('', D.ringOf({ id, name: man.name, size: 58, crown: got > 0 && got === high }, got), 'span');
+      $('.demo-manager-avatar,[data-staff-face]', c).replaceWith(box.firstElementChild); $('strong', copy).after(make('dk-got', money(got), 'b')); window.RISE_FACES?.(c);
+    });
+  }, 2);
 
   /* ───────── Удирдлага */
   page('#hub-role-admin', el => {
@@ -505,11 +526,12 @@ if (side && !per) { const late = $(':scope>.goal-details>.goal-bonus', el); if (
   });
 
   /* ───────── run */
-  const run = () => { if (!on()) return; for (const [sel, fn] of pages) { const el = $(sel); if (el && el.getClientRects().length) try { fn(el); } catch (e) { console.error('desk page', sel, e); } } look?.takeRecords(); };
+  const run = () => { const wide = on(); if (!wide && !D.app()) return; for (const [sel, fn, phone] of pages) { if (wide ? phone === 2 : !phone) continue; const el = $(sel); if (el && el.getClientRects().length) try { fn(el); } catch (e) { console.error('desk page', sel, e); } } look?.takeRecords(); };
   let look = null;
   document.addEventListener('DOMContentLoaded', () => {
     const host = $('.browser-stage') || $('.teacher-main') || on() && $('.desk-work #view'); if (!host) return;
-    look = new MutationObserver(run); look.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); run();
+    /* a phone shows the opened page a moment after the change, so look once more before it is painted */
+    look = new MutationObserver(() => { run(); if (!on()) requestAnimationFrame(run); }); look.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); run();
     /* every window gets the same form look; the chat's own windows and the question window have theirs */
     const plain = d => d.matches('dialog') && !d.matches('.dk-ask,.side-chat-dialog,.chat-manage-dialog,.dk-form') && d.classList.add('dk-form');
     $$('dialog').forEach(plain); new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && plain(n)))).observe(document.body, { childList: true });

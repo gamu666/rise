@@ -1,8 +1,9 @@
 /* The home page of the desk look (owner, 2026-12-30). One violet block says what to do first; beside it this month's income
    against the target, then short lists. It shows what the other pages already hold and opens those pages. The wide page's own
-   home (.ai-home) stays in the document for phones and narrow windows. Shared helpers for the desk pages are in window.DK. */
+   home (.ai-home) stays in the document for narrow windows. A phone shows the same blocks one under another (app-dk.css), in the
+   place app-home.js keeps for them. Shared helpers for the desk pages are in window.DK. */
 (() => {
-  const root = document.documentElement, on = () => root.classList.contains('desk');
+  const root = document.documentElement, on = () => root.classList.contains('desk'), app = () => root.classList.contains('app'), any = () => on() || app();
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = (n, s = 22) => window.DK_ICON?.(n, s) || '';
   const money = n => Math.round(Number(n) || 0).toLocaleString('en-US') + '₮';
@@ -42,14 +43,14 @@
     box.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true"><path class="a" d="${d}L${e[0]} ${Y(0)}L${X(1)} ${Y(0)}Z"/>${far ? '' : `<path class="g" d="M${l} ${gy}H${W - r}"/><text x="${l}" y="${gy - 10}">Зорилго ${money(goal)}</text>`}<path class="l" d="${d}"/><circle cx="${e[0]}" cy="${e[1]}" r="9"/>${[1, 10, 20, 30].map(q => `<text x="${X(q)}" y="${H - 13}" text-anchor="${q === 1 ? 'start' : 'middle'}">${q}</text>`).join('')}</svg>`;
     box.dataset.x = e[0]; return { x: e[0], y: e[1], W, H };
   }
-  window.DK = { on, esc, ic, money, ubDay, hm, away, dayName, md, tel, callBtn, row, hd, none, ask, say, plot };
+  window.DK = { on, app, any, esc, ic, money, ubDay, hm, away, dayName, md, tel, callBtn, row, hd, none, ask, say, plot };
 
   document.addEventListener('DOMContentLoaded', () => {
     const old = document.querySelector('.ai-home'); if (!old) return;
     const teacher = root.dataset.dkRole === 'teacher', level = Number(sessionStorage.getItem('rise-demo-level')) || 0, director = level >= 3;
     const el = document.createElement('section'); el.id = 'dk-home'; el.className = 'dk'; el.setAttribute('aria-label', 'Нүүр');
     el.innerHTML = `<form class="dk-top"><label class="dk-ai"><span class="dk-face" aria-hidden="true"><i></i><i></i></span><input type="text" maxlength="100" autocomplete="off" placeholder="Хийх ажлаа бичээрэй" aria-label="Хийх ажлаа бичээрэй"><button type="submit" aria-label="Ажил болгож нэмэх">${ic('arrow-up', 20)}</button></label><span class="dk-acts"></span></form><div class="dk-two"><div class="dk-lft"><section class="dk-now"></section><section class="dk-card dk-next"></section></div><div class="dk-col"><section class="dk-card dk-cheer" hidden></section><section class="dk-card dk-mon"></section><div class="dk-card dk-job"><section></section><section></section></div></div></div>`;
-    const place = () => { const home = document.querySelector('.ai-home'); if (home && el.previousElementSibling !== home) home.after(el); return !!home; };
+    const place = () => { const phone = app() && window.RISE_APP_HOME?.el; if (phone) { if (el.parentElement !== phone) phone.append(el); return true; } const home = document.querySelector('.ai-home'); if (home && el.previousElementSibling !== home) home.after(el); return !!home; };
     const $ = s => el.querySelector(s), hub = k => document.querySelector(`.figma-menu [data-hub=${k}],.figma-menu #${k},.teacher-nav [data-view=${k}],.teacher-nav #${k}`)?.click();
     const C = () => window.RISE_CRM_DESK, P = () => window.RISE_PLAN, T = () => window.RISE_TEACHER;
     const card = re => [...document.querySelectorAll('.home-quick-actions .home-registration-card')].find(b => re.test(b.querySelector('strong')?.textContent || ''));
@@ -85,7 +86,7 @@
     let inc = null;
     function monthHtml() {
       inc = income(); const far = inc.sum / inc.goal < .5, left = inc.goal - inc.sum;
-      return `<div class="dk-r"><span>${level === 4 ? 'Энэ сарын орлого, бүх салбар' : level === 3 || inc.branch ? 'Энэ сарын орлого, салбар' : 'Энэ сарын орлого'}</span><span>${left > 0 ? money(left) + ' дутуу' : 'Зорилго биелсэн'}</span></div><button type="button" class="dk-n1" data-go="goal" aria-label="Зорилго нээх">${money(inc.sum)}</button>${far ? `<div class="dk-far"><div class="dk-pb"><i style="width:${Math.min(100, inc.sum / inc.goal * 100)}%"></i></div><p>Зорилго ${money(inc.goal)}</p></div>` : ''}<div class="dk-pl"></div>`;
+      return `<div class="dk-r"><span>${level === 4 ? (app() ? 'Сарын нийт орлого' : 'Энэ сарын орлого, бүх салбар') : level === 3 || inc.branch ? (app() ? 'Салбарын орлого' : 'Энэ сарын орлого, салбар') : 'Энэ сарын орлого'}</span><span>${left > 0 ? money(left) + ' дутуу' : 'Зорилго биелсэн'}</span></div><button type="button" class="dk-n1" data-go="goal" aria-label="Зорилго нээх">${money(inc.sum)}</button>${far ? `<div class="dk-far"><div class="dk-pb"><i style="width:${Math.min(100, inc.sum / inc.goal * 100)}%"></i></div><p>Зорилго ${money(inc.goal)}</p></div>` : ''}<div class="dk-pl"></div>`;
     }
     function chart() {
       const box = $('.dk-pl'), tip = $('.dk-tip'); if (!box || !inc) return; const at = plot(box, inc.days, inc.goal); if (!tip) return;
@@ -175,7 +176,7 @@
 
     let shown = '';
     function draw() {
-      if (!on() || !place()) return;
+      if (!any() || !place()) return;
       requests();
       if (teacher) { if (T()) teach(); return; }
       const [a, b] = el.querySelectorAll('.dk-job>section'), calls = C()?.calls() || null, sets = [];
@@ -207,7 +208,8 @@
     $('form').addEventListener('submit', e => { e.preventDefault(); const i = $('form input'), t = i.value.trim(); if (t && window.RISE_PLAN_NEW?.(t)) i.value = ''; else i.focus(); });
     let queued = 0; const later = () => { if (!queued) queued = setTimeout(() => { queued = 0; draw(); }, 60); };
     ['rise-data-change', 'rise-calls-change', 'rise-planner-change', 'rise-teacher-render', 'rise-leave-change', 'rise-desk-change', 'rise-goal-rendered', 'rise-cheer', 'rise-stars'].forEach(n => addEventListener(n, later));
-    addEventListener('rise-desk-page', e => { if (e.detail === 'home') { later(); loadAtt(); } });
+    addEventListener('rise-desk-page', e => { if (e.detail === 'home') { later(); loadAtt(); } }); addEventListener('rise-app-change', () => { shown = ''; later(); });
+    window.RISE_DK_HOME = { el, draw, load: loadAtt };
     addEventListener('resize', () => requestAnimationFrame(chart)); document.fonts?.ready.then(later);
     draw(); setTimeout(() => { draw(); loadAtt(); }, 600); setInterval(later, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { later(); loadAtt(); } });

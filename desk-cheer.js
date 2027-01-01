@@ -37,7 +37,7 @@
     return { list: l, place: i + 1, me: l[i], up: l.slice(0, i).reverse().find(r => r.revenue > l[i].revenue), down: l[i + 1] };
   };
   async function loadRank(force) {
-    if (!on() || !window.RISE?.sb || root.dataset.dkRole === 'teacher' || !level || level > 2 || !force && Date.now() - rankAt < 60000) return; rankAt = Date.now();
+    if (!D.any() || !window.RISE?.sb || root.dataset.dkRole === 'teacher' || !level || level > 2 || !force && Date.now() - rankAt < 60000) return; rankAt = Date.now();
     try { const { data } = await RISE.sb.rpc('team_ranking', { p_from: now() + '-01', p_to: ubDay() }); if (Array.isArray(data)) { rank = data.map(r => ({ ...r, revenue: Number(r.revenue) || 0 })); dispatchEvent(new Event('rise-cheer')); } } catch { /* offline: the place stays as it was */ }
   }
 
@@ -62,16 +62,18 @@
   document.addEventListener('DOMContentLoaded', () => {
     const old = $('.recent-income'); if (!old || root.dataset.dkRole === 'teacher') return;
     const card = document.createElement('section'); card.className = 'dk-inc'; card.setAttribute('aria-label', 'Сүүлийн орлого'); old.after(card);
+    /* on a phone the card stands on the home page, under one's own place */
+    const seat = () => { const home = D.app() && $('#dk-home .dk-col'); if (home) { if (card.parentElement !== home) home.insertBefore(card, $('.dk-mon', home)); } else if (card.previousElementSibling !== old) old.after(card); };
     const rows = () => window.RISE_RECENT_INCOME?.() || [], owner = id => team().find(m => (m.students || []).some(s => s.id === id));
     const KEY = () => 'rise-income-seen:' + meId(); let shown = '', timer = 0;
     const when = at => { const d = ubDay(new Date(at)); return d === ubDay() ? hm(at) : D.dayName(d).toLowerCase(); };
     function draw() {
-      if (!on()) return; const L = rows(), last = L[0], today = ubDay();
+      if (!D.any()) return; seat(); const L = rows(), last = L[0], today = ubDay();
       const days = Array.from({ length: 14 }, (_, i) => ubDay(new Date(Date.now() - (13 - i) * 864e5))), sum = Object.fromEntries(days.map(d => [d, 0])); L.forEach(r => { const d = ubDay(new Date(r.recordedAt)); if (d in sum) sum[d] += Number(r.amount); });
       const top = Math.max(1, ...Object.values(sum)), who = last && owner(last.studentId), self = last && !who, name = who?.name || sessionStorage.getItem('rise-demo-name') || '';
       const html = `<div class="dk-r"><h2>Сүүлийн орлого</h2><span>${sum[today] ? 'Өнөөдөр ' + money(sum[today]) : 'Бүгд'}</span></div>${last ? `<div class="dk-iw">${D.ring({ id: who?.id, name, self, size: 60 })}<span><b data-run="${Number(last.amount)}" data-sign="+">+${money(last.amount)}</b><em>${esc(level > 1 ? name : last.name)}, ${esc(when(last.recordedAt))}</em></span></div>` : '<p class="dk-mu">Энд орлого орох бүр харагдана.</p>'}<div class="dk-spark">${days.map(d => `<i class="${d === today ? 'on' : ''}" style="height:${sum[d] ? Math.max(12, sum[d] / top * 100) : 7}%" title="${esc(D.dayName(d))}, ${money(sum[d])}"></i>`).join('')}</div><button type="button" class="dk-iall" aria-label="Сүүлийн бүх орлого"></button>`;
       if (html !== shown) { shown = html; card.innerHTML = html; window.RISE_FACES?.(card); }
-      if (last && meId()) {
+      if (last && meId() && card.getClientRects().length) {
         let seen = ''; try { seen = localStorage.getItem(KEY()) || ''; } catch { /* private window */ }
         const at = new Date(last.recordedAt).toISOString(); if (seen !== at) { try { localStorage.setItem(KEY(), at); } catch { /* same */ } if (seen && at > seen && Date.now() - Date.parse(at) < 3 * 864e5) cheer(Date.now() - Date.parse(at) < 12e4); }
       }
@@ -83,7 +85,7 @@
     }
     card.addEventListener('click', e => { if (e.target.closest('.dk-iall')) $('.recent-income-all', old)?.click(); });
     let q = 0; const later = () => { if (!q) q = setTimeout(() => { q = 0; if (!card.classList.contains('dk-new')) draw(); }, 80); };
-    ['rise-data-change', 'rise-desk-change', 'rise-calls-change'].forEach(n => addEventListener(n, later)); later(); setInterval(later, 60000);
+    ['rise-data-change', 'rise-desk-change', 'rise-calls-change', 'rise-app-change', 'rise-desk-page'].forEach(n => addEventListener(n, later)); later(); setInterval(later, 60000);
     addEventListener('rise-data-change', () => loadRank(true)); addEventListener('rise-calls-change', () => loadRank()); addEventListener('rise-desk-page', () => loadRank()); setTimeout(loadRank, 1200);
   });
 })();

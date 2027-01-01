@@ -138,6 +138,7 @@ function render() {
   renderNav(); if (shared) { if (S.chatOpen && S.conv) RiseSideChat.open(S.conv); } else VIEWS[S.route](); renderRail();
 }
 addEventListener('hashchange', route);
+addEventListener('rise-app-change', () => { if (S.route === 'accounts') VIEWS.accounts(); });
 
 // ───────────────────────── tasks
 const isDone = t => t.status === 'done';
@@ -501,8 +502,10 @@ VIEWS.stats = async () => {
 
 // ───────────────────────── accounts (general director)
 VIEWS.accounts = async () => {
-  $('#view').innerHTML = `<a class="back-link" href="general-director" aria-label="Самбар руу буцах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Самбар</a><div class="page-head"><div><h1>Данс</h1><p>Ажилтны нэвтрэх эрх, албан тушаал, нууц үг.</p></div><button class="btn" id="new-acc">${svg('plus')} Данс нээх</button></div><div id="acc-body"><div class="card empty"><div class="spinner" style="margin:auto"></div></div></div>`;
-  $('#new-acc').onclick = () => accountForm();
+  const A = window.RISE_APP?.on() ? window.RISE_APP : null; // phone: the apps' look (app-look.js)
+  if (A) $('#view').innerHTML = `<header class="phone-top"><button type="button" class="phone-round" data-board aria-label="Буцах">${A.icon('caret-left')}</button><h1>Данс</h1><button type="button" class="phone-plus" id="new-acc" aria-label="Данс нээх">${A.icon('plus')}</button></header><div id="acc-body"><p class="app-quiet">Ачаалж байна…</p></div>`;
+  else $('#view').innerHTML = `<a class="back-link" href="general-director" aria-label="Самбар руу буцах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Самбар</a><div class="page-head"><div><h1>Данс</h1><p>Ажилтны нэвтрэх эрх, албан тушаал, нууц үг.</p></div><button class="btn" id="new-acc">${svg('plus')} Данс нээх</button></div><div id="acc-body"><div class="card empty"><div class="spinner" style="margin:auto"></div></div></div>`;
+  $('#new-acc').onclick = () => accountForm(); if (A) $('[data-board]').onclick = () => { location.href = 'general-director'; };
   const { data, error } = await sb.rpc('admin_accounts');
   const body = $('#acc-body'); if (!body || S.route !== 'accounts') return;
   if (error) { body.innerHTML = `<div class="card empty"><strong>Ачаалсангүй</strong>${esc(errText(error))}</div>`; return; }
@@ -512,7 +515,11 @@ VIEWS.accounts = async () => {
   const state = a => a.left_at ? `<span class="chip" title="${esc(fmtDay(dayOf(a.left_at)))}">Ажлаас чөлөөлөгдсөн</span>` : !a.active ? '<span class="chip bad">Хаалттай</span>'
     : a.must_change_password ? '<span class="chip warn">Анхны нууц үгтэй</span>' : '<span class="chip ok">Идэвхтэй</span>';
   const rows = S.showClosedAccounts ? data : data.filter(a => a.active);
-  body.innerHTML = `<div class="card list-card"><div class="scroll-x"><table class="table t-accounts"><thead><tr><th>Нэр</th><th>Албан тушаал</th><th>Төлөв</th><th>2 алхам</th><th class="num">Сүүлд нэвтэрсэн</th></tr></thead><tbody>
+  if (A) {
+    const live = data.filter(a => a.active), first = live.filter(a => a.must_change_password).length, stateOf = a => a.left_at ? '<small>Чөлөөлөгдсөн</small>' : !a.active ? '<small class="app-warn">Хаалттай</small>' : a.must_change_password ? '<small class="app-warn">Анхны нууц үг</small>' : a.level > 1 && !a.two_step ? '<small class="app-warn">2 алхамгүй</small>' : `<small>${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</small>`;
+    const row = a => A.row({ lead: av(a, 'm'), title: esc(a.display_name), sub: esc([ROLE_LABEL[a.role], a.branch_id ? branchName(a.branch_id) : ''].filter(Boolean).join(' · ')), end: stateOf(a), attrs: `data-acc="${a.id}"` });
+    body.innerHTML = A.hero({ title: 'Идэвхтэй данс', value: String(live.length), left: first ? `${first} анхны нууц үгтэй` : 'Бүгд нууц үгээ сольсон', right: closed ? `${closed} хаалттай` : '' }) + A.card('Ажилтнууд', rows.map(row)) + (closed ? `<button type="button" class="btn alt" id="acc-closed">${S.showClosedAccounts ? 'Идэвхгүй дансуудыг нуух' : `Идэвхгүй ${closed} дансыг харуулах`}</button>` : '');
+  } else body.innerHTML = `<div class="card list-card"><div class="scroll-x"><table class="table t-accounts"><thead><tr><th>Нэр</th><th>Албан тушаал</th><th>Төлөв</th><th>2 алхам</th><th class="num">Сүүлд нэвтэрсэн</th></tr></thead><tbody>
     ${rows.map(a => `<tr class="click" data-acc="${a.id}"><td><span class="who">${av(a, 'm')}<span><strong>${esc(a.display_name)}</strong><small><span class="sr">Нэвтрэх нэр </span>${esc(a.login)}</small></span></span></td><td>${esc(ROLE_LABEL[a.role])}<br><span class="small muted">${esc(branchName(a.branch_id))}</span></td>
       <td>${state(a)}</td>
       <td>${a.level < 2 ? '<span class="small muted no-step">—</span>' : a.two_step ? '<span class="chip ok"><span class="on-phone">2 алхам </span>Тохируулсан</span>' : '<span class="chip warn"><span class="on-phone">2 алхам </span>Тохируулаагүй</span>'}</td><td class="num small muted">${a.last_sign_in_at ? esc(ago(a.last_sign_in_at)) : 'Нэвтрээгүй'}</td></tr>`).join('')}</tbody></table></div>

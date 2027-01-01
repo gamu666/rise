@@ -48,7 +48,10 @@
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/>',
     group: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 4.5a3 3 0 0 1 0 6M18 14a4 4 0 0 1 3 4v1"/>'
   };
-  const svg = (k, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICON[k]}</svg>`;
+  // 2026-12-30: on a computer the staff pages use the desk look (desk-look.css); its icons come from desk-icons.js
+  const desk = () => document.documentElement.classList.contains('desk');
+  const DESK = { back: 'caret-left', camera: 'camera', close: 'x', doc: 'file', dots: 'info', group: 'users-three-fill', channel: 'megaphone-fill', branch: 'buildings-fill', image: 'paperclip', media: 'image', mic: 'microphone', plane: 'arrow-up', plus: 'note-pencil', more: 'plus', reply: 'arrow-bend-up-left', search: 'magnifying-glass', smile: 'smiley', sticker: 'gif', trash: 'trash', wide: 'arrows-out-simple', narrow: 'arrows-in-simple', leave: 'sign-out', copy: 'copy' };
+  const svg = (k, cls = '') => desk() && window.DK_ICON && DESK[k] ? window.DK_ICON(DESK[k], 22, cls) : `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICON[k] || ICON[{ branch: 'channel', more: 'plus' }[k]] || ''}</svg>`;
   const notify = text => { if (!onWork && typeof toast === 'function') toast(text); };  // work.js shows its own
 
   // ───────────── panel
@@ -100,9 +103,10 @@
       img.onload = () => { el.querySelector('img')?.remove(); el.append(img); el.classList.add('pic'); }; img.src = src;
     });
   }
+  window.RISE_FACES = root => { if (S.people.size) faces(root); };
   const avatar = (c, small) => c.kind === 'direct'
     ? face(c.other_id, small ? ' s' : '')
-    : `<span class="side-chat-av ch${small ? ' s' : ''}" aria-hidden="true"${c.kind === 'group' && S.gphoto.get(c.id) ? ` data-gphoto="${esc(S.gphoto.get(c.id))}"` : ''}>${svg(c.kind === 'group' ? 'group' : 'channel')}</span>`;
+    : `<span class="side-chat-av ch${small ? ' s' : ''}" aria-hidden="true"${c.kind === 'group' && S.gphoto.get(c.id) ? ` data-gphoto="${esc(S.gphoto.get(c.id))}"` : ''} data-kind="${c.kind}">${svg(c.kind === 'branch' ? 'branch' : c.kind === 'group' ? 'group' : 'channel')}</span>`;
   // group photos (2026-12-18) live in «chat-files» under the group's folder; loaded like the people's photos
   function groupFaces(root) {
     root.querySelectorAll('[data-gphoto]').forEach(async el => {
@@ -247,7 +251,7 @@
     if (!m.reply_to) return '';
     const items = S.msgs.get(m.conversation_id) || [], parent = items.find(x => x.id === m.reply_to) || S.parents.get(m.reply_to);
     const whom = parent ? (parent.sender_id === S.me.id ? 'танд' : nameOf(parent.sender_id) + '-д') : '';
-    const who = mine ? `Та ${whom} хариулсан` : `${nameOf(m.sender_id)} ${whom} хариулсан`;
+    const who = desk() ? (parent ? nameOf(parent.sender_id) : '') : mine ? `Та ${whom} хариулсан` : `${nameOf(m.sender_id)} ${whom} хариулсан`;
     return `<button type="button" class="side-chat-quote" data-act="jump" data-to="${m.reply_to}"><small>${svg('reply')}${esc(who.replace(/\s+/g, ' '))}</small><span class="q">${esc(snippet(parent))}</span></button>`;
   }
   function msgHtml(m, prev, next) {
@@ -266,9 +270,9 @@
     const text = gif ? `<span class="side-chat-photo side-chat-gif ready"${gif.w && gif.h ? ` style="aspect-ratio:${Math.max(0.5, Math.min(2.4, gif.w / gif.h)).toFixed(3)}"` : ''}><img alt="GIF" loading="lazy" referrerpolicy="no-referrer" src="${esc(gif.url)}"></span>`
       : file && file.auto ? '' : `<p${!m.deleted_at && m.kind !== 'task' ? ` class="tx${onlyEmoji(m.body) ? ' big' : ''}"` : ''}>${body}</p>`;
     const can = canReact(m), canReply = m.id != null && !m.deleted_at, canUnsend = canReply && mine && m.kind === 'text';
-    const acts = can || canReply ? `<span class="side-chat-acts">${canUnsend ? `<button type="button" class="side-chat-act side-chat-unsend" data-act="unsend" aria-label="Бүгдэд устгах" title="Бүгдэд устгах">${svg('trash')}</button>` : ''}${canReply ? `<button type="button" class="side-chat-act" data-act="reply" aria-label="Хариулах" title="Хариулах">${svg('reply')}</button>` : ''}${can ? `<button type="button" class="side-chat-act side-chat-react-btn" data-act="react" aria-label="Reaction дарах" title="Reaction" aria-haspopup="true" aria-expanded="false">${svg('smile')}</button>` : ''}</span>` : '';
+    const acts = can || canReply ? `<span class="side-chat-acts">${canUnsend ? `<button type="button" class="side-chat-act side-chat-unsend" data-act="unsend" aria-label="Бүгдээс устгах" title="Бүгдээс устгах">${svg('trash')}</button>` : ''}${canReply ? `<button type="button" class="side-chat-act" data-act="reply" aria-label="Хариулах" title="Хариулах">${svg('reply')}</button>` : ''}${can ? `<button type="button" class="side-chat-act side-chat-react-btn" data-act="react" aria-label="Reaction дарах" title="Reaction" aria-haspopup="true" aria-expanded="false">${svg('smile')}</button>` : ''}</span>` : '';
     const cls = `side-chat-msg${mine ? ' mine' : ''}${m.kind === 'task' ? ' task' : ''}${group ? ' grouped' : ''}${first ? ' run-first' : ''}${last ? ' run-last' : ''}${!mine && mentionsMe(m.body) ? ' to-me' : ''}`;
-    return sep + `<div class="${cls}" data-id="${m.id}"${can ? ` data-mid="${m.id}"` : ''}>${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}</span>` : ''}${quoteHtml(m, mine)}<div class="side-chat-bubble" title="${clock(m.created_at)}">${group && last ? face(m.sender_id, ' s side-chat-face') : ''}${file ? fileHtml(file) : ''}${text}${acts}</div>${can ? reactsHtml(m) : ''}${last ? `<time>${clock(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</time>` : ''}</div>`;
+    return sep + `<div class="${cls}" data-id="${m.id}"${can ? ` data-mid="${m.id}"` : ''}>${showWho ? `<span class="who">${esc(nameOf(m.sender_id))}${desk() ? ` <time>${clock(m.created_at)}</time>` : ''}</span>` : ''}${quoteHtml(m, mine)}<div class="side-chat-bubble" title="${clock(m.created_at)}">${group && last ? face(m.sender_id, ' s side-chat-face') : ''}${file ? fileHtml(file) : ''}${text}${acts}</div>${can ? reactsHtml(m) : ''}${last ? `<time>${clock(m.created_at)}${m.edited_at ? ' · засварласан' : ''}</time>` : ''}</div>`;
   }
   // originals of replies that are older than the loaded messages
   async function loadParents(cid) {
@@ -314,7 +318,7 @@
     if (c.kind === 'group') who.insertAdjacentHTML('beforeend', `<button type="button" class="side-chat-icon side-chat-gphoto" data-act="gphoto" aria-label="Бүлгийн зураг солих" title="Бүлгийн зураг солих">${svg('camera')}</button>`);
     thread.classList.toggle('is-group', c.kind === 'group');
     panel.querySelector('.side-chat-members-btn').hidden = c.kind === 'direct';
-    panel.querySelector('.side-chat-more-btn').hidden = c.kind !== 'direct' && c.kind !== 'group';
+    panel.querySelector('.side-chat-more-btn').hidden = !desk() && c.kind !== 'direct' && c.kind !== 'group';
     faces(who); groupFaces(who); home.hidden = !wide; thread.hidden = false; blank.hidden = true; closeMedia();
     if (wide) drawList();
     input.value = drafts.get(cid) || ''; grow(); typed();
@@ -396,10 +400,10 @@
     let lastIdx = items.length - 1; while (lastIdx >= 0 && items[lastIdx].kind === 'system') lastIdx--;
     if (i !== lastIdx) return '';
     const who = [...reads].filter(([id, at]) => id !== m.sender_id && readIndex(items, at) >= i).map(([id]) => id);
-    const c = S.convs.find(x => x.id === cid), mine = m.sender_id === S.me.id;
-    if (!who.length) return mine && c?.kind === 'direct' ? '<div class="side-chat-seen mine"><span>Илгээсэн</span></div>' : '';
-    const names = who.map(nameOf).join(', ');
-    return `<div class="side-chat-seen${mine ? ' mine' : ''}" title="Харсан: ${esc(names)}" aria-label="Харсан: ${esc(names)}">${c?.kind === 'direct' && mine ? '<span>Харсан</span>' : ''}<span class="side-chat-heads">${who.slice(0, 8).map(id => face(id, ' xs')).join('')}</span>${who.length > 8 ? `<span>+${who.length - 8}</span>` : ''}</div>`;
+    const c = S.convs.find(x => x.id === cid), mine = m.sender_id === S.me.id, at = desk() ? `<span>${clock(m.created_at)}</span>` : '';
+    if (!who.length) return mine && c?.kind === 'direct' ? `<div class="side-chat-seen mine">${at}<span>Илгээсэн</span></div>` : '';
+    const names = who.map(nameOf).join(', '), max = desk() ? 5 : 8;
+    return `<div class="side-chat-seen${mine ? ' mine' : ''}" title="Харсан: ${esc(names)}" aria-label="Харсан: ${esc(names)}">${mine || c?.kind === 'direct' ? at : ''}${c?.kind === 'direct' && mine ? '<span>Харсан</span>' : ''}<span class="side-chat-heads">${who.slice(0, max).map(id => face(id, ' xs')).join('')}</span>${who.length > max ? `<span>+${who.length - max}</span>` : ''}</div>`;
   }
 
   // ───────────── people search (2026-12-18): typing a name in the list's search also shows colleagues one has not
@@ -447,18 +451,21 @@
   const WIDE_MIN = matchMedia(onWork ? '(min-width: 900px)' : '(min-width: 1200px)');
   // 2026-12-19: without a saved choice the wide chat opens by itself only on screens 1600 px and wider; on a laptop it
   // took ~45% of the width and squeezed the page in the middle. The arrows button still widens it on any screen ≥1200 px.
-  let wideWanted = onWork || (() => { try { const v = localStorage.getItem('rise-chat-wide'); return v === null ? innerWidth >= 1600 : v !== '0'; } catch { return innerWidth >= 1600; } })(), wide = false;
+  // 2026-12-30: in the desk look the enlarged chat lies over the page, so it is opened when wanted and never by itself.
+  let wideWanted = onWork && !desk() || !desk() && (() => { try { const v = localStorage.getItem('rise-chat-wide'); return v === null ? innerWidth >= 1600 : v !== '0'; } catch { return innerWidth >= 1600; } })(), wide = false;
   function setWide(want, save) {
-    wideWanted = want; if (save) { try { localStorage.setItem('rise-chat-wide', want ? '1' : '0'); } catch {} }
+    wideWanted = want; if (save && !desk()) { try { localStorage.setItem('rise-chat-wide', want ? '1' : '0'); } catch {} }
     wide = want && WIDE_MIN.matches;
     document.body.classList.toggle('side-chat-wide', wide); panel.classList.toggle('wide', wide);
     const b = panel.querySelector('[data-act=wide]');
-    b.hidden = onWork || !WIDE_MIN.matches; b.setAttribute('aria-pressed', String(wide));
+    b.hidden = onWork && !desk() || !WIDE_MIN.matches; b.setAttribute('aria-pressed', String(wide));
     b.setAttribute('aria-label', wide ? 'Чатыг жижигрүүлэх' : 'Чатыг томруулах'); b.title = wide ? 'Жижигрүүлэх' : 'Томруулах'; b.innerHTML = svg(wide ? 'narrow' : 'wide');
     home.hidden = !!S.open && !wide; blank.hidden = !wide || !!S.open;
     drawList();
   }
   WIDE_MIN.addEventListener?.('change', () => setWide(wideWanted));
+  window.RISE_CHAT_WIDE = want => { if (desk() && wide !== want) setWide(want); };
+  window.RISE_CHAT_WITH = (id, button) => chatWith(id, button);
 
   // ───────────── photos and files of a conversation (2026-12-18): the picture button in the conversation's header
   // lists everything sent there, newest first; a tap opens it like in the messages.
@@ -510,11 +517,12 @@
     S.cleared = new Map((data || []).map(r => [r.conversation_id, r.cleared_at]));
   }
   function openChatMenu() {
-    const cid = S.open, c = S.convs.find(x => x.id === cid); if (!c || (c.kind !== 'direct' && c.kind !== 'group')) return;
+    const cid = S.open, c = S.convs.find(x => x.id === cid); if (!c || (!desk() && c.kind !== 'direct' && c.kind !== 'group')) return;
     const owner = c.kind === 'group' && (S.gowner.get(cid) === S.me.id || S.me.role === 'general_director');
-    const opts = [['clear', 'trash', 'Чатыг устгах', c.kind === 'direct' ? 'Зөвхөн танд устна. Шинэ зурвас ирвэл чат дахин гарна.' : 'Хуучин зурвасууд зөвхөн танд устна. Бүлэгт үлдэнэ.']];
+    const opts = c.kind !== 'direct' && c.kind !== 'group' ? [] : [['clear', 'trash', 'Чатыг устгах', c.kind === 'direct' ? 'Зөвхөн танд устна. Шинэ зурвас ирвэл чат дахин гарна.' : 'Хуучин зурвасууд зөвхөн танд устна. Бүлэгт үлдэнэ.']];
     // the group's own things live here too, so its name keeps the whole head when the chat is narrow
-    const go = c.kind === 'group' ? [['members', 'group', 'Гишүүд', subtitle(c)], ['media', 'media', 'Зураг, файл', 'Энэ бүлэгт илгээсэн бүх зураг, файл.'], ['gphoto', 'camera', 'Бүлгийн зураг солих', 'Шинэ зураг бүх гишүүнд харагдана.']] : [];
+    const go = c.kind === 'group' ? [['members', 'group', 'Гишүүд', subtitle(c)], ['media', 'media', 'Зураг, файл', 'Энэ бүлэгт илгээсэн бүх зураг, файл.'], ['gphoto', 'camera', 'Бүлгийн зураг солих', 'Шинэ зураг бүх гишүүнд харагдана.']]
+      : desk() ? [...(c.kind === 'direct' ? [] : [['members', 'group', 'Гишүүд', 'Энд байгаа бүх ажилтан']]), ['media', 'media', 'Зураг, файл', 'Энд илгээсэн бүх зураг, файл']] : [];
     if (c.kind === 'group') opts.push(['leave', 'leave', 'Бүлгээс гарах', 'Бүлгийн зурвас танд ирэхээ болино. Бусад нь «гарлаа» гэж харна.']);
     if (owner) opts.push(['delete', 'trash', 'Бүлгийг бүгдэд устгах', 'Бүлэг болон бүх зурвас бүх гишүүнд устна. Буцаах боломжгүй.']);
     media.hidden = false;
@@ -577,8 +585,9 @@
     if (!m || m.deleted_at || m.sender_id !== S.me?.id) return true;
     if (!el.classList.contains('sure')) {
       el.classList.add('sure'); el.title = 'Дахин дарвал бүгдэд устгана'; el.setAttribute('aria-label', 'Дахин дарвал бүгдэд устгана');
+      if (el.closest('.side-chat-menu')) { el.querySelector('span').textContent = 'Дахин дарж устгана'; clearTimeout(el._t); return true; }
       note.textContent = 'Дахин дарвал зурвас бүх хүнд устгагдана.'; note.hidden = false;
-      clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('sure'); el.title = 'Бүгдэд устгах'; el.setAttribute('aria-label', 'Бүгдэд устгах'); note.hidden = true; }, 4000);
+      clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('sure'); el.title = 'Бүгдээс устгах'; el.setAttribute('aria-label', 'Бүгдээс устгах'); note.hidden = true; }, 4000);
       return true;
     }
     clearTimeout(el._t); note.hidden = true; closeReactPicker(true);
@@ -687,11 +696,17 @@
     const tray = document.createElement('div');
     tray.className = 'side-chat-react-picker'; tray.setAttribute('role', 'group'); tray.setAttribute('aria-label', 'Reaction сонгох');
     const mineRow = row.classList.contains('mine') && row.querySelector('[data-act=unsend]');
-    tray.innerHTML = (mineRow ? `<button type="button" class="more side-chat-unsend" data-act="unsend" aria-label="Бүгдэд устгах">${svg('trash')}</button>` : '') + `<button type="button" class="more" data-act="reply" aria-label="Хариулах">${svg('reply')}</button>` + QUICK.map(([e, label]) => `<button type="button" data-act="react-pick" data-emoji="${e}" aria-label="${label}" aria-pressed="${e === mineEmoji}"><span class="e">${e}</span></button>`).join('')
-      + (typeof RiseEmoji !== 'undefined' ? `<button type="button" class="more" data-act="react-more" aria-label="Өөр emoji сонгох">${svg('plus')}</button>` : '');
+    tray.innerHTML = (mineRow ? `<button type="button" class="more side-chat-unsend" data-act="unsend" aria-label="Бүгдээс устгах">${svg('trash')}</button>` : '') + `<button type="button" class="more" data-act="reply" aria-label="Хариулах">${svg('reply')}</button>` + QUICK.map(([e, label]) => `<button type="button" data-act="react-pick" data-emoji="${e}" aria-label="${label}" aria-pressed="${e === mineEmoji}"><span class="e">${e}</span></button>`).join('')
+      + (typeof RiseEmoji !== 'undefined' ? `<button type="button" class="more" data-act="react-more" aria-label="Өөр emoji сонгох">${svg('more')}</button>` : '');
+    if (desk()) {
+      const said = (S.msgs.get(S.open) || []).find(m => m.id === mid);
+      tray.insertAdjacentHTML('beforeend', `<div class="side-chat-menu"><button type="button" data-act="reply">${svg('reply')}Хариулах</button>${said?.body && !gifOf(said.body) ? `<button type="button" data-act="copy">${svg('copy')}Хуулах</button>` : ''}${mineRow ? `<button type="button" class="side-chat-unsend" data-act="unsend">${svg('trash')}<span>Бүгдээс устгах</span></button>` : ''}</div>`);
+      tray.querySelector('[data-act=copy]')?.addEventListener('click', e => { e.stopPropagation(); navigator.clipboard?.writeText(said.body).then(() => notify('Хуулсан'), () => {}); closeReactPicker(true); });
+    }
     row.querySelector('.side-chat-bubble').append(tray);
     // below the message when there is no room above it
-    if (row.getBoundingClientRect().top - msgsBox.getBoundingClientRect().top < 52) tray.classList.add('below');
+    if (row.getBoundingClientRect().top - msgsBox.getBoundingClientRect().top < (desk() ? 236 : 52)) tray.classList.add('below');
+    if (desk() && tray.classList.contains('below')) setTimeout(() => tray.querySelector('.side-chat-menu')?.scrollIntoView({ block: 'nearest' }), 0);
     row.classList.add('picking'); btn?.setAttribute('aria-expanded', 'true');
     reactPicker = tray; emojify(tray.querySelectorAll('.e'));
     tray.querySelector('button').focus({ preventScroll: true });

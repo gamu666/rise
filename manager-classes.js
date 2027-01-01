@@ -432,6 +432,8 @@
       <div class="crm-two"><label>Хураамж<input name="fee" type="number" required min="0" step="any" inputmode="numeric" value="${esc(Number(c?.fee ?? CERTIFICATE_FEE * Math.max(1, coursesOf(S.groups.find(x => x.id === m.group_id)).length)))}"></label><label>Төлсөн огноо<input name="day" type="date" required max="${today()}" value="${esc(c?.paid_on || today())}"></label></div>
       <label>Арга<select name="method">${options(METHODS, c?.method || 'transfer')}</select></label>${ERROR}<button type="submit" class="crm-secondary">${c ? 'Хадгалах' : 'Сертификат захиалах'}</button></form>`}</section>`;
   }
+  // what one class card shows on a computer (desk-pages.js)
+  window.RISE_CLASS_DESK = id => { const g = S.groups.find(x => x.id === id); if (!g) return null; const m = membersOf(id).filter(x => x.status === 'active'), s = seatsOf(g); return { when: whenText(g, true), length: lengthText(g), branch: branchName(g.branch_id), course: RISE_COURSES.short(g.course), teachers: teacherNames(g), count: m.length, taken: s?.taken ?? m.length, seats: s?.all || 0, due: m.reduce((n, x) => n + dueOf(x), 0) }; };
   // Opened from the student card (manager-student-cards.js).
   window.RISE_OPEN_MEMBER = async (group, student) => { show(); await load(); const g = S.groups.find(x => x.id === group); if (!g) return; S.open = g.id; render(); memberDialog(g, student); };
 

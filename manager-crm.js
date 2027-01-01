@@ -121,6 +121,25 @@
 
   async function newLead(name = '') { show(); await ready; if (S.me && !S.problem) openLead(null, { name }); }
   window.RISE_NEW_LEAD = newLead;
+  // what the home page of the desk look shows and does (desk-home.js)
+  window.RISE_CRM_DESK = {
+    calls: () => S.me && !S.problem ? callList().filter(x => x[0].kind !== 'stale').map(([c, l]) => ({ id: l.id, name: l.name, phone: l.phone, course: l.course, kind: c.kind, days: c.days, text: c.text })) : null,
+    lead: id => { const l = S.leads.find(x => x.id === id); if (l) { show(); showLead(l); } },
+    view: v => { S.view = v; S.page = 0; show(); },
+    approver: () => !!S.me && approver(), approvals: () => (S.approvals || []).filter(x => x.state === 'pending'),
+    decide: async (x, ok, why = null) => {
+      const { error } = await RISE.sb.rpc('approve_payment', { p_kind: x.kind, p_id: x.id, p_ok: ok, p_reason: why });
+      if (error) throw Error(problemText(error));
+      const lead = x.kind === 'lead' && S.leads.find(l => l.id === x.id); if (lead) { lead.pay_approval = ok ? 'approved' : 'rejected'; lead.pay_reject_reason = ok ? null : why; }
+      window.RISE_REFRESH_REAL?.(); await countApprovals();
+    },
+    row: id => {
+      const l = S.leads.find(x => x.id === id); if (!l) return null; const c = callOf(l), open = OPEN.includes(l.status);
+      return { name: l.name, phone: l.phone, course: l.course, status: STATUS[l.status] || '', st: l.status, wait: waitsPay(l), owner: l.owner_id ? short(nameOf(l.owner_id)) : 'Хариуцагчгүй', source: SOURCES[l.source] || l.source || '',
+        call: c ? c.kind === 'fresh' ? 'Залгаагүй' : c.kind === 'late' ? c.days + ' хоног өмнө' : c.kind === 'stale' ? c.days + ' хоног чимээгүй' : c.text : open && l.call_on ? window.DK.dayName(l.call_on) : l.status === 'enrolled' ? (waitsPay(l) ? 'Батлалт хүлээж буй' : owes(l) ? 'Үлдэгдэл ' + money(owes(l)) : 'Төлсөн') : when(l.created_at), kind: c?.kind || '', leader: leader() };
+    },
+    person: id => nameOf(id), branch: id => branchName(id), me: () => S.me
+  };
   // the home card «Шинэ бүртгэл үүсгэх» opens this form in the home AI area (manager-home-action.js)
   window.RISE_NEW_LEAD_HOME = async card => { await ready; if (!S.me || S.problem || !window.RISE_HOME_DOCK?.(dialog, card)) return false; openLead(null, {}); dialog.querySelector('input, select, textarea')?.focus({ preventScroll: true }); return true; };
 
@@ -350,7 +369,7 @@
   const inBranch = l => !S.branch || (S.branch === 'null' ? l.branch_id == null : String(l.branch_id) === S.branch);
   const searchText = l => (l.name + ' ' + (l.phone || '') + ' ' + (l.course || '') + ' ' + (l.note || '')).toLowerCase();
   const branchSelect = () => lvl() === 4 ? `<select data-branch aria-label="Салбар"><option value="">Бүх салбар</option>${branchOptions(S.branch)}<option value="null" ${S.branch === 'null' ? 'selected' : ''}>Салбаргүй</option></select>` : '';
-  const toolbar = () => `<div class="library-toolbar"><label class="library-search">${searchIcon}<input type="search" data-q placeholder="Нэр, утас, сургалтаар хайх…" aria-label="Харилцагч хайх" value="${esc(S.q)}"></label>${branchSelect()}</div>`;
+  const toolbar = () => `<div class="library-toolbar"><label class="library-search">${searchIcon}<input type="search" data-q placeholder="${document.documentElement.classList.contains('desk') ? 'Хайх' : 'Нэр, утас, сургалтаар хайх…'}" aria-label="Харилцагч хайх" value="${esc(S.q)}"></label>${branchSelect()}</div>`;
   const COLS = [['name', 'Нэр'], ['phone', 'Утас'], ['course', 'Сургалт'], ['source', 'Эх сурвалж'], ['status', 'Төлөв'], ['owner', 'Хариуцагч'], ['created', 'Бүртгэсэн'], ['amount', 'Төлбөр']];
   const sortValue = (l, k) => k === 'owner' ? (l.owner_id ? short(nameOf(l.owner_id)) : '') : k === 'created' ? l.created_at : k === 'amount' ? paidOf(l)
     : k === 'status' ? Object.keys(STATUS).indexOf(l.status) : k === 'source' ? (SOURCES[l.source] || l.source || '') : String(l[k] || '').toLowerCase();
@@ -991,6 +1010,7 @@
     if (error || !Array.isArray(data)) return;
     S.approvals = data; S.waiting = data.filter(x => x.state === 'pending').length;
     page.querySelectorAll('[data-view=approve]').forEach(b => { b.textContent = 'Төлбөр батлах' + (S.waiting ? ' · ' + S.waiting : ''); });
+    window.dispatchEvent(new Event('rise-calls-change'));
   }
   function approveShell() { return '<div class="library-results crm-approve" aria-live="polite"><div class="library-empty crm-empty"><h2>Ачаалж байна…</h2></div></div>'; }
   async function loadApprovals() {

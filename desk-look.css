@@ -1763,4 +1763,7 @@ html.desk .dk-whom:has(.dk-cr){overflow:visible!important}
 @media(max-width:1360px){
  html.desk .dk-goal .goal-bars>button:not([aria-pressed=true]):not(:hover) .goal-bar-value{display:none!important}
 }
+html.desk .dk-free .dk-pw>.dk-av{display:grid!important;place-items:center!important;background:#6a5cf1!important;color:#cfc9fd!important;font-size:44px!important;font-weight:600!important;outline-color:#8d82f5!important}
+html.desk .dk-free .dk-pn{color:#dcd8fd!important;font-weight:500!important}
+html.desk .dk-pod.dk-free:hover .dk-pn{text-decoration:none!important}
 }

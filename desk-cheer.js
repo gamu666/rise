@@ -34,12 +34,20 @@
   let rank = null, rankAt = 0;
   D.place = () => {
     if (!rank) return null; const l = rank.slice().sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name, 'mn')), i = l.findIndex(r => r.me); if (i < 0) return null;
-    return { list: l, place: i + 1, me: l[i], up: l[i - 1], down: l[i + 1] };
+    return { list: l, place: i + 1, me: l[i], up: l.slice(0, i).reverse().find(r => r.revenue > l[i].revenue), down: l[i + 1] };
   };
   async function loadRank(force) {
     if (!on() || !window.RISE?.sb || root.dataset.dkRole === 'teacher' || !level || level > 2 || !force && Date.now() - rankAt < 60000) return; rankAt = Date.now();
     try { const { data } = await RISE.sb.rpc('team_ranking', { p_from: now() + '-01', p_to: ubDay() }); if (Array.isArray(data)) { rank = data.map(r => ({ ...r, revenue: Number(r.revenue) || 0 })); dispatchEvent(new Event('rise-cheer')); } } catch { /* offline: the place stays as it was */ }
   }
+
+  /* last month's sums, asked for only while the new month has none; the ranking is drawn again when they come */
+  let past = null, asked = '';
+  D.lastMonth = () => {
+    const [y, m] = now().split('-').map(Number), from = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}-01`, to = new Date(Date.parse(now() + '-01') - 864e5).toISOString().slice(0, 10);
+    if (asked !== from && window.RISE?.sb) { asked = from; past = null; Promise.resolve(RISE.sb.rpc('team_ranking', { p_from: from, p_to: to })).then(({ data }) => { if (!Array.isArray(data)) { asked = ''; return; } past = data.map(r => ({ ...r, revenue: Number(r.revenue) || 0 })); const h = $('#hub-ranking'); if (h && !h.hidden && typeof renderRanking === 'function') renderRanking(); }).catch(() => { asked = ''; }); }
+    return past;
+  };
 
   /* ───── movement: numbers run up, paper falls. Nothing moves for people who asked for less motion. */
   D.run = box => { if (still.matches) return; const t0 = performance.now(), L = [...box.querySelectorAll('[data-run]')].map(e => [e, Number(e.dataset.run)]).filter(x => x[1] > 0); const f = t => { const p = Math.min(1, (t - t0) / 1000), k = 1 - (1 - p) ** 4; L.forEach(([e, n]) => { e.textContent = (e.dataset.sign || '') + money(n * k); }); if (p < 1) requestAnimationFrame(f); }; L.length && requestAnimationFrame(f); };

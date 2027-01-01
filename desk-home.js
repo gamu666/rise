@@ -137,7 +137,7 @@
           + (near ? half(DK.ringOf({ id: near.id, name: near.name, size: 60 }, near.got), `${esc(one ? 'Урамшуулал' : DK.toStar(near.got).next.name)} дөхсөн`, esc(near.name), `${money(DK.toStar(near.got).left)} дутуу`, 'goal') : '');
       }
       const p = DK.place(), got = by.get(C()?.me()?.id) || 0, t = DK.toStar(got), one = DK.steps()[0].one; let h = '';
-      if (p && (level === 1 || p.me.revenue)) h += half(DK.ring({ id: p.me.id, name: p.me.name, self: true, pct: 100, size: 60, crown: p.place === 1 && p.me.revenue > 0 }), 'Багтаа', `${p.place}-р байр`, p.place === 1 ? (p.down ? `Зөрүү ${money(p.me.revenue - p.down.revenue)}` : '') : `↑ ${money(p.up.revenue - p.me.revenue)}`, 'ranking');
+      if (p && (level === 1 || p.me.revenue)) h += half(DK.ring({ id: p.me.id, name: p.me.name, self: true, pct: 100, size: 60, crown: p.place === 1 && p.me.revenue > 0 }), 'Багтаа', p.me.revenue ? `${p.up ? p.place : 1}-р байр` : p.up ? 'Эхлээгүй байна' : 'Тэргүүн байр сул', !p.up ? (!p.me.revenue ? 'Та эхлээрэй' : p.down ? `Зөрүү ${money(p.me.revenue - p.down.revenue)}` : '') : `↑ ${money(p.up.revenue - p.me.revenue)}`, 'ranking');
       if (level === 1) h += half(`<span class="dk-sr${t.has || !t.next ? ' on' : ''}">${DK.star((t.next || t.has).key)}</span>`, t.next ? (one ? 'Урамшуулал хүртэл' : `${t.next.name} хүртэл`) : one ? 'Энэ сарын урамшуулал' : `${t.has.name} авлаа`, money(t.next ? t.left : t.has.amount), t.next ? `Шагнал ${money(t.next.amount)}` : 'Баяр хүргэе!', 'goal');
       return h;
     }
